@@ -213,7 +213,7 @@ export default function SettingsPage() {
   }
 
   useEffect(() => {
-    setTheme((localStorage.getItem('ns_theme') as 'dark' | 'light') || 'dark')
+    setTheme((localStorage.getItem('ns_theme') as 'dark' | 'light') || 'light')
     setHideGpa(localStorage.getItem('ns_hide_gpa') === '1')
     setReduceMotion(localStorage.getItem('rm') === '1')
     setIdleLogoutEnabled(localStorage.getItem('ns_idle_logout_enabled') !== '0')

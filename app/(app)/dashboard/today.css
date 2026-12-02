@@ -11,6 +11,8 @@
 /* ── Greeting ─────────────────────────────────────────────────────────────── */
 .td-hello-r { display: flex; gap: 10px; align-items: center; flex: none; }
 .td-hello-l { min-width: 0; }
+/* The date sits above the greeting so Due today follows it directly. */
+.t7-hello .td-eyebrow { margin: 0 0 6px; font-size: 14px; }
 
 /* Now / Next strip */
 .td-nn {

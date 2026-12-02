@@ -8,14 +8,14 @@ import {
   GearIcon7, SignOutIcon7, UserIcon7, ShieldIcon7, TodayIcon7, ClassesIcon7, PlanIcon7, FutureIcon7, ChatIcon7,
 } from '@/components/v7/icons'
 
+// `tab` is the shorter label on the phone tab bar.
 const NAV = [
-  { href: '/dashboard', label: 'Today', match: ['/dashboard'], Icon: TodayIcon7 },
-  { href: '/grades', label: 'Classes', match: ['/grades'], Icon: ClassesIcon7 },
-  { href: '/planner', label: 'Plan', match: ['/planner'], Icon: PlanIcon7 },
-  { href: '/colleges', label: 'My Future', match: ['/colleges', '/roadmap'], Icon: FutureIcon7 },
+  { href: '/dashboard', label: 'Today', tab: 'Today', match: ['/dashboard'], Icon: TodayIcon7 },
+  { href: '/grades', label: 'Classes', tab: 'Classes', match: ['/grades'], Icon: ClassesIcon7 },
+  { href: '/planner', label: 'Plan', tab: 'Plan', match: ['/planner'], Icon: PlanIcon7 },
+  { href: '/colleges', label: 'My Future', tab: 'My Future', match: ['/colleges', '/roadmap'], Icon: FutureIcon7 },
+  { href: '/ai', label: 'Futurely AI', tab: 'AI', match: ['/ai'], Icon: ChatIcon7 },
 ]
-// Phones get AI as a fifth tab instead of the floating button.
-const TABS = [...NAV, { href: '/ai', label: 'AI', match: ['/ai'], Icon: ChatIcon7 }]
 
 // Features hidden from regular users, shown only to DEV through the menu toggle.
 const HIDDEN_NAV = [
@@ -207,11 +207,11 @@ export default function TopNav({
       </header>
 
       <nav className="t7-tbar" aria-label="Main">
-        {TABS.map(({ href, label, match, Icon }) => {
+        {NAV.map(({ href, tab, match, Icon }) => {
           const on = isActive(pathname, match)
           return (
             <Link key={href} href={href} className={on ? 'on' : undefined} aria-current={on ? 'page' : undefined}>
-              <Icon />{label}
+              <Icon />{tab}
             </Link>
           )
         })}

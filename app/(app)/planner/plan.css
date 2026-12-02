@@ -164,6 +164,9 @@ html[data-theme="dark"] .pl-menu { border-color: var(--border); box-shadow: var(
 .pl-pop p { font-size: 13px; color: var(--text-secondary); }
 .pl-pop p.note { color: var(--text); }
 .pl-pop-a { display: flex; gap: 8px; margin-top: 4px; }
+/* A day's full list, opened from "+N more" in Month. */
+.pl-pop-l { display: grid; gap: 6px; max-height: 280px; overflow-y: auto; }
+.pl-pop-l .pl-dl { cursor: pointer; width: 100%; font: inherit; font-size: 13px; color: var(--text); }
 
 /* ── Agenda ───────────────────────────────────────────────────────────────── */
 .pl-ag { padding: 20px 24px 14px; min-width: 0; }

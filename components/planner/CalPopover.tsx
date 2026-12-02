@@ -12,6 +12,7 @@ const POP_W = 300
 export type PopTarget =
   | { kind: 'item'; item: PlannerItem }
   | { kind: 'block'; block: StudyBlock }
+  | { kind: 'day'; day: Date; items: PlannerItem[] }
 
 export interface PopState { id: string; target: PopTarget; left: number; top: number }
 
@@ -46,7 +47,10 @@ export function useCalPopover() {
     }
   }, [pop])
 
-  return { wrapRef, pop, open, close }
+  /** Swaps what an open popover shows, keeping its place (a day's list to one task). */
+  const swap = useCallback((id: string, target: PopTarget) => setPop(p => (p ? { ...p, id, target } : p)), [])
+
+  return { wrapRef, pop, open, close, swap }
 }
 
 /** Enter or Space on a role="button" card does what a click does. */
@@ -66,11 +70,37 @@ interface CalPopoverProps {
   onDelete: (id: number) => void
   onAcceptBlock?: (key: string) => void
   onRemoveBlock?: (key: string) => void
+  /** Opens one task from a day's list. */
+  onPick?: (item: PlannerItem) => void
 }
 
-export default function CalPopover({ pop, now, acceptedKeys, onClose, onToggle, onDelete, onAcceptBlock, onRemoveBlock }: CalPopoverProps) {
+export default function CalPopover({ pop, now, acceptedKeys, onClose, onToggle, onDelete, onAcceptBlock, onRemoveBlock, onPick }: CalPopoverProps) {
   const t = pop.target
   const style: React.CSSProperties = { left: pop.left, top: pop.top, width: POP_W }
+
+  if (t.kind === 'day') {
+    const label = t.day.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
+    return (
+      <div className="pl-pop t7-white" role="dialog" aria-label={`Due ${label}`} style={style}>
+        <small>{t.items.length} due</small>
+        <h3>{label}</h3>
+        <div className="pl-pop-l">
+          {t.items.map(item => {
+            const late = isOverdue(item, now)
+            return (
+              <button key={item.id} type="button" className={`pl-dl${late ? ' late' : ''}`} onClick={() => onPick?.(item)}>
+                <i className={`t7-mk ${classKeyOf(item.subject)}`} />
+                <div>
+                  <b>{item.title}</b>
+                  <span>{late ? 'Overdue, ' : ''}{classLabel(item.subject)}, {fmtClock(new Date(item.dueDate))}</span>
+                </div>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+    )
+  }
 
   if (t.kind === 'item') {
     const item = t.item

@@ -150,7 +150,7 @@ html[data-theme="dark"] .ch-f { background: var(--surface-2); border-top-color: 
 /* ── Responsive ───────────────────────────────────────────────────────────── */
 @media (max-width: 1023.98px) {
   /* Top bar, main padding and the bottom tab bar (see v7.css), so the composer sits just above the tabs. */
-  .ch-shell { height: calc(100dvh - 62px - env(safe-area-inset-top) - var(--t7-main-pt, 18px) - 92px - env(safe-area-inset-bottom)); min-height: 420px; }
+  .ch-shell { height: calc(100dvh - 62px - env(safe-area-inset-top) - var(--t7-main-pt, 18px) - 104px - env(safe-area-inset-bottom)); min-height: 420px; }
   .ch-mode button { height: 44px; }
   .ch-h .ch-sub { font-size: 12.5px; }
   .ch-u { max-width: 80%; }

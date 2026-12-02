@@ -6,7 +6,8 @@ import CalPopover, { activate, useCalPopover } from './CalPopover'
 import { PlusIcon7 } from '../v7/icons'
 import { addDays, classKeyOf, classLabel, dayDiff, isOverdue, sameDay, startOfDay } from './planUtils'
 
-const MAX_VISIBLE = 3
+// One task per day; the rest open in a popover from "+N more".
+const MAX_VISIBLE = 1
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
 interface MonthViewProps {
@@ -22,8 +23,7 @@ interface MonthViewProps {
 
 export default function MonthView({ items, month, now, onAddOn, onReschedule, onToggle, onDelete }: MonthViewProps) {
   const [over, setOver] = useState<number | null>(null)
-  const [expanded, setExpanded] = useState<ReadonlySet<number>>(new Set())
-  const { wrapRef, pop, open, close } = useCalPopover()
+  const { wrapRef, pop, open, close, swap } = useCalPopover()
   const today = startOfDay(now)
 
   const year = month.getFullYear()
@@ -58,23 +58,13 @@ export default function MonthView({ items, month, now, onAddOn, onReschedule, on
     onReschedule(item, addDays(oldDue, delta))
   }
 
-  function toggleExpanded(d: number) {
-    setExpanded(prev => {
-      const next = new Set(prev)
-      if (next.has(d)) next.delete(d)
-      else next.add(d)
-      return next
-    })
-  }
-
   const cells: React.ReactNode[] = []
   for (let i = 0; i < lead; i++) cells.push(<div key={`l${i}`} className="pl-md x" />)
   for (let d = 1; d <= count; d++) {
     const date = new Date(year, mon, d)
     const wd = (lead + d - 1) % 7
     const list = byDay.get(d) ?? []
-    const isOpen = expanded.has(d)
-    const shown = isOpen ? list : list.slice(0, MAX_VISIBLE)
+    const shown = list.slice(0, MAX_VISIBLE)
     const hidden = list.length - shown.length
     cells.push(
       <div
@@ -116,9 +106,17 @@ export default function MonthView({ items, month, now, onAddOn, onReschedule, on
             </div>
           )
         })}
-        {list.length > MAX_VISIBLE && (
-          <button type="button" className="pl-more" aria-expanded={isOpen} onClick={() => toggleExpanded(d)}>
-            {isOpen ? 'Show less' : `${hidden} more`}
+        {hidden > 0 && (
+          <button
+            type="button"
+            className="pl-more"
+            data-pl-pop
+            aria-haspopup="dialog"
+            aria-expanded={pop?.id === `d${d}`}
+            aria-label={`Show all ${list.length} due ${date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}`}
+            onClick={e => open(e, `d${d}`, { kind: 'day', day: date, items: list })}
+          >
+            +{hidden} more
           </button>
         )}
       </div>,
@@ -143,6 +141,7 @@ export default function MonthView({ items, month, now, onAddOn, onReschedule, on
           onClose={close}
           onToggle={onToggle}
           onDelete={onDelete}
+          onPick={item => swap(`i${item.id}`, { kind: 'item', item })}
         />
       )}
     </div>

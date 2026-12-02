@@ -568,8 +568,8 @@ export default function DashboardPage() {
       {/* Greeting */}
       <div className="t7-hello">
         <div className="td-hello-l">
+          <p className="t7-dt td-eyebrow">{dateLine}</p>
           <h1>Good {greetingWord(now)}, {firstName}</h1>
-          <p className="t7-dt">{dateLine}</p>
           <Link href="/planner" className="td-nn" aria-label={stripLabel}>
             {nowItem ? (
               <>
