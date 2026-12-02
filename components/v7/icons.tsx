@@ -38,6 +38,9 @@ export const ChatIcon7 = ({ className }: P) => (
   <Svg className={className}><path d="M4 4.5h12a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5H9l-4 3v-3H4A1.5 1.5 0 0 1 2.5 13V6A1.5 1.5 0 0 1 4 4.5z" /></Svg>
 )
 
+export const StudentsIcon7 = ({ className }: P) => (
+  <Svg className={className}><circle cx="8" cy="7" r="3" /><path d="M2.5 17c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5" /><path d="M13 4.2a3 3 0 0 1 0 5.6M15 12.8c1.4.5 2.3 1.9 2.6 4.2" /></Svg>
+)
 export const BellIcon7 =({ className }: P) => (
   <Svg className={className}><path d="M5 8.5a5 5 0 0 1 10 0c0 3.5 1.5 4.8 1.5 4.8h-13S5 12 5 8.5z" /><path d="M8.3 16a1.9 1.9 0 0 0 3.4 0" /></Svg>
 )

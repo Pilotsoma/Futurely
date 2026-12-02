@@ -8,8 +8,10 @@ import {
   GearIcon7, SignOutIcon7, UserIcon7, ShieldIcon7, TodayIcon7, ClassesIcon7, PlanIcon7, FutureIcon7, ChatIcon7,
 } from '@/components/v7/icons'
 
+export interface NavItem { href: string; label: string; tab: string; match: string[]; Icon: React.ComponentType }
+
 // `tab` is the shorter label on the phone tab bar.
-const NAV = [
+const NAV: NavItem[] = [
   { href: '/dashboard', label: 'Today', tab: 'Today', match: ['/dashboard'], Icon: TodayIcon7 },
   { href: '/grades', label: 'Classes', tab: 'Classes', match: ['/grades'], Icon: ClassesIcon7 },
   { href: '/planner', label: 'Plan', tab: 'Plan', match: ['/planner'], Icon: PlanIcon7 },
@@ -43,6 +45,13 @@ export interface TopNavProps {
   onLogout: () => void
   /** Called each time the account menu opens, so the shell can load details lazily. */
   onMenuOpen?: () => void
+  /** The parent portal passes its own tabs, home and settings. Defaults are the student app's. */
+  nav?: NavItem[]
+  homeHref?: string
+  settingsHref?: string
+  /** False where Settings is already a tab, or there are no notifications. */
+  showGear?: boolean
+  showBell?: boolean
 }
 
 function isActive(pathname: string, match: string[]): boolean {
@@ -52,6 +61,7 @@ function isActive(pathname: string, match: string[]): boolean {
 export default function TopNav({
   pathname, fullName, initials, gradeLine, updatedLabel, updatedTitle, connLine, statusTone,
   isAdmin, isDev, onLogout, onMenuOpen,
+  nav = NAV, homeHref = '/dashboard', settingsHref = '/settings', showGear = true, showBell = true,
 }: TopNavProps) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [showHidden, setShowHidden] = useState(false)
@@ -63,7 +73,7 @@ export default function TopNav({
   const linkEls = useRef<Array<HTMLAnchorElement | null>>([])
   const [mark, setMark] = useState<{ left: number; width: number } | null>(null)
   const [ready, setReady] = useState(false)
-  const activeIdx = NAV.findIndex(n => isActive(pathname, n.match))
+  const activeIdx = nav.findIndex(n => isActive(pathname, n.match))
 
   const measure = useCallback(() => {
     const el = activeIdx >= 0 ? linkEls.current[activeIdx] : null
@@ -100,12 +110,12 @@ export default function TopNav({
     if (menuOpen) menuRef.current?.querySelector<HTMLElement>('a, button')?.focus()
   }, [menuOpen])
 
-  const settingsOn = pathname === '/settings' || pathname.startsWith('/settings/')
+  const settingsOn = pathname === settingsHref || pathname.startsWith(settingsHref + '/')
 
   return (
     <div className="t7-navw">
       <header className="t7-nav">
-        <Link href="/dashboard" className="t7-brand" aria-label="myFuturely home">
+        <Link href={homeHref} className="t7-brand" aria-label="myFuturely home">
           <span className="t7-lm"><Image src="/logo.png" alt="" width={31} height={31} priority /></span>
           <span className="t7-wm">myFuturely</span>
         </Link>
@@ -121,7 +131,7 @@ export default function TopNav({
               transition: ready ? undefined : 'none',
             }}
           />
-          {NAV.map((n, i) => {
+          {nav.map((n, i) => {
             const on = i === activeIdx
             return (
               <Link
@@ -143,10 +153,12 @@ export default function TopNav({
               <i />{updatedLabel}
             </span>
           ) : null}
-          <NotificationBell variant="nav" showToasts />
-          <Link href="/settings" className={`t7-ib gear${settingsOn ? ' on' : ''}`} aria-label="Settings" title="Settings">
-            <GearIcon7 />
-          </Link>
+          {showBell && <NotificationBell variant="nav" showToasts />}
+          {showGear && (
+            <Link href={settingsHref} className={`t7-ib gear${settingsOn ? ' on' : ''}`} aria-label="Settings" title="Settings">
+              <GearIcon7 />
+            </Link>
+          )}
           <button
             ref={avbRef}
             type="button"
@@ -169,12 +181,16 @@ export default function TopNav({
                 </div>
               </div>
               <hr />
-              <Link href="/settings" role="menuitem"><UserIcon7 />Profile</Link>
-              <Link href="/settings" role="menuitem"><GearIcon7 />Settings</Link>
-              <hr />
-              <div className={`t7-src${statusTone === 'warn' ? ' warn' : statusTone === 'off' ? ' off' : ''}`}>
-                <i /><span>{connLine}</span>
-              </div>
+              <Link href={settingsHref} role="menuitem"><UserIcon7 />Profile</Link>
+              <Link href={settingsHref} role="menuitem"><GearIcon7 />Settings</Link>
+              {connLine && (
+                <>
+                  <hr />
+                  <div className={`t7-src${statusTone === 'warn' ? ' warn' : statusTone === 'off' ? ' off' : ''}`}>
+                    <i /><span>{connLine}</span>
+                  </div>
+                </>
+              )}
               {isAdmin && (
                 <>
                   <hr />
@@ -207,7 +223,7 @@ export default function TopNav({
       </header>
 
       <nav className="t7-tbar" aria-label="Main">
-        {NAV.map(({ href, tab, match, Icon }) => {
+        {nav.map(({ href, tab, match, Icon }) => {
           const on = isActive(pathname, match)
           return (
             <Link key={href} href={href} className={on ? 'on' : undefined} aria-current={on ? 'page' : undefined}>

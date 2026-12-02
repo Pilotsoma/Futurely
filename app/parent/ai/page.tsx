@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../../../lib/api'
 import { renderChatMarkdown } from '../../../lib/chatMarkdown'
+import { AiSymbol, PlusIcon7, SendIcon7 } from '../../../components/v7/icons'
 
 interface Msg { id: string; role: 'user' | 'ai'; text: string }
 
@@ -38,9 +39,7 @@ function loadSessions(): ChatSession[] {
 }
 
 function saveSessions(sessions: ChatSession[]) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions))
-  } catch {}
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions)) } catch {}
 }
 
 function newSessionId() {
@@ -60,7 +59,8 @@ export default function ParentAIChatPage() {
   const [messages, setMessages] = useState<Msg[]>([])
   const [input, setInput]       = useState('')
   const [sending, setSending]   = useState(false)
-  const bottomRef = useRef<HTMLDivElement>(null)
+  const [histOpen, setHistOpen] = useState(false)
+  const bodyRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const loaded = loadSessions()
@@ -68,16 +68,17 @@ export default function ParentAIChatPage() {
     saveSessions(loaded)
   }, [])
 
+  useEffect(() => {
+    const el = bodyRef.current
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
+  }, [messages.length, sending])
+
   function startNewChat() {
-    setActiveId(null)
-    setMessages([])
-    setInput('')
+    setActiveId(null); setMessages([]); setInput(''); setHistOpen(false)
   }
 
   function openSession(session: ChatSession) {
-    setActiveId(session.id)
-    setMessages(session.messages)
-    setInput('')
+    setActiveId(session.id); setMessages(session.messages); setInput(''); setHistOpen(false)
   }
 
   function persistMessages(msgs: Msg[], sessionId: string, title: string) {
@@ -102,7 +103,7 @@ export default function ParentAIChatPage() {
     setSending(true)
 
     let sessionId = activeId
-    let sessionTitle = msg.length > 40 ? msg.slice(0, 40) + '…' : msg
+    let sessionTitle = msg.length > 40 ? msg.slice(0, 40) + '...' : msg
     if (!sessionId) {
       sessionId = newSessionId()
       setActiveId(sessionId)
@@ -114,155 +115,88 @@ export default function ParentAIChatPage() {
     try {
       const history = messages.slice(-10).map(m => ({ role: m.role === 'ai' ? 'assistant' as const : 'user' as const, content: m.text }))
       const { reply } = await api.chat(msg, history)
-      const aiMsg: Msg = { id: (Date.now() + 1).toString(), role: 'ai', text: reply }
-      const finalMsgs = [...withUser, aiMsg]
+      const finalMsgs = [...withUser, { id: (Date.now() + 1).toString(), role: 'ai' as const, text: reply }]
       setMessages(finalMsgs)
       persistMessages(finalMsgs, sessionId, sessionTitle)
     } catch {
-      const errMsg: Msg = { id: (Date.now() + 1).toString(), role: 'ai', text: 'Something went wrong. Please try again.' }
-      const finalMsgs = [...withUser, errMsg]
+      const finalMsgs = [...withUser, { id: (Date.now() + 1).toString(), role: 'ai' as const, text: 'Something went wrong. Please try again.' }]
       setMessages(finalMsgs)
       persistMessages(finalMsgs, sessionId, sessionTitle)
     } finally {
       setSending(false)
-      setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 80)
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [input, sending, messages, sessions, activeId])
 
-  return (
-    <div className="fade-up" style={S.shell}>
+  const sorted = [...sessions].sort((a, b) => b.updatedAt - a.updatedAt)
 
-      {/* ── Chat History Panel ── */}
-      <div style={S.historyPanel}>
-        <button onClick={startNewChat} style={S.newChatBtn}>+ New Chat</button>
-        <p style={S.historyNotice}>Chats are automatically deleted after 7 days.</p>
-        <p style={S.historyLabel}>Recent</p>
-        <div style={S.historyList}>
-          {sessions.length === 0 ? (
-            <p style={S.historyEmpty}>No conversations yet.</p>
-          ) : [...sessions].sort((a, b) => b.updatedAt - a.updatedAt).map(s => (
+  return (
+    <div className="pa-ai">
+      <aside className={`t7-panel pa-side${histOpen ? ' open' : ''}`} aria-label="Chat history">
+        <button type="button" className="t7-btn pri pa-new" onClick={startNewChat}><PlusIcon7 />New chat</button>
+        <h2 className="pa-g">Recent</h2>
+        <div className="pa-hist">
+          {sorted.length === 0 ? (
+            <p className="pa-note">No chats yet. Ask something and it shows up here.</p>
+          ) : sorted.map(s => (
             <button
               key={s.id}
+              type="button"
               onClick={() => openSession(s)}
-              style={{
-                ...S.historyItem,
-                background: activeId === s.id ? 'var(--surface-2)' : 'transparent',
-                borderColor: activeId === s.id ? 'var(--border)' : 'transparent',
-              }}
+              className={activeId === s.id ? 'on' : undefined}
+              aria-current={activeId === s.id ? 'true' : undefined}
             >
-              <span style={S.historyItemTitle}>{s.title}</span>
-              <span style={S.historyItemDate}>{formatSessionDate(s.updatedAt)}</span>
+              <span>{s.title}</span><small>{formatSessionDate(s.updatedAt)}</small>
             </button>
           ))}
         </div>
-      </div>
+        <p className="pa-fine">Chats delete themselves after 7 days. For one student, open their report and use Ask AI.</p>
+      </aside>
 
-      {/* ── Quick Questions ── */}
-      <div style={S.sidebar}>
-        <p style={S.sidebarLabel}>Quick Questions</p>
-        {CHIPS.map(chip => (
-          <button key={chip} className="ns-chip" onClick={() => void handleSend(chip)}>{chip}</button>
-        ))}
-        <p style={S.sidebarHint}>For student-specific insights, open their profile and use the AI Chat tab.</p>
-      </div>
-
-      {/* ── Chat ── */}
-      <div style={S.chat}>
-        <div style={S.chatHeader}>
-          <div style={S.aiLogo}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 17l-6.2 4.3 2.4-7.4L2 9.4h7.6z"/>
-            </svg>
-          </div>
+      <section className="t7-panel pa-chat" aria-label="Conversation">
+        <header className="pa-chat-h">
+          <span className="pa-sym" aria-hidden="true"><AiSymbol /></span>
           <div>
-            <div style={S.aiName}>myFuturely AI</div>
-            <div style={S.aiSub}>Parent advisor</div>
+            <h1>Futurely AI</h1>
+            <p>Parent advisor. It can be wrong, so check a number before you act on it.</p>
           </div>
-        </div>
+          <button type="button" className="t7-btn sm pa-histb" aria-expanded={histOpen} onClick={() => setHistOpen(v => !v)}>
+            {histOpen ? 'Hide history' : 'History'}
+          </button>
+        </header>
 
-        <div style={S.messages}>
+        <div className="pa-chat-b" ref={bodyRef} role="log" aria-live="polite">
           {messages.length === 0 && (
-            <div style={S.empty}>
-              <div style={S.emptyLogo}>
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                  <path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 17l-6.2 4.3 2.4-7.4L2 9.4h7.6z"/>
-                </svg>
+            <div className="pa-chat-e">
+              <h2>How can I help today?</h2>
+              <p>Ask about grades, college planning or ways to support your child.</p>
+              <div className="t7-sug">
+                {CHIPS.map(chip => (
+                  <button key={chip} type="button" onClick={() => void handleSend(chip)} disabled={sending}>{chip}</button>
+                ))}
               </div>
-              <p style={S.emptyTitle}>How can I help you today?</p>
-              <p style={S.emptySub}>Ask about grades, college planning, or academic support strategies.</p>
             </div>
           )}
           {messages.map(m => (
-            m.role === 'ai' ? (
-              <div key={m.id} style={S.bubbleAi} dangerouslySetInnerHTML={{ __html: renderChatMarkdown(m.text) }} />
-            ) : (
-              <div key={m.id} style={S.bubbleUser}>{m.text}</div>
-            )
+            m.role === 'ai'
+              ? <div key={m.id} className="t7-msg a" dangerouslySetInnerHTML={{ __html: renderChatMarkdown(m.text) }} />
+              : <div key={m.id} className="t7-msg u">{m.text}</div>
           ))}
-          {sending && (
-            <div style={{ ...S.bubbleAi, display: 'flex', gap: 6, alignItems: 'center', padding: '14px 18px' }}>
-              <span className="ai-dot"/><span className="ai-dot"/><span className="ai-dot"/>
-            </div>
-          )}
-          <div ref={bottomRef} />
+          {sending && <div className="t7-msg a wait">Thinking...</div>}
         </div>
 
-        <div style={S.inputBar}>
+        <form className="pa-f" onSubmit={e => { e.preventDefault(); void handleSend() }}>
           <input
-            className="ns-input"
-            style={{ flex: 1, height: 46, fontSize: 14 }}
+            className="t7-in"
             value={input}
             onChange={e => setInput(e.target.value)}
-            onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void handleSend() } }}
-            placeholder="Ask about your child's academics…"
+            placeholder="Ask about your child's classes"
+            aria-label="Message Futurely AI"
             disabled={sending}
           />
-          <button
-            className="ns-btn-primary"
-            style={{ height: 46, padding: '0 22px', flexShrink: 0, opacity: sending ? 0.5 : 1 }}
-            onClick={() => void handleSend()}
-            disabled={sending}
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-              <line x1="22" y1="2" x2="11" y2="13"/>
-              <polygon points="22 2 15 22 11 13 2 9 22 2"/>
-            </svg>
-          </button>
-        </div>
-      </div>
+          <button type="submit" disabled={sending || !input.trim()} aria-label="Send"><SendIcon7 /></button>
+        </form>
+      </section>
     </div>
   )
-}
-
-const S: Record<string, React.CSSProperties> = {
-  shell:            { display: 'flex', gap: 20, height: 'calc(100vh - 64px)' },
-
-  historyPanel:     { width: 200, flexShrink: 0, display: 'flex', flexDirection: 'column', paddingTop: 4, borderRight: '1px solid var(--border)', paddingRight: 14, gap: 0 },
-  newChatBtn:       { padding: '8px 12px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--surface-2)', color: 'var(--text)', fontSize: 13, fontWeight: 600, cursor: 'pointer', marginBottom: 12, textAlign: 'left' as const, transition: 'background 0.15s', boxShadow: 'var(--neo-raised)' },
-  historyNotice:    { fontSize: 10.5, color: 'var(--text-muted)', lineHeight: 1.55, marginBottom: 12, fontStyle: 'italic' },
-  historyLabel:     { fontSize: 10, fontWeight: 700, textTransform: 'uppercase' as const, letterSpacing: '0.8px', color: 'var(--text-muted)', marginBottom: 6 },
-  historyList:      { flex: 1, overflowY: 'auto' as const, display: 'flex', flexDirection: 'column' as const, gap: 2 },
-  historyEmpty:     { fontSize: 12, color: 'var(--text-muted)', fontStyle: 'italic' },
-  historyItem:      { width: '100%', background: 'transparent', border: '1px solid transparent', borderRadius: 7, padding: '7px 9px', cursor: 'pointer', textAlign: 'left' as const, display: 'flex', flexDirection: 'column' as const, gap: 2, transition: 'background 0.1s' },
-  historyItemTitle: { fontSize: 12.5, fontWeight: 500, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as const, display: 'block' },
-  historyItemDate:  { fontSize: 10.5, color: 'var(--text-muted)' },
-
-  sidebar:          { width: 160, flexShrink: 0, display: 'flex', flexDirection: 'column' as const, gap: 6, paddingTop: 4 },
-  sidebarLabel:     { fontSize: 10.5, fontWeight: 700, textTransform: 'uppercase' as const, letterSpacing: '0.8px', color: 'var(--text-muted)', marginBottom: 4 },
-  sidebarHint:      { fontSize: 11.5, color: 'var(--text-muted)', marginTop: 10, lineHeight: 1.5 },
-
-  chat:             { flex: 1, display: 'flex', flexDirection: 'column' as const, minHeight: 0 },
-  chatHeader:       { display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20, paddingBottom: 16, borderBottom: '1px solid var(--border)' },
-  aiLogo:           { width: 38, height: 38, borderRadius: 11, background: 'linear-gradient(135deg,#2D6A4F,#2B4A8E)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-  aiName:           { fontSize: 15, fontWeight: 700, color: 'var(--text)' },
-  aiSub:            { fontSize: 12, color: 'var(--text-secondary)', marginTop: 1 },
-  messages:         { flex: 1, overflowY: 'auto' as const, display: 'flex', flexDirection: 'column' as const, gap: 10, paddingRight: 4, marginBottom: 16 },
-  empty:            { display: 'flex', flexDirection: 'column' as const, alignItems: 'center', justifyContent: 'center', flex: 1, textAlign: 'center' as const, padding: '20px 40px' },
-  emptyLogo:        { width: 60, height: 60, borderRadius: 18, background: 'var(--primary-dim)', border: '1px solid var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
-  emptyTitle:       { fontSize: 17, fontWeight: 700, marginBottom: 8 },
-  emptySub:         { fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.6 },
-  bubbleUser:       { maxWidth: '72%', padding: '11px 16px', borderRadius: '16px 16px 4px 16px', fontSize: 14, lineHeight: 1.55, background: 'var(--primary)', color: '#FFFFFF', alignSelf: 'flex-end', fontWeight: 500 },
-  bubbleAi:         { maxWidth: '72%', padding: '11px 16px', borderRadius: '16px 16px 16px 4px', fontSize: 14, lineHeight: 1.55, background: 'var(--surface-2)', border: '1px solid var(--border)', alignSelf: 'flex-start', color: 'var(--text)', whiteSpace: 'pre-wrap' as const, boxShadow: 'var(--neo-raised)' },
-  inputBar:         { display: 'flex', gap: 10 },
 }

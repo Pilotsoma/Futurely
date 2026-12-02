@@ -592,7 +592,7 @@ html[data-theme="dark"] .t7-car { background: var(--band); border-color: var(--b
   .t7-ib, .t7-ava { width: 40px; height: 40px; }
 
   .t7-tbar {
-    display: grid; grid-template-columns: repeat(5, 1fr);
+    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
     position: fixed; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 36;
     padding: 6px; border-radius: 22px;
     background: var(--nav-bg); color: var(--nav-text);

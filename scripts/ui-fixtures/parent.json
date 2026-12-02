@@ -1,0 +1,485 @@
+{
+  "GET /api/parent/students": [
+    {
+      "id": 1,
+      "name": "Lee, Jordan Avery",
+      "email": "student@example.test",
+      "gradeLevel": 12,
+      "graduationYear": 2027,
+      "weightedGpa": 3.82,
+      "unweightedGpa": 3.55,
+      "pendingAssignments": 9,
+      "totalCourses": 6,
+      "courses": [
+        {
+          "name": "AP English Language",
+          "letterGrade": "A-",
+          "percentage": 92
+        },
+        {
+          "name": "AP Calculus BC",
+          "letterGrade": "B+",
+          "percentage": 88
+        },
+        {
+          "name": "U.S. History",
+          "letterGrade": "A",
+          "percentage": 95
+        },
+        {
+          "name": "Spanish III",
+          "letterGrade": "B",
+          "percentage": 83
+        },
+        {
+          "name": "Honors Chemistry",
+          "letterGrade": "B+",
+          "percentage": 87
+        },
+        {
+          "name": "Physical Education",
+          "letterGrade": "A",
+          "percentage": 98
+        }
+      ]
+    }
+  ],
+  "GET /api/parent/students/*": {
+    "id": 1,
+    "name": "Lee, Jordan Avery",
+    "email": "student@example.test",
+    "role": "STUDENT",
+    "hasPassword": true,
+    "isDemoAccount": false,
+    "profile": {
+      "weightedGpa": 3.82,
+      "unweightedGpa": 3.55,
+      "gradeLevel": 12,
+      "graduationYear": 2027,
+      "futureDecision": "COLLEGE",
+      "satScore": 1420,
+      "actScore": null,
+      "counselorName": "Ms. Alvarez"
+    },
+    "courses": [
+      {
+        "id": 1,
+        "name": "AP English Language",
+        "teacher": "Ms. Rivera",
+        "period": 1,
+        "courseType": "AP",
+        "semester": "Fall",
+        "creditHours": 1,
+        "grade": {
+          "letterGrade": "A-",
+          "percentage": 92
+        }
+      },
+      {
+        "id": 2,
+        "name": "AP Calculus BC",
+        "teacher": "Mr. Johnson",
+        "period": 2,
+        "courseType": "AP",
+        "semester": "Fall",
+        "creditHours": 1,
+        "grade": {
+          "letterGrade": "B+",
+          "percentage": 88
+        }
+      },
+      {
+        "id": 3,
+        "name": "U.S. History",
+        "teacher": "Mr. Williams",
+        "period": 3,
+        "courseType": "REGULAR",
+        "semester": "Fall",
+        "creditHours": 1,
+        "grade": {
+          "letterGrade": "A",
+          "percentage": 95
+        }
+      },
+      {
+        "id": 4,
+        "name": "Spanish III",
+        "teacher": "Sra. Martinez",
+        "period": 4,
+        "courseType": "REGULAR",
+        "semester": "Fall",
+        "creditHours": 1,
+        "grade": {
+          "letterGrade": "B",
+          "percentage": 83
+        }
+      },
+      {
+        "id": 5,
+        "name": "Honors Chemistry",
+        "teacher": "Dr. Patel",
+        "period": 5,
+        "courseType": "HONORS",
+        "semester": "Fall",
+        "creditHours": 1,
+        "grade": {
+          "letterGrade": "B+",
+          "percentage": 87
+        }
+      },
+      {
+        "id": 6,
+        "name": "Physical Education",
+        "teacher": "Coach Davis",
+        "period": 6,
+        "courseType": "REGULAR",
+        "semester": "Fall",
+        "creditHours": 0.5,
+        "grade": {
+          "letterGrade": "A",
+          "percentage": 98
+        }
+      }
+    ],
+    "assignments": [
+      {
+        "id": 101,
+        "title": "Rhetorical analysis draft",
+        "subject": "AP English Language",
+        "dueDate": "{{d+0}}",
+        "estimatedMinutes": 90,
+        "completed": false,
+        "completedAt": null,
+        "priority": "HIGH"
+      },
+      {
+        "id": 102,
+        "title": "Homework Set 5.3",
+        "subject": "AP Calculus BC",
+        "dueDate": "{{d+0}}",
+        "estimatedMinutes": 45,
+        "completed": false,
+        "completedAt": null,
+        "priority": "MEDIUM"
+      },
+      {
+        "id": 103,
+        "title": "Titration lab report",
+        "subject": "Honors Chemistry",
+        "dueDate": "{{d+1}}",
+        "estimatedMinutes": 75,
+        "completed": false,
+        "completedAt": null,
+        "priority": "HIGH"
+      },
+      {
+        "id": 104,
+        "title": "Chapter 18 reading notes",
+        "subject": "U.S. History",
+        "dueDate": "{{d+2}}",
+        "estimatedMinutes": 30,
+        "completed": false,
+        "completedAt": null,
+        "priority": "LOW"
+      },
+      {
+        "id": 105,
+        "title": "Chapter Quiz",
+        "subject": "Spanish III",
+        "dueDate": "{{d+3}}",
+        "estimatedMinutes": 30,
+        "completed": false,
+        "completedAt": null,
+        "priority": "MEDIUM"
+      },
+      {
+        "id": 106,
+        "title": "Chapter Quiz",
+        "subject": "AP Calculus BC",
+        "dueDate": "{{d+3}}",
+        "estimatedMinutes": 30,
+        "completed": false,
+        "completedAt": null,
+        "priority": "MEDIUM"
+      },
+      {
+        "id": 107,
+        "title": "Chapter Quiz",
+        "subject": "Honors Chemistry",
+        "dueDate": "{{d+3}}",
+        "estimatedMinutes": 30,
+        "completed": false,
+        "completedAt": null,
+        "priority": "MEDIUM"
+      },
+      {
+        "id": 108,
+        "title": "Unit essay outline",
+        "subject": "AP English Language",
+        "dueDate": "{{d+6}}",
+        "estimatedMinutes": 60,
+        "completed": false,
+        "completedAt": null,
+        "priority": "MEDIUM"
+      },
+      {
+        "id": 109,
+        "title": "Vocabulary set",
+        "subject": "Spanish III",
+        "dueDate": "{{d+8}}",
+        "estimatedMinutes": 20,
+        "completed": false,
+        "completedAt": null,
+        "priority": "LOW"
+      },
+      {
+        "id": 110,
+        "title": "Unit Test",
+        "subject": "AP Calculus BC",
+        "dueDate": "{{d-11}}",
+        "estimatedMinutes": 60,
+        "completed": true,
+        "completedAt": "{{d-11}}",
+        "priority": "HIGH"
+      }
+    ],
+    "stats": {
+      "totalCourses": 6,
+      "pendingAssignments": 9,
+      "assignmentsDueToday": 2,
+      "assignmentsDueThisWeek": 7,
+      "completedAssignments": 1
+    },
+    "hacGrades": {
+      "classes": [
+        {
+          "name": "AP English Language",
+          "teacher": "Ms. Rivera",
+          "period": "1",
+          "average": "92",
+          "scores": [
+            {
+              "name": "Unit Test",
+              "category": "Major",
+              "dateDue": "{{us-12}}",
+              "score": 46,
+              "totalPoints": 50
+            },
+            {
+              "name": "Reading response",
+              "category": "Daily",
+              "dateDue": "{{us-5}}",
+              "score": 18,
+              "totalPoints": 20
+            }
+          ]
+        },
+        {
+          "name": "AP Calculus BC",
+          "teacher": "Mr. Johnson",
+          "period": "2",
+          "average": "88",
+          "scores": [
+            {
+              "name": "Unit Test",
+              "category": "Major",
+              "dateDue": "{{us-11}}",
+              "score": 86,
+              "totalPoints": 100
+            },
+            {
+              "name": "Homework Set 5.2",
+              "category": "Daily",
+              "dateDue": "{{us-7}}",
+              "score": 18,
+              "totalPoints": 20
+            }
+          ]
+        },
+        {
+          "name": "U.S. History",
+          "teacher": "Mr. Williams",
+          "period": "3",
+          "average": "95",
+          "scores": [
+            {
+              "name": "Document analysis",
+              "category": "Major",
+              "dateDue": "{{us-9}}",
+              "score": 48,
+              "totalPoints": 50
+            }
+          ]
+        },
+        {
+          "name": "Spanish III",
+          "teacher": "Sra. Martinez",
+          "period": "4",
+          "average": "83",
+          "scores": [
+            {
+              "name": "Oral exam",
+              "category": "Major",
+              "dateDue": "{{us-8}}",
+              "score": 80,
+              "totalPoints": 100
+            }
+          ]
+        },
+        {
+          "name": "Honors Chemistry",
+          "teacher": "Dr. Patel",
+          "period": "5",
+          "average": "87",
+          "scores": [
+            {
+              "name": "Lab 6",
+              "category": "Major",
+              "dateDue": "{{us-10}}",
+              "score": 43,
+              "totalPoints": 50
+            }
+          ]
+        },
+        {
+          "name": "Physical Education",
+          "teacher": "Coach Davis",
+          "period": "6",
+          "average": "98",
+          "scores": [
+            {
+              "name": "Participation",
+              "category": "Daily",
+              "dateDue": "{{us-6}}",
+              "score": 10,
+              "totalPoints": 10
+            }
+          ]
+        }
+      ],
+      "availablePeriods": [
+        "1",
+        "2",
+        "(All)"
+      ],
+      "currentPeriod": "2"
+    }
+  },
+  "GET /api/parent/students/*/grades": {
+    "classes": [
+      {
+        "name": "AP English Language",
+        "teacher": "Ms. Rivera",
+        "period": "1",
+        "average": "92",
+        "scores": [
+          {
+            "name": "Unit Test",
+            "category": "Major",
+            "dateDue": "{{us-12}}",
+            "score": 46,
+            "totalPoints": 50
+          },
+          {
+            "name": "Reading response",
+            "category": "Daily",
+            "dateDue": "{{us-5}}",
+            "score": 18,
+            "totalPoints": 20
+          }
+        ]
+      },
+      {
+        "name": "AP Calculus BC",
+        "teacher": "Mr. Johnson",
+        "period": "2",
+        "average": "88",
+        "scores": [
+          {
+            "name": "Unit Test",
+            "category": "Major",
+            "dateDue": "{{us-11}}",
+            "score": 86,
+            "totalPoints": 100
+          },
+          {
+            "name": "Homework Set 5.2",
+            "category": "Daily",
+            "dateDue": "{{us-7}}",
+            "score": 18,
+            "totalPoints": 20
+          }
+        ]
+      },
+      {
+        "name": "U.S. History",
+        "teacher": "Mr. Williams",
+        "period": "3",
+        "average": "95",
+        "scores": [
+          {
+            "name": "Document analysis",
+            "category": "Major",
+            "dateDue": "{{us-9}}",
+            "score": 48,
+            "totalPoints": 50
+          }
+        ]
+      },
+      {
+        "name": "Spanish III",
+        "teacher": "Sra. Martinez",
+        "period": "4",
+        "average": "83",
+        "scores": [
+          {
+            "name": "Oral exam",
+            "category": "Major",
+            "dateDue": "{{us-8}}",
+            "score": 80,
+            "totalPoints": 100
+          }
+        ]
+      },
+      {
+        "name": "Honors Chemistry",
+        "teacher": "Dr. Patel",
+        "period": "5",
+        "average": "87",
+        "scores": [
+          {
+            "name": "Lab 6",
+            "category": "Major",
+            "dateDue": "{{us-10}}",
+            "score": 43,
+            "totalPoints": 50
+          }
+        ]
+      },
+      {
+        "name": "Physical Education",
+        "teacher": "Coach Davis",
+        "period": "6",
+        "average": "98",
+        "scores": [
+          {
+            "name": "Participation",
+            "category": "Daily",
+            "dateDue": "{{us-6}}",
+            "score": 10,
+            "totalPoints": 10
+          }
+        ]
+      }
+    ],
+    "availablePeriods": [
+      "1",
+      "2",
+      "(All)"
+    ],
+    "currentPeriod": "2"
+  },
+  "POST /api/parent/students/*/chat": {
+    "reply": "Jordan is doing well overall. AP Calculus BC is the lowest grade at 88, and the Titration lab report is due tomorrow."
+  }
+}
