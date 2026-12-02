@@ -1,0 +1,24 @@
+{
+  "GET /api/assignments": [
+    { "id": 101, "title": "Rhetorical analysis draft", "subject": "AP English Language", "startDate": "{{d-3}}", "dueDate": "{{d+0}}", "dueTime": "23:59", "completed": false, "completedAt": null, "userId": 1, "source": "HAC", "priority": "HIGH" },
+    { "id": 102, "title": "Homework Set 5.3", "subject": "AP Calculus BC", "startDate": null, "dueDate": "{{d+0}}", "dueTime": "23:59", "completed": false, "completedAt": null, "userId": 1, "source": "HAC", "priority": "MEDIUM" },
+    { "id": 103, "title": "Titration lab report", "subject": "Honors Chemistry", "startDate": null, "dueDate": "{{d+1}}", "dueTime": "23:59", "completed": false, "completedAt": null, "userId": 1, "source": "HAC", "priority": "HIGH" },
+    { "id": 104, "title": "Chapter 18 reading notes", "subject": "U.S. History", "startDate": null, "dueDate": "{{d+2}}", "dueTime": "23:59", "completed": false, "completedAt": null, "userId": 1, "source": "HAC", "priority": "LOW" },
+    { "id": 105, "title": "Chapter Quiz", "subject": "Spanish III", "startDate": null, "dueDate": "{{d+3}}", "dueTime": "23:59", "completed": false, "completedAt": null, "userId": 1, "source": "HAC", "priority": "MEDIUM" },
+    { "id": 106, "title": "Unit essay outline", "subject": "AP English Language", "startDate": null, "dueDate": "{{d+6}}", "dueTime": "17:00", "completed": false, "completedAt": null, "userId": 1, "source": "MANUAL", "priority": "MEDIUM" }
+  ],
+  "POST /api/assignments": { "id": 200, "title": "New task", "subject": null, "startDate": null, "dueDate": "{{d+2}}", "dueTime": null, "completed": false, "completedAt": null, "userId": 1, "priority": null },
+  "POST /api/assignments/score-priorities": { "scored": 6 },
+  "GET /api/ai/study-plan": {
+    "overview": "Two things are due tonight, so start with the essay draft and finish calculus after dinner.",
+    "days": [
+      { "label": "Today", "date": "{{d+0}}", "sessions": [
+        { "assignmentId": 101, "title": "Rhetorical analysis draft", "subject": "AP English Language", "dueDate": "{{d+0}}", "minutesToSpend": 90, "notes": "Finish the second body paragraph and revise the thesis." },
+        { "assignmentId": 102, "title": "Homework Set 5.3", "subject": "AP Calculus BC", "dueDate": "{{d+0}}", "minutesToSpend": 45, "notes": "Problems 1 to 12." }
+      ] },
+      { "label": "Tomorrow", "date": "{{d+1}}", "sessions": [
+        { "assignmentId": 103, "title": "Titration lab report", "subject": "Honors Chemistry", "dueDate": "{{d+1}}", "minutesToSpend": 75, "notes": "Write the results and discussion sections." }
+      ] }
+    ]
+  }
+}

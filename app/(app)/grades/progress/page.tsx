@@ -1,12 +1,10 @@
 'use client'
 
-import React from 'react'
-import { ArrowLeftIcon } from '@/components/icons'
-
-import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
-import { api } from '../../../../lib/api'
-import PageLoader from '../../../../components/ui/PageLoader'
+import React, { useCallback, useEffect, useState } from 'react'
+import Link from 'next/link'
+import { api } from '@/lib/api'
+import { getSemester } from '@/components/v7/Throughline'
+import { ClEmpty, ClError, ClSkeleton, Mk, stripCode, teacherName } from '../cl-shared'
 
 interface IPRCourse {
   name: string
@@ -22,18 +20,27 @@ interface IPRData {
   courses: IPRCourse[]
 }
 
-const GRADE_COLOR: Record<string, string> = { A: 'var(--gc-a)', B: 'var(--gc-b)', C: 'var(--gc-c)', D: 'var(--gc-d)', F: 'var(--gc-f)' }
-const avgColor = (letter: string) => GRADE_COLOR[letter?.toUpperCase().charAt(0)] ?? 'var(--text-muted)'
+/** "Week 13" for a report date, counted from the start of that semester. Empty when the date cannot be read. */
+function weekOf(label: string): string {
+  const withYear = /\d{4}/.test(label) ? label : `${label} ${new Date().getFullYear()}`
+  const t = Date.parse(withYear)
+  if (isNaN(t)) return ''
+  const d = new Date(t)
+  const sem = getSemester(d)
+  const wk = Math.floor((d.getTime() - sem.start.getTime()) / (7 * 86_400_000)) + 1
+  return wk >= 1 && wk <= sem.weeks ? `Week ${wk}` : ''
+}
 
 export default function ProgressReportPage() {
-  const router = useRouter()
   const [data, setData] = useState<IPRData | null>(null)
   const [selectedDate, setSelectedDate] = useState('')
   const [loading, setLoading] = useState(true)
   const [dateLoading, setDateLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setLoading(true)
+    setError(null)
     api.portalProgressReport()
       .then(json => {
         setData(json)
@@ -43,100 +50,98 @@ export default function ProgressReportPage() {
       .finally(() => setLoading(false))
   }, [])
 
+  useEffect(() => { load() }, [load])
+
   function handleDateChange(date: string) {
     setSelectedDate(date)
     setDateLoading(true)
+    setError(null)
     api.portalProgressReport(date)
       .then(json => {
-        setData(prev => prev
-          ? { ...prev, courses: json.courses ?? [], currentDate: date }
-          : json)
+        setData(prev => prev ? { ...prev, courses: json.courses ?? [], currentDate: date } : json)
       })
       .catch(e => setError(e instanceof Error ? e.message : 'Failed to load'))
       .finally(() => setDateLoading(false))
   }
 
-  if (loading) return <PageLoader message="Opening progress report…" />
+  if (loading) return <ClSkeleton rows={7} label="Opening progress report" />
+  if (!data) {
+    return error
+      ? <ClError message={error} onRetry={load} />
+      : <ClEmpty title="No progress report yet" body="Connect your school portal and interim grades will show up here." />
+  }
+
+  const dates = data.availableDates ?? []
+  const courses = data.courses ?? []
 
   return (
-    <div className="fade-up">
-      <button onClick={() => router.push('/grades')} style={S.back}><ArrowLeftIcon size={14}/> Grade Portal</button>
-      <h1 style={S.title}>Progress Report</h1>
-      <p style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 20 }}>Interim grades posted throughout the semester</p>
+    <>
+      {error ? (
+        <ClError message={error} onRetry={() => (selectedDate ? handleDateChange(selectedDate) : load())} />
+      ) : null}
 
-      {error && (
-        <div style={S.errorBanner}>
-          {error}
-          {error.toLowerCase().includes('session') && (
-            <span> — <a href="/settings" style={{ color: 'var(--warning)', textDecoration: 'underline' }}>reconnect in Settings</a></span>
-          )}
+      {dates.length > 0 ? (
+        <div className="cl-pb" role="group" aria-label="Progress report date">
+          {dates.map(date => {
+            const wk = weekOf(date)
+            const on = selectedDate === date
+            return (
+              <button key={date} type="button" className={on ? 'on' : undefined} aria-pressed={on} disabled={dateLoading} onClick={() => handleDateChange(date)}>
+                {date}
+                {wk ? <small>{wk}</small> : null}
+              </button>
+            )
+          })}
         </div>
-      )}
+      ) : null}
 
-      {data && (
-        <>
-          {data.availableDates && data.availableDates.length > 0 && (
-            <div style={{ marginBottom: 20 }}>
-              <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 10 }}>Report Date</div>
-              <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4 }}>
-                {data.availableDates.map(date => (
-                  <button
-                    key={date}
-                    onClick={() => handleDateChange(date)}
-                    style={{
-                      flexShrink: 0, padding: '8px 16px', borderRadius: 999, fontSize: 12.5, fontWeight: 500, cursor: 'pointer',
-                      border: selectedDate === date ? 'none' : '1px solid var(--border)',
-                      background: selectedDate === date ? 'var(--primary)' : 'var(--surface)',
-                      color: selectedDate === date ? '#FFFFFF' : 'var(--text-secondary)',
-                      transition: 'all 0.15s',
-                    }}
-                  >
-                    {date}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
+      {dateLoading ? <ClSkeleton rows={6} label="Loading report" /> : null}
 
-          {dateLoading && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {[1, 2, 3].map(i => <div key={i} style={{ height: 64, background: 'var(--surface-2)', borderRadius: 10 }} />)}
-            </div>
-          )}
+      {!dateLoading && courses.length === 0 ? (
+        <ClEmpty
+          title="Nothing posted for this date"
+          body="Interim grades show up here when your school posts a progress report."
+          cta={false}
+        />
+      ) : null}
 
-          {!dateLoading && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {(data.courses ?? []).map((c, i) => (
-                <div key={i} className="ns-card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px' }}>
-                  <div>
-                    <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--text)' }}>
-                      {c.period ? `P${c.period} — ` : ''}{c.name}
-                    </div>
-                    {c.teacher && <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 3 }}>{c.teacher}</div>}
-                  </div>
-                  <div style={{ textAlign: 'right' as const }}>
-                    <div style={{ fontSize: 20, fontWeight: 800, color: avgColor(c.letterGrade) }}>{c.average || '—'}</div>
-                    {c.letterGrade && <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 2 }}>{c.letterGrade}</div>}
-                  </div>
-                </div>
-              ))}
-              {(!data.courses || data.courses.length === 0) && (
-                <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>No progress report data for this date.</p>
-              )}
-            </div>
-          )}
-        </>
-      )}
+      {!dateLoading && courses.length > 0 ? (
+        <div className="cl-tw">
+          <div className="cl-scroll">
+            <table className="cl-tbl">
+              <thead>
+                <tr>
+                  <th>Class</th>
+                  <th>Teacher</th>
+                  <th>Period</th>
+                  <th className="r">Interim average</th>
+                  <th>Grade</th>
+                </tr>
+              </thead>
+              <tbody>
+                {courses.map((c, i) => {
+                  const name = stripCode(c.name)
+                  return (
+                    <tr key={i}>
+                      <td><div className="cl-cn cl-cn-s"><Mk name={name} /><span>{name}</span></div></td>
+                      <td>{teacherName(c.teacher) || '-'}</td>
+                      <td className="cl-num">{c.period || '-'}</td>
+                      <td className="r"><span className="cl-avg cl-num">{c.average || '-'}</span></td>
+                      <td>{c.letterGrade || '-'}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : null}
 
-      {!data && !error && !loading && (
-        <p style={{ color: 'var(--text-secondary)', fontSize: 13 }}>No progress report data. Connect your school portal in Settings.</p>
-      )}
-    </div>
+      {selectedDate && courses.length > 0 ? (
+        <p className="cl-pgn">
+          Interim grades as posted on {selectedDate}. For today&apos;s averages, see the <Link href="/grades">Grades</Link> tab.
+        </p>
+      ) : null}
+    </>
   )
-}
-
-const S: Record<string, React.CSSProperties> = {
-  back:        { background: 'none', border: 'none', color: 'var(--text-secondary)', fontSize: 13, cursor: 'pointer', padding: 0, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 4 },
-  title:       { fontSize: 26, fontWeight: 800, letterSpacing: '-0.5px', marginBottom: 8 },
-  errorBanner: { background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 8, padding: '10px 14px', color: 'var(--error)', fontSize: 13, marginBottom: 16 },
 }

@@ -1,0 +1,21 @@
+{
+  "GET /api/colleges": [
+    { "id": 1, "name": "State University", "scorecardUnitId": "100001", "createdAt": "{{d-20}}", "unitId": "100001", "city": "Springfield", "state": "TX", "admissionRate": 0.62, "sat25th": 1130, "sat75th": 1340, "score": 0.82, "label": "Likely" },
+    { "id": 2, "name": "Lakeside College", "scorecardUnitId": "100002", "createdAt": "{{d-18}}", "unitId": "100002", "city": "Riverton", "state": "OH", "admissionRate": 0.38, "sat25th": 1250, "sat75th": 1450, "score": 0.55, "label": "Possible" },
+    { "id": 3, "name": "Northfield Institute", "scorecardUnitId": "100003", "createdAt": "{{d-9}}", "unitId": "100003", "city": "Northfield", "state": "MN", "admissionRate": 0.14, "sat25th": 1450, "sat75th": 1560, "score": 0.18, "label": "Reach" }
+  ],
+  "GET /api/colleges/search": [],
+  "GET /api/colleges/*/insights": {
+    "collegeListItemId": 1,
+    "collegeName": "State University",
+    "score": 0.82,
+    "label": "Likely",
+    "narrativeSummary": "Your GPA and test scores sit above the middle range for this school, so the application is a strong fit.",
+    "actionableSteps": [
+      { "step": "Send official SAT scores before the priority deadline", "category": "test", "priority": "high" },
+      { "step": "Draft the main essay and ask a teacher to read it", "category": "essay", "priority": "medium" }
+    ],
+    "generatedAt": "{{d-1}}",
+    "cached": true
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "GET /api/ai/sessions": [
+    {
+      "id": "s-1",
+      "title": "Tonight and the calculus review",
+      "messages": [
+        { "id": "m1", "role": "user", "text": "What should I do first tonight?" },
+        { "id": "m2", "role": "ai", "text": "Start with the **rhetorical analysis draft**. It is a Major grade and it is due tonight.\nCalculus Homework Set 5.3 is next. Both are due at 11:59 PM." },
+        { "id": "m3", "role": "user", "text": "Move my calculus quiz review to Wednesday at 6." },
+        { "id": "m4", "role": "ai", "text": "​[AGENT]I can do that. Wednesday from 6:00 to 7:00 PM is free. I will not change your plan until you approve." }
+      ],
+      "createdAt": "{{ms:h-3}}",
+      "updatedAt": "{{ms:m-40}}"
+    },
+    { "id": "s-2", "title": "Friday's Spanish quiz", "messages": [], "createdAt": "{{ms:h-6}}", "updatedAt": "{{ms:h-5}}" },
+    { "id": "s-3", "title": "Titration lab report outline", "messages": [], "createdAt": "{{ms:h-30}}", "updatedAt": "{{ms:h-26}}" },
+    { "id": "s-4", "title": "Finals week study plan", "messages": [], "createdAt": "{{ms:d-3}}", "updatedAt": "{{ms:d-3}}" },
+    { "id": "s-5", "title": "College essay ideas for a state university application", "messages": [], "createdAt": "{{ms:d-4}}", "updatedAt": "{{ms:d-4}}" }
+  ],
+  "POST /api/ai/agent/session": { "sessionId": 501, "status": "RUNNING" },
+  "GET /api/ai/agent/sessions/*": {
+    "id": 501, "module": "CHAT", "trigger": "USER", "status": "RUNNING", "toolCallCount": 1, "maxToolCalls": 8,
+    "userMessage": "Move my calculus quiz review to Wednesday at 6.", "finalResponse": null,
+    "startedAt": "{{h-0}}", "completedAt": null, "errorMessage": null
+  },
+  "GET /api/ai/agent/sessions/*/tool-calls": [
+    {
+      "id": 9001, "sessionId": 501, "toolName": "write_intent", "status": "PENDING",
+      "toolInput": { "description": "Move \"Quiz review, AP Calculus BC\" from Thu, Dec 3, 7:00 to 8:00 PM to Wed, Dec 2, 6:00 to 7:00 PM." },
+      "toolOutput": null
+    }
+  ],
+  "POST /api/ai/agent/sessions/*/confirm": { "ok": true }
+}

@@ -1,18 +1,10 @@
 'use client'
 
-import React from 'react'
-import { ArrowLeftIcon } from '@/components/icons'
+import React, { useCallback, useEffect, useState } from 'react'
+import { api } from '@/lib/api'
+import { ClEmpty, ClError, ClSkeleton, MailIcon, Mk, stripCode, teacherName } from '../cl-shared'
 
-import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
-import PageLoader from '../../../../components/ui/PageLoader'
-
-const BASE = ''
-
-interface TeacherCourse {
-  courseName: string
-  period: string
-}
+interface TeacherCourse { courseName: string; period: string }
 
 interface Teacher {
   name: string
@@ -22,99 +14,71 @@ interface Teacher {
   courses: TeacherCourse[]
 }
 
-function initials(name: string) {
-  return name.trim().split(/[\s,]+/).filter(Boolean).map(p => p.charAt(0)).join('').slice(0, 2).toUpperCase()
-}
-
-function apiFetch<T>(path: string): Promise<T> {
-  return fetch(`${BASE}${path}`, {
-    credentials: 'include',
-  }).then(r => r.json())
-}
+const roomLabel = (r: string) => (!r ? '' : /^\d/.test(r) ? `Rm ${r}` : r)
 
 export default function ContactTeachersPage() {
-  const router = useRouter()
   const [teachers, setTeachers] = useState<Teacher[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    apiFetch<{ data?: { teachers?: Teacher[] }; error?: { message?: string } | string }>('/api/integrations/grades/contact-teachers')
-      .then(json => {
-        if (json.error) {
-          const msg = typeof json.error === 'string' ? json.error : (json.error?.message ?? 'Failed to load')
-          setError(msg)
-          return
-        }
-        setTeachers(json.data?.teachers ?? [])
-      })
+  const load = useCallback(() => {
+    setLoading(true)
+    setError(null)
+    // The portal returns more per teacher than the shared type lists.
+    api.portalContactTeachers()
+      .then(r => setTeachers(((r as unknown as { teachers?: Teacher[] }).teachers ?? [])))
       .catch(e => setError(e instanceof Error ? e.message : 'Failed to load teacher contacts'))
       .finally(() => setLoading(false))
   }, [])
+  useEffect(() => { load() }, [load])
 
-  if (loading) return <PageLoader message="Loading teacher contacts…" />
+  if (loading) return <ClSkeleton rows={6} label="Loading teacher contacts" />
+  if (error) return <ClError message={error} onRetry={load} />
+  if (teachers.length === 0) {
+    return <ClEmpty title="No teachers yet" body="Make sure your school account is connected and your teachers will be listed here." />
+  }
 
   return (
-    <div className="fade-up">
-      <button onClick={() => router.push('/grades')} style={S.back}><ArrowLeftIcon size={14}/> Grade Portal</button>
-      <h1 style={S.title}>Contact Teachers</h1>
-
-      {error && (
-        <div style={S.errorBanner}>
-          {error}
-          {error.toLowerCase().includes('session') && (
-            <span> — <a href="/settings" style={{ color: 'var(--warning)', textDecoration: 'underline' }}>reconnect in Settings</a></span>
-          )}
-        </div>
-      )}
-
-      <div style={S.grid}>
-        {teachers.map((t, i) => (
-          <div key={i} className="ns-card" style={S.card}>
-            <div style={S.avatar}>{initials(t.name)}</div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={S.name}>{t.name}</div>
-              <div style={S.courses}>
-                {t.courses.map((c, ci) => (
-                  <span key={ci} style={S.coursePill}>
-                    {c.period ? `P${c.period} ` : ''}{c.courseName}
-                  </span>
-                ))}
-              </div>
-              <div style={S.meta}>
-                {t.room && <span style={S.metaChip}>Room {t.room}</span>}
-                {t.building && t.building !== 'Seven Lakes HS' && (
-                  <span style={S.metaChip}>{t.building}</span>
-                )}
-              </div>
-              <div style={S.email}>{t.email}</div>
-            </div>
-            <a href={`mailto:${t.email}`} style={S.emailBtn}>Email</a>
-          </div>
-        ))}
+    <div className="cl-tw">
+      <div className="cl-scroll">
+        <table className="cl-tbl cl-teach">
+          <thead>
+            <tr>
+              <th>Teacher</th>
+              <th>Class</th>
+              <th>Period</th>
+              <th>Room</th>
+              <th>Email</th>
+              <th><span className="cl-sr">Send email</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {teachers.flatMap((t, i) => {
+              // One row per class, so a teacher with two classes shows both.
+              const courses: TeacherCourse[] = t.courses?.length ? t.courses : [{ courseName: '', period: '' }]
+              const building = t.building && t.building !== 'Seven Lakes HS' ? t.building : ''
+              const room = [roomLabel(t.room), building].filter(Boolean).join(', ')
+              return courses.map((c, j) => {
+                const cname = stripCode(c.courseName)
+                return (
+                  <tr key={`${i}-${j}`}>
+                    <td><b className="cl-tn">{teacherName(t.name)}</b></td>
+                    <td>{cname ? <div className="cl-cn cl-cn-s"><Mk name={cname} /><span>{cname}</span></div> : '-'}</td>
+                    <td className="cl-num">{c.period || '-'}</td>
+                    <td>{room || '-'}</td>
+                    <td className="cl-mut">{t.email || 'Not listed'}</td>
+                    <td className="r">
+                      {t.email ? (
+                        <a className="t7-btn cl-mailbtn" href={`mailto:${t.email}`} aria-label={`Email ${teacherName(t.name)}`}><MailIcon />Email</a>
+                      ) : null}
+                    </td>
+                  </tr>
+                )
+              })
+            })}
+          </tbody>
+        </table>
       </div>
-
-      {teachers.length === 0 && !error && (
-        <p style={{ color: 'var(--text-secondary)', fontSize: 13 }}>
-          No teacher data available. Make sure your school account is connected.
-        </p>
-      )}
     </div>
   )
-}
-
-const S: Record<string, React.CSSProperties> = {
-  back:      { background: 'none', border: 'none', color: 'var(--text-secondary)', fontSize: 13, cursor: 'pointer', padding: 0, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 4 },
-  title:     { fontSize: 26, fontWeight: 800, letterSpacing: '-0.5px', marginBottom: 20 },
-  errorBanner: { background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 8, padding: '10px 14px', color: 'var(--error)', fontSize: 13, marginBottom: 16 },
-  grid:      { display: 'flex', flexDirection: 'column', gap: 10 },
-  card:      { display: 'flex', alignItems: 'flex-start', gap: 14, padding: '14px 18px' },
-  avatar:    { width: 40, height: 40, borderRadius: '50%', background: 'var(--primary-dim)', border: '1px solid var(--primary)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700, flexShrink: 0, marginTop: 2 },
-  name:      { fontSize: 14, fontWeight: 700, color: 'var(--text)', marginBottom: 5 },
-  courses:   { display: 'flex', flexWrap: 'wrap', gap: 4, marginBottom: 5 },
-  coursePill:{ fontSize: 11, background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: 5, padding: '2px 7px', color: 'var(--text-secondary)' },
-  meta:      { display: 'flex', flexWrap: 'wrap', gap: 4, marginBottom: 4 },
-  metaChip:  { fontSize: 11, background: 'var(--primary-dim)', border: '1px solid var(--primary-glow)', borderRadius: 5, padding: '2px 7px', color: 'var(--primary)' },
-  email:     { fontSize: 11.5, color: 'var(--text-muted)' },
-  emailBtn:  { flexShrink: 0, padding: '6px 14px', borderRadius: 8, background: 'var(--primary-dim)', border: '1px solid var(--primary)', color: 'var(--primary)', fontSize: 12, fontWeight: 600, textDecoration: 'none' },
 }

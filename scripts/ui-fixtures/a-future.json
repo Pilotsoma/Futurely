@@ -1,0 +1,55 @@
+{
+  "GET /api/roadmap": {
+    "gradeLevel": 12,
+    "graduationYear": 2027,
+    "creditsCompleted": 19,
+    "creditsRequired": 26,
+    "percentComplete": 73,
+    "creditsByCategory": { "English": 4, "Math": 3.5, "Science": 3, "Social Studies": 3, "Language": 2, "Fine Arts": 1, "PE / Health": 0.5, "Electives": 2 },
+    "milestones": [
+      { "grade": 9, "label": "Explore interests, build strong foundations", "done": true },
+      { "grade": 10, "label": "Challenge yourself, consider AP or Honors courses", "done": true },
+      { "grade": 11, "label": "SAT/ACT prep, start college research", "done": true },
+      { "grade": 12, "label": "Apply to colleges, finalize your plans", "done": false }
+    ],
+    "weightedGpa": 3.82,
+    "unweightedGpa": 3.55,
+    "futureDecision": "COLLEGE"
+  },
+  "GET /api/roadmap/insights": {
+    "milestones": [
+      { "grade": 9, "label": "Find two subjects you like and finish the year with five credits.", "done": true },
+      { "grade": 10, "label": "Take your first AP course and keep an A or B in every class.", "done": true },
+      { "grade": 11, "label": "Sit the SAT and save the colleges you want to apply to.", "done": true },
+      { "grade": 12, "label": "Send your applications and hold a 3.8 through finals.", "done": false }
+    ]
+  },
+  "GET /api/colleges": [
+    { "id": 1, "name": "University of Texas at Austin", "scorecardUnitId": "228778", "createdAt": "{{d-20}}", "unitId": "228778", "city": "Austin", "state": "TX", "admissionRate": 0.29, "sat25th": 1230, "sat75th": 1480, "score": 72, "label": "Possible" },
+    { "id": 2, "name": "Texas A&M University", "scorecardUnitId": "228723", "createdAt": "{{d-18}}", "unitId": "228723", "city": "College Station", "state": "TX", "admissionRate": 0.63, "sat25th": 1130, "sat75th": 1370, "score": 84, "label": "Likely" },
+    { "id": 3, "name": "University of Houston", "scorecardUnitId": "225511", "createdAt": "{{d-12}}", "unitId": "225511", "city": "Houston", "state": "TX", "admissionRate": 0.66, "sat25th": 1090, "sat75th": 1300, "score": 93, "label": "Likely" },
+    { "id": 4, "name": "Rice University", "scorecardUnitId": "227757", "createdAt": "{{d-9}}", "unitId": "227757", "city": "Houston", "state": "TX", "admissionRate": 0.08, "sat25th": 1500, "sat75th": 1570, "score": 38, "label": "Reach" }
+  ],
+  "GET /api/colleges/search": [
+    { "unitId": "229115", "name": "Texas Tech University", "city": "Lubbock", "state": "TX", "admissionRate": 0.67, "sat25th": 1060, "sat75th": 1270, "score": 90, "label": "Likely" },
+    { "unitId": "200004", "name": "Texas State University", "city": "San Marcos", "state": "TX", "admissionRate": 0.88, "sat25th": 1000, "sat75th": 1190, "score": 95, "label": "Likely" },
+    { "unitId": "228875", "name": "Texas Christian University", "city": "Fort Worth", "state": "TX", "admissionRate": 0.43, "sat25th": 1180, "sat75th": 1380, "score": 78, "label": "Likely" },
+    { "unitId": "228787", "name": "University of Texas at Dallas", "city": "Richardson", "state": "TX", "admissionRate": 0.85, "sat25th": 1210, "sat75th": 1460, "score": 86, "label": "Likely" },
+    { "unitId": "228778", "name": "University of Texas at Austin", "city": "Austin", "state": "TX", "admissionRate": 0.29, "sat25th": 1230, "sat75th": 1480, "score": 72, "label": "Possible" }
+  ],
+  "GET /api/colleges/*/insights": {
+    "collegeListItemId": 1,
+    "collegeName": "University of Texas at Austin",
+    "score": 72,
+    "label": "Possible",
+    "narrativeSummary": "Your weighted GPA of 3.82 and SAT of 1420 sit in the middle of this school's range, so the application is competitive. Class rank and the B in Spanish III are what hold the score back. A strong essay and steady finals grades matter most from here.",
+    "actionableSteps": [
+      { "step": "Finish the application essay by Dec 11", "category": "essay", "priority": "high" },
+      { "step": "Bring Spanish III up before finals start on Dec 14", "category": "gpa", "priority": "high" },
+      { "step": "Ask Ms. Rivera for a recommendation letter", "category": "strategy", "priority": "medium" },
+      { "step": "Add your ACT score in Settings if you take it", "category": "test", "priority": "low" }
+    ],
+    "generatedAt": "{{h-2}}",
+    "cached": true
+  }
+}
