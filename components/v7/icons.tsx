@@ -21,7 +21,24 @@ function Svg({ children, className, vb = 20, sw = 1.6 }: { children: React.React
   )
 }
 
-export const BellIcon7 = ({ className }: P) => (
+// Bottom tab bar (phones).
+export const TodayIcon7 = ({ className }: P) => (
+  <Svg className={className}><path d="M3.5 9 10 3.5 16.5 9v7a1 1 0 0 1-1 1h-3.2v-4.5H7.7V17H4.5a1 1 0 0 1-1-1z" /></Svg>
+)
+export const ClassesIcon7 = ({ className }: P) => (
+  <Svg className={className}><path d="M3 5.5c2.5-1 4.8-1 7 .5 2.2-1.5 4.5-1.5 7-.5v10c-2.5-1-4.8-1-7 .5-2.2-1.5-4.5-1.5-7-.5z" /><path d="M10 6v10" /></Svg>
+)
+export const PlanIcon7 = ({ className }: P) => (
+  <Svg className={className}><rect x="3" y="4.5" width="14" height="12.5" rx="2" /><path d="M3 8.5h14M7 2.8v3.4M13 2.8v3.4" /></Svg>
+)
+export const FutureIcon7 = ({ className }: P) => (
+  <Svg className={className}><path d="M2.5 15.5 7.5 10l3 3 7-7.5" /><path d="M13 5.5h4.5V10" /></Svg>
+)
+export const ChatIcon7 = ({ className }: P) => (
+  <Svg className={className}><path d="M4 4.5h12a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5H9l-4 3v-3H4A1.5 1.5 0 0 1 2.5 13V6A1.5 1.5 0 0 1 4 4.5z" /></Svg>
+)
+
+export const BellIcon7 =({ className }: P) => (
   <Svg className={className}><path d="M5 8.5a5 5 0 0 1 10 0c0 3.5 1.5 4.8 1.5 4.8h-13S5 12 5 8.5z" /><path d="M8.3 16a1.9 1.9 0 0 0 3.4 0" /></Svg>
 )
 export const EyeIcon7 = ({ className }: P) => (

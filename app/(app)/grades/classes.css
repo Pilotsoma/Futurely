@@ -383,3 +383,21 @@ html[data-theme="dark"] .cl-cal { border-color: #fff; }
   .cl-k .t7-k-n { font-size: 40px; }
   .cl-k .t7-cap { padding-bottom: 0; }
 }
+
+/* Phones: grades keep class, average and letter; the rest is one tap away in the row. */
+@media (max-width: 767.98px) {
+  .cl-ctl { width: 100%; min-width: 0; }
+  .cl-ctl .t7-vs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .cl-ctl .t7-vs button { flex: none; white-space: nowrap; }
+  .cl-grades { min-width: 0; }
+  .cl-grades tr.ex table :is(th, td):nth-child(2) { display: none; }
+  /* What-If: class, current and what-if average; level and points need a wider screen. */
+  .cl-wi-t { min-width: 0; }
+  .cl-wi-t :is(th, td):is(:nth-child(2), :nth-child(5), :nth-child(6)) { display: none; }
+  .cl-grades > thead > tr > th:is(:nth-child(2), :nth-child(3), :nth-child(4), :nth-child(7), :nth-child(8)),
+  .cl-grades > tbody > tr:not(.ex) > td:is(:nth-child(2), :nth-child(3), :nth-child(4), :nth-child(7), :nth-child(8)) { display: none; }
+  .cl-tbl { font-size: 14px; }
+  .cl-tbl > tbody > tr > td { padding: 12px 10px; }
+  .cl-tbl > thead > tr > th { padding: 10px; }
+  .cl-tbl > thead > tr > th:first-child, .cl-tbl > tbody > tr > td:first-child { padding-left: 14px; }
+}

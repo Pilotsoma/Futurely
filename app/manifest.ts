@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next'
 
-// ponytail: installable PWA via manifest only, no service worker. Add one when offline or push is needed.
+// public/sw.js adds the offline screen. ponytail: no push notifications yet, add when the backend can send them.
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'myFuturely',
@@ -16,6 +16,12 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
       { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
       { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+    ],
+    // Long-press the app icon to jump straight in.
+    shortcuts: [
+      { name: 'Add task', url: '/planner?add=1', icons: [{ src: '/icon-192.png', sizes: '192x192' }] },
+      { name: 'Classes', url: '/grades', icons: [{ src: '/icon-192.png', sizes: '192x192' }] },
+      { name: 'Futurely AI', url: '/ai', icons: [{ src: '/icon-192.png', sizes: '192x192' }] },
     ],
   }
 }

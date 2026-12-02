@@ -255,3 +255,27 @@ html[data-theme="dark"] .mf-rs { border-color: var(--border); box-shadow: var(--
   .mf-kr { flex-wrap: wrap; align-items: flex-start; }
   .mf-pd, .mf-rk { width: 100%; }
 }
+
+/* Phones: the four years run down the card instead of across it. */
+@media (max-width: 767.98px) {
+  .mf-scroll { overflow: visible; padding-top: 4px; }
+  .mf-g { grid-template-columns: minmax(0, 1fr) !important; min-width: 0; }
+  .mf-ty, .mf-ty.nx, .mf-ty.end, .mf-ty.cur { padding: 0 0 22px 28px; text-align: left; }
+  .mf-ty::before, .mf-ty.end::before { display: block; left: 5px; right: auto; top: 0; bottom: 0; width: 3px; height: auto; }
+  .mf-ty.nx::before { width: 2px; left: 5.5px; top: 0; background: repeating-linear-gradient(180deg, #9DB4E6 0 6px, transparent 6px 12px); }
+  .mf-ty.end::before { display: none; }
+  .mf-ty > i, .mf-ty.end > i { left: 0; right: auto; top: 4px; }
+  .mf-fl { width: 3px; height: var(--tf, 50%); left: 5px; }
+  .mf-nowd { left: 6.5px; top: var(--tf, 50%); margin-top: -7px; }
+  .mf-ty.cur .t7-td { display: none; }
+  .mf-ty > b { font-size: 19px; }
+  .mf-goal { margin-top: 6px; max-width: none; }
+  /* Score cards: same compact size as the Today KPIs. */
+  .mf-k { padding: 12px 14px 14px; }
+  .mf-kr { min-height: 0; }
+  .mf-kn { font-size: 32px; }
+  .mf-kn small { display: block; margin: 4px 0 0; font-size: 12.5px; }
+  .mf-k .t7-k-l { flex-wrap: wrap; row-gap: 2px; }
+  .mf-k .t7-k-l a { font-size: 12px; }
+  .mf-k p { font-size: 12.5px; }
+}

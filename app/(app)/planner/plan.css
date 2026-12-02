@@ -342,3 +342,18 @@ html[data-theme="dark"] .pl-dd-list { border-color: var(--border); box-shadow: v
 
 /* Sheets take focus on open so Escape and Tab work, without drawing a ring around the whole panel. */
 .t7-sheet:focus { outline: none; }
+
+/* Phones: the month fits the screen; each deadline is a colour bar you tap for details. */
+@media (max-width: 767.98px) {
+  .pl-mg { min-width: 0; }
+  .pl-mdw { padding: 8px 0; text-align: center; font-size: 11.5px; }
+  .pl-md { min-height: 60px; padding: 6px 4px; gap: 3px; }
+  .pl-md > b { justify-self: center; font-size: 13px; }
+  .pl-md.now > b { margin: -3px 0 -2px; width: 24px; height: 24px; }
+  .pl-md-add { display: none; }
+  .pl-md .pl-dl { display: block; padding: 0; border: 0; background: none; box-shadow: none; min-height: 0; }
+  .pl-md .pl-dl > div { display: none; }
+  .pl-md .pl-dl .t7-mk { display: block; width: 100%; height: 6px; min-height: 0; border-radius: 3px; }
+  .pl-md .pl-dl.late .t7-mk { outline: 1.5px solid var(--attn); outline-offset: 1px; }
+  .pl-more { justify-self: center; font-size: 10.5px; }
+}

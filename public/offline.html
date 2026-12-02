@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0D1829">
+<title>Offline | myFuturely</title>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body {
+    display: grid; place-items: center; padding: 24px; box-sizing: border-box;
+    background: #EEF3FF; color: #0D1829; text-align: center;
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  img { width: 64px; height: 64px; border-radius: 16px; }
+  h1 { font-size: 22px; margin: 18px 0 6px; color: #123692; }
+  p { margin: 0 auto 22px; max-width: 30ch; color: #4A5876; }
+  button { height: 44px; padding: 0 22px; border: 0; border-radius: 10px; background: #1D5BDC; color: #fff; font: 600 15px system-ui, sans-serif; cursor: pointer; }
+  @media (prefers-color-scheme: dark) { body { background: #0D1829; color: #fff; } h1 { color: #C8DBFF; } p { color: #B7C4DE; } }
+</style>
+</head>
+<body>
+  <main>
+    <img src="/icon-192.png" alt="">
+    <h1>You're offline</h1>
+    <p>myFuturely needs a connection to load your grades and plan. It will pick up where you left off.</p>
+    <button type="button" onclick="location.reload()">Try again</button>
+  </main>
+  <script>addEventListener('online', () => location.reload())</script>
+</body>
+</html>

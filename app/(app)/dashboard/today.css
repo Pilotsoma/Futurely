@@ -227,6 +227,8 @@ html[data-theme="dark"] .td-ms .td-st i, html[data-theme="dark"] .td-ms .td-st i
 /* ── Responsive ───────────────────────────────────────────────────────────── */
 @media (max-width: 1023.98px) {
   .td-cols { grid-template-columns: minmax(0, 1fr); }
+  .td-hello-l { min-width: 0; max-width: 100%; }
+  .td-nn { flex-wrap: wrap; max-width: 100%; }
 }
 @media (max-width: 767.98px) {
   .t7-hello { flex-wrap: wrap; }
@@ -237,7 +239,5 @@ html[data-theme="dark"] .td-ms .td-st i, html[data-theme="dark"] .td-ms .td-st i
   .td-cls .td-nx2 { display: none; }
   .td-nx { grid-template-columns: minmax(0, 1fr); }
   .td-ms { top: 84px; }
-  /* The band scrolls sideways as one piece: keep its detail bar the same width as the line. */
-  .td-page .t7-j.band .t7-wkd { min-width: 640px; box-sizing: border-box; }
   .td-ql { gap: 14px; }
 }

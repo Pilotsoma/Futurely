@@ -362,9 +362,8 @@ body {
    authenticated app shell only (.ns-scale-shell) — the login screen and its
    background scene are left completely untouched. */
 .ns-scale-shell { --ui-zoom: 1; }
-@media (min-width: 1600px) { .ns-scale-shell { zoom: 1.08; --ui-zoom: 1.08; } }
-@media (min-width: 1920px) { .ns-scale-shell { zoom: 1.15; --ui-zoom: 1.15; } }
-@media (min-width: 2560px) { .ns-scale-shell { zoom: 1.25; --ui-zoom: 1.25; } }
+@media (min-width: 1440px) { .ns-scale-shell { zoom: .92; --ui-zoom: .92; } }
+@media (min-width: 2560px) { .ns-scale-shell { zoom: 1.1; --ui-zoom: 1.1; } }
 
 /* Dashboard: a bit more breathing room between Quick Access and the AI bar
    on the wider Windows monitors that trigger the zoom scale-up above. */

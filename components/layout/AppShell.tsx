@@ -84,45 +84,17 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [dismissedKey, setDismissedKey] = useState<string | null>(null)
   const [gradeLevel, setGradeLevel] = useState<number | null>(null)
 
-  const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [aiOpen, setAiOpen] = useState(false)
 
-  const hamburgerRef = useRef<HTMLButtonElement>(null)
-  const drawerRef    = useRef<HTMLDivElement>(null)
-  const mainRef      = useRef<HTMLElement>(null)
-  const didMountRef  = useRef(false)
   const gradeRequested = useRef(false)
 
-  // Close the mobile drawer and the AI panel on route change
-  useEffect(() => { setMobileNavOpen(false); setAiOpen(false) }, [pathname])
+  // Close the AI panel on route change
+  useEffect(() => { setAiOpen(false) }, [pathname])
 
-  // Close mobile nav on Escape key
+  // Offline screen for the installed app (public/sw.js). Off in dev so it never serves stale chunks.
   useEffect(() => {
-    function onKeyDown(e: KeyboardEvent) { if (e.key === 'Escape') setMobileNavOpen(false) }
-    document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
+    if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) void navigator.serviceWorker.register('/sw.js').catch(() => {})
   }, [])
-
-  // Focus management: on open move focus into drawer; on close return it to the hamburger
-  useEffect(() => {
-    if (!didMountRef.current) { didMountRef.current = true; return }
-    if (mobileNavOpen) {
-      const first = drawerRef.current?.querySelector<HTMLElement>(
-        'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
-      )
-      first?.focus()
-    } else {
-      hamburgerRef.current?.focus()
-    }
-  }, [mobileNavOpen])
-
-  // Focus trap: inert the main content while the drawer is open so Tab cannot reach it
-  useEffect(() => {
-    const el = mainRef.current
-    if (!el) return
-    if (mobileNavOpen) { el.setAttribute('inert', '') }
-    else { el.removeAttribute('inert') }
-  }, [mobileNavOpen])
 
   useEffect(() => {
     // AbortController lets us cancel the in-flight auth/prefetch sequence when
@@ -313,12 +285,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         statusTone={statusTone}
         isAdmin={isAdmin}
         isDev={isDev}
-        mobileNavOpen={mobileNavOpen}
-        onToggleMobileNav={() => setMobileNavOpen(o => !o)}
         onLogout={handleLogout}
         onMenuOpen={loadGrade}
-        hamburgerRef={hamburgerRef}
-        drawerRef={drawerRef}
       />
 
       {showBanner && bannerKind && (
@@ -339,7 +307,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <CanvasTokenExpiredBanner />
       <LagDetector />
 
-      <main ref={mainRef} className="t7-main">
+      <main className="t7-main">
         <AnimatePresence mode="popLayout">
           <motion.div
             key={pathname}

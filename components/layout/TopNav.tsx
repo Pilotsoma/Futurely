@@ -4,14 +4,18 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import Link from 'next/link'
 import Image from 'next/image'
 import NotificationBell from '@/components/ui/NotificationBell'
-import { GearIcon7, MenuIcon7, CloseIcon7, SignOutIcon7, UserIcon7, ShieldIcon7 } from '@/components/v7/icons'
+import {
+  GearIcon7, SignOutIcon7, UserIcon7, ShieldIcon7, TodayIcon7, ClassesIcon7, PlanIcon7, FutureIcon7, ChatIcon7,
+} from '@/components/v7/icons'
 
 const NAV = [
-  { href: '/dashboard', label: 'Today', match: ['/dashboard'] },
-  { href: '/grades', label: 'Classes', match: ['/grades'] },
-  { href: '/planner', label: 'Plan', match: ['/planner'] },
-  { href: '/colleges', label: 'My Future', match: ['/colleges', '/roadmap'] },
+  { href: '/dashboard', label: 'Today', match: ['/dashboard'], Icon: TodayIcon7 },
+  { href: '/grades', label: 'Classes', match: ['/grades'], Icon: ClassesIcon7 },
+  { href: '/planner', label: 'Plan', match: ['/planner'], Icon: PlanIcon7 },
+  { href: '/colleges', label: 'My Future', match: ['/colleges', '/roadmap'], Icon: FutureIcon7 },
 ]
+// Phones get AI as a fifth tab instead of the floating button.
+const TABS = [...NAV, { href: '/ai', label: 'AI', match: ['/ai'], Icon: ChatIcon7 }]
 
 // Features hidden from regular users, shown only to DEV through the menu toggle.
 const HIDDEN_NAV = [
@@ -36,13 +40,9 @@ export interface TopNavProps {
   statusTone: StatusTone
   isAdmin: boolean
   isDev: boolean
-  mobileNavOpen: boolean
-  onToggleMobileNav: () => void
   onLogout: () => void
   /** Called each time the account menu opens, so the shell can load details lazily. */
   onMenuOpen?: () => void
-  hamburgerRef: React.RefObject<HTMLButtonElement | null>
-  drawerRef: React.RefObject<HTMLDivElement | null>
 }
 
 function isActive(pathname: string, match: string[]): boolean {
@@ -51,7 +51,7 @@ function isActive(pathname: string, match: string[]): boolean {
 
 export default function TopNav({
   pathname, fullName, initials, gradeLine, updatedLabel, updatedTitle, connLine, statusTone,
-  isAdmin, isDev, mobileNavOpen, onToggleMobileNav, onLogout, onMenuOpen, hamburgerRef, drawerRef,
+  isAdmin, isDev, onLogout, onMenuOpen,
 }: TopNavProps) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [showHidden, setShowHidden] = useState(false)
@@ -158,16 +158,6 @@ export default function TopNav({
           >
             <span className="t7-ava">{initials}</span>
           </button>
-          <button
-            ref={hamburgerRef}
-            type="button"
-            className="t7-ham"
-            aria-label={mobileNavOpen ? 'Close navigation' : 'Open navigation'}
-            aria-expanded={mobileNavOpen}
-            onClick={onToggleMobileNav}
-          >
-            {mobileNavOpen ? <CloseIcon7 /> : <MenuIcon7 />}
-          </button>
 
           {menuOpen && (
             <div className="t7-menu" ref={menuRef} role="menu" aria-label="Account">
@@ -214,16 +204,18 @@ export default function TopNav({
           )}
         </div>
 
-        {mobileNavOpen && (
-          <div className="t7-drawer" ref={drawerRef} id="t7-drawer">
-            {NAV.map((n, i) => (
-              <Link key={n.href} href={n.href} className={i === activeIdx ? 'on' : undefined} aria-current={i === activeIdx ? 'page' : undefined}>
-                {n.label}
-              </Link>
-            ))}
-          </div>
-        )}
       </header>
+
+      <nav className="t7-tbar" aria-label="Main">
+        {TABS.map(({ href, label, match, Icon }) => {
+          const on = isActive(pathname, match)
+          return (
+            <Link key={href} href={href} className={on ? 'on' : undefined} aria-current={on ? 'page' : undefined}>
+              <Icon />{label}
+            </Link>
+          )
+        })}
+      </nav>
     </div>
   )
 }
