@@ -1,0 +1,115 @@
+{
+  "GET /api/integrations/grades/classwork": {
+    "classes": [
+      { "name": "AP English Language", "period": "1", "teacher": "RIVERA, MARIA", "room": "101", "average": "92",
+        "categoryWeights": { "Daily": 0.1, "Minor": 0.3, "Major": 0.6 },
+        "scores": [
+          { "name": "Rhetorical analysis draft", "category": "Major", "score": null, "totalPoints": 100, "percentage": "", "dateDue": "{{us+0}}" },
+          { "name": "Unit Test", "category": "Major", "score": 46, "totalPoints": 50, "percentage": "92", "dateDue": "{{us-12}}" },
+          { "name": "Reading response", "category": "Daily", "score": 18, "totalPoints": 20, "percentage": "90", "dateDue": "{{us-5}}" }
+        ] },
+      { "name": "AP Calculus BC", "period": "2", "teacher": "JOHNSON, ROBERT", "room": "102", "average": "88",
+        "categoryWeights": { "Daily": 0.4, "Minor": 0.3, "Major": 0.3 },
+        "scores": [
+          { "name": "Chapter Quiz", "category": "Minor", "score": null, "totalPoints": 25, "percentage": "", "dateDue": "{{us+3}}" },
+          { "name": "Homework Set 5.3", "category": "Daily", "score": null, "totalPoints": 20, "percentage": "", "dateDue": "{{us+0}}" },
+          { "name": "Homework Set 5.2", "category": "Daily", "score": 18, "totalPoints": 20, "percentage": "90", "dateDue": "{{us-7}}" },
+          { "name": "Unit Test", "category": "Major", "score": 86, "totalPoints": 100, "percentage": "86", "dateDue": "{{us-11}}" }
+        ] },
+      { "name": "U.S. History", "period": "3", "teacher": "WILLIAMS, DAVID", "room": "103", "average": "95",
+        "categoryWeights": { "Daily": 0.1, "Minor": 0.3, "Major": 0.6 },
+        "scores": [
+          { "name": "Chapter 18 reading notes", "category": "Daily", "score": null, "totalPoints": 10, "percentage": "", "dateDue": "{{us+2}}" },
+          { "name": "Document analysis", "category": "Major", "score": 48, "totalPoints": 50, "percentage": "96", "dateDue": "{{us-9}}" }
+        ] },
+      { "name": "Spanish III", "period": "4", "teacher": "MARTINEZ, ELENA", "room": "104", "average": "83",
+        "categoryWeights": { "Daily": 0.1, "Minor": 0.3, "Major": 0.6 },
+        "scores": [
+          { "name": "Chapter Quiz", "category": "Minor", "score": null, "totalPoints": 25, "percentage": "", "dateDue": "{{us+3}}" },
+          { "name": "Oral exam", "category": "Major", "score": 80, "totalPoints": 100, "percentage": "80", "dateDue": "{{us-8}}" }
+        ] },
+      { "name": "Honors Chemistry", "period": "5", "teacher": "PATEL, ANIL", "room": "105", "average": "87",
+        "categoryWeights": { "Daily": 0.1, "Minor": 0.3, "Major": 0.6 },
+        "scores": [
+          { "name": "Titration lab report", "category": "Major", "score": null, "totalPoints": 50, "percentage": "", "dateDue": "{{us+1}}" },
+          { "name": "Lab 6", "category": "Major", "score": 43, "totalPoints": 50, "percentage": "86", "dateDue": "{{us-10}}" }
+        ] },
+      { "name": "Physical Education", "period": "6", "teacher": "DAVIS, COACH", "room": "Gym", "average": "98",
+        "scores": [
+          { "name": "Participation", "category": "Daily", "score": 10, "totalPoints": 10, "percentage": "100", "dateDue": "{{us-6}}" }
+        ] }
+    ],
+    "availablePeriods": ["1", "2", "(All Runs)"],
+    "currentPeriod": "2"
+  },
+  "GET /api/integrations/grades/contact-teachers": {
+    "teachers": [
+      { "name": "RIVERA, MARIA", "email": "rivera@school.example.test", "room": "101", "building": "Main Building", "courses": [ { "courseName": "AP English Language", "period": "1" } ] },
+      { "name": "JOHNSON, ROBERT", "email": "johnson@school.example.test", "room": "102", "building": "Main Building", "courses": [ { "courseName": "AP Calculus BC", "period": "2" } ] },
+      { "name": "WILLIAMS, DAVID", "email": "williams@school.example.test", "room": "103", "building": "Main Building", "courses": [ { "courseName": "U.S. History", "period": "3" } ] },
+      { "name": "MARTINEZ, ELENA", "email": "martinez@school.example.test", "room": "104", "building": "Main Building", "courses": [ { "courseName": "Spanish III", "period": "4" } ] },
+      { "name": "PATEL, ANIL", "email": "patel@school.example.test", "room": "105", "building": "Main Building", "courses": [ { "courseName": "Honors Chemistry", "period": "5" } ] },
+      { "name": "DAVIS, COACH", "email": "davis@school.example.test", "room": "Gym", "building": "Athletics", "courses": [ { "courseName": "Physical Education", "period": "6" } ] }
+    ]
+  },
+  "GET /api/integrations/grades/report-card": {
+    "reportingPeriods": ["Semester 1", "Semester 2"],
+    "currentPeriod": "Semester 1",
+    "semesters": {
+      "sem1": [
+        { "name": "A0010100 \u2014 AP English Language", "period": "1", "numericGrade": "91", "letterGrade": "A", "credits": "0.5", "teacher": "RIVERA, MARIA" },
+        { "name": "A0020200 \u2014 AP Calculus BC", "period": "2", "numericGrade": "85", "letterGrade": "B", "credits": "0.5", "teacher": "JOHNSON, ROBERT" },
+        { "name": "A0030300 \u2014 U.S. History", "period": "3", "numericGrade": "94", "letterGrade": "A", "credits": "0.5", "teacher": "WILLIAMS, DAVID" },
+        { "name": "A0040400 \u2014 Spanish III", "period": "4", "numericGrade": "86", "letterGrade": "B", "credits": "0.5", "teacher": "MARTINEZ, ELENA" },
+        { "name": "A0050500 \u2014 Honors Chemistry", "period": "5", "numericGrade": "88", "letterGrade": "B", "credits": "0.5", "teacher": "PATEL, ANIL" },
+        { "name": "A0060600 \u2014 Physical Education", "period": "6", "numericGrade": "98", "letterGrade": "A", "credits": "0.5", "teacher": "DAVIS, COACH" }
+      ],
+      "sem2": []
+    }
+  },
+  "GET /api/integrations/grades/progress-report": {
+    "availableDates": ["Sep 18", "Oct 16", "Nov 13"],
+    "currentDate": "Nov 13",
+    "courses": [
+      { "name": "AP English Language", "period": "1", "average": "92", "letterGrade": "A", "teacher": "RIVERA, MARIA" },
+      { "name": "AP Calculus BC", "period": "2", "average": "86", "letterGrade": "B", "teacher": "JOHNSON, ROBERT" },
+      { "name": "U.S. History", "period": "3", "average": "95", "letterGrade": "A", "teacher": "WILLIAMS, DAVID" },
+      { "name": "Spanish III", "period": "4", "average": "84", "letterGrade": "B", "teacher": "MARTINEZ, ELENA" },
+      { "name": "Honors Chemistry", "period": "5", "average": "86", "letterGrade": "B", "teacher": "PATEL, ANIL" },
+      { "name": "Physical Education", "period": "6", "average": "98", "letterGrade": "A", "teacher": "DAVIS, COACH" }
+    ]
+  },
+  "GET /api/integrations/grades/attendance": {
+    "month": "November",
+    "year": 2026,
+    "monthIndex": 10,
+    "days": [
+      { "date": "2026-11-09", "dayOfWeek": "Monday", "dayNum": 9, "bgColor": "", "description": "Absent Unexcused", "isSchoolClosed": false, "periods": [ { "period": "4", "status": "Absent Unexcused" } ] },
+      { "date": "2026-11-12", "dayOfWeek": "Thursday", "dayNum": 12, "bgColor": "", "description": "School activity", "isSchoolClosed": false, "periods": [ { "period": "5", "status": "School activity" }, { "period": "6", "status": "School activity" } ] },
+      { "date": "2026-11-18", "dayOfWeek": "Wednesday", "dayNum": 18, "bgColor": "", "description": "Tardy", "isSchoolClosed": false, "periods": [ { "period": "1", "status": "Tardy" } ] },
+      { "date": "2026-11-20", "dayOfWeek": "Friday", "dayNum": 20, "bgColor": "", "description": "Excused absence", "isSchoolClosed": false, "periods": [ { "period": "5", "status": "Excused" }, { "period": "6", "status": "Excused" } ] },
+      { "date": "2026-11-25", "dayOfWeek": "Wednesday", "dayNum": 25, "bgColor": "", "description": "School Closed", "isSchoolClosed": true, "periods": [] },
+      { "date": "2026-11-26", "dayOfWeek": "Thursday", "dayNum": 26, "bgColor": "", "description": "School Closed", "isSchoolClosed": true, "periods": [] },
+      { "date": "2026-11-27", "dayOfWeek": "Friday", "dayNum": 27, "bgColor": "", "description": "School Closed", "isSchoolClosed": true, "periods": [] }
+    ],
+    "summary": { "absences": 1, "tardies": 1, "excused": 1, "multiple": 0 }
+  },
+  "GET /api/integrations/grades/transcript": {
+    "systemType": "HAC",
+    "transcript": {
+      "semesters": [
+        { "year": "2023-2024", "semester": "Fall", "courses": [ { "name": "A1000100 \u2014 English I", "grade": "A", "credits": "0.5" }, { "name": "A1000200 \u2014 Geometry KAP", "grade": "B", "credits": "0.5" }, { "name": "A1000300 \u2014 Biology KAP", "grade": "A", "credits": "0.5" }, { "name": "A1000400 \u2014 World Geography", "grade": "A", "credits": "0.5" } ] },
+        { "year": "2023-2024", "semester": "Spring", "courses": [ { "name": "A1000100 \u2014 English I", "grade": "A", "credits": "0.5" }, { "name": "A1000200 \u2014 Geometry KAP", "grade": "B", "credits": "0.5" }, { "name": "A1000300 \u2014 Biology KAP", "grade": "A", "credits": "0.5" }, { "name": "A1000400 \u2014 World Geography", "grade": "A", "credits": "0.5" } ] },
+        { "year": "2024-2025", "semester": "Fall", "courses": [ { "name": "A2000100 \u2014 English II KAP", "grade": "A", "credits": "0.5" }, { "name": "A2000200 \u2014 Algebra II KAP", "grade": "B", "credits": "0.5" }, { "name": "A2000300 \u2014 Physics", "grade": "B", "credits": "0.5" }, { "name": "A2000400 \u2014 AP World History", "grade": "A", "credits": "0.5" } ] },
+        { "year": "2024-2025", "semester": "Spring", "courses": [ { "name": "A2000100 \u2014 English II KAP", "grade": "A", "credits": "0.5" }, { "name": "A2000200 \u2014 Algebra II KAP", "grade": "B", "credits": "0.5" }, { "name": "A2000300 \u2014 Physics", "grade": "B", "credits": "0.5" }, { "name": "A2000400 \u2014 AP World History", "grade": "A", "credits": "0.5" } ] },
+        { "year": "2025-2026", "semester": "Fall", "courses": [ { "name": "A3000100 \u2014 English III", "grade": "A", "credits": "0.5" }, { "name": "A3000200 \u2014 Pre-Calculus KAP", "grade": "B", "credits": "0.5" }, { "name": "A3000300 \u2014 AP Environmental Science", "grade": "A", "credits": "0.5" }, { "name": "A3000400 \u2014 Government", "grade": "A", "credits": "0.5" } ] },
+        { "year": "2025-2026", "semester": "Spring", "courses": [ { "name": "A3000100 \u2014 English III", "grade": "A", "credits": "0.5" }, { "name": "A3000200 \u2014 Pre-Calculus KAP", "grade": "B", "credits": "0.5" }, { "name": "A3000300 \u2014 AP Environmental Science", "grade": "A", "credits": "0.5" }, { "name": "A3000400 \u2014 Economics", "grade": "A", "credits": "0.5" } ] }
+      ],
+      "cumulativeGPA": "3.82",
+      "weightedGPA": "3.82",
+      "unweightedGPA": "3.55",
+      "classRank": "42 of 310",
+      "quartile": "1"
+    }
+  }
+}

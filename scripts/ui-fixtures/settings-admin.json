@@ -1,0 +1,5 @@
+{
+  "GET /api/admin/stats": { "totalUsers": 1284, "activeUsers": 412, "liveUsers": 9 },
+  "PATCH /api/students/me/profile": { "ok": true },
+  "PATCH /api/users/me/autonomous-consent": { "ok": true }
+}

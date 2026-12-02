@@ -2,9 +2,11 @@
 
 import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
+import '../settings.css'
 import { api, ApiError } from '../../../../lib/api'
+import { Section, Row, Switch } from '../parts'
 
-// ── Disclosure copy — verbatim, reviewed by legal ──────────────────────────
+// Disclosure copy: verbatim, reviewed by legal. Do not edit the wording.
 
 const DISCLOSURE_TITLE = 'About Automatic AI Check-ins'
 
@@ -28,111 +30,60 @@ If your parent or guardian has set up your account, they must also approve this 
 Your data rights:
 All analysis uses only your own academic data. Your information is never shared with other students and is never used to train AI models.`
 
-// ── Toggle component ────────────────────────────────────────────────────────
+const CAN_DO = [
+  'Read your GPA trends and notify you of significant changes',
+  'Review upcoming assignments and send study reminders',
+  'Suggest updates to your course plan based on academic progress',
+]
+const NEVER_DO = [
+  'Automatically change your grades or delete assignments',
+  'Modify your course plan without your tap-to-confirm',
+  'Share your data with other students or use it to train AI models',
+]
 
-function Toggle({
-  enabled,
-  loading,
-  disabled,
-  onChange,
-}: {
-  enabled: boolean
-  loading: boolean
-  disabled: boolean
-  onChange: (next: boolean) => void
-}) {
-  return (
-    <button
-      role="switch"
-      aria-checked={enabled}
-      aria-label={enabled ? 'Disable AI Check-ins' : 'Enable AI Check-ins'}
-      onClick={() => !disabled && !loading && onChange(!enabled)}
-      disabled={disabled || loading}
-      style={{
-        width: 44,
-        height: 24,
-        borderRadius: 12,
-        border: 'none',
-        cursor: disabled || loading ? 'not-allowed' : 'pointer',
-        position: 'relative',
-        flexShrink: 0,
-        background: enabled ? 'var(--primary)' : 'var(--border)',
-        transition: 'background 200ms ease',
-        opacity: disabled ? 0.5 : loading ? 0.7 : 1,
-      }}
-    >
-      <span
-        style={{
-          position: 'absolute',
-          top: 3,
-          left: enabled ? 23 : 3,
-          width: 18,
-          height: 18,
-          borderRadius: '50%',
-          background: '#fff',
-          transition: 'left 200ms ease',
-        }}
-      />
-    </button>
-  )
-}
+const TickIcon = () => (
+  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4.5 10.5l3.5 3.5 7.5-8" /></svg>
+)
+const CrossIcon = () => (
+  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" /></svg>
+)
+const ShieldIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>
+)
+const BackIcon = () => (
+  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m10 4-4 4 4 4" /></svg>
+)
 
 // ── Consent disclosure modal ────────────────────────────────────────────────
 
-function ConsentModal({
-  onAccept,
-  onCancel,
-  loading,
-}: {
-  onAccept: () => void
-  onCancel: () => void
-  loading: boolean
-}) {
-  return (
-    <div style={S.overlay} role="dialog" aria-modal="true" aria-labelledby="consent-title">
-      <div style={S.modal}>
-        <h2 id="consent-title" style={S.modalTitle}>
-          {DISCLOSURE_TITLE}
-        </h2>
+function ConsentModal({ onAccept, onCancel, loading }: { onAccept: () => void; onCancel: () => void; loading: boolean }) {
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null
+    function onKey(e: KeyboardEvent) { if (e.key === 'Escape') onCancel() }
+    document.addEventListener('keydown', onKey)
+    return () => { document.removeEventListener('keydown', onKey); opener?.focus?.() }
+  }, [onCancel])
 
-        <div style={S.disclosureBody}>
+  return (
+    <div className="st-scrim">
+      <div className="st-modal wide" role="dialog" aria-modal="true" aria-labelledby="consent-title">
+        <h2 id="consent-title">{DISCLOSURE_TITLE}</h2>
+        <div className="st-disc" tabIndex={0} aria-label="Disclosure text">
           {DISCLOSURE_BODY.split('\n').map((line, i) => {
-            if (line.startsWith('- ')) {
-              return (
-                <p key={i} style={S.disclosureBullet}>
-                  {line}
-                </p>
-              )
-            }
-            if (line.trim() === '') return <div key={i} style={{ height: 10 }} />
-            const isSectionHeading = line.endsWith(':')
-            return (
-              <p
-                key={i}
-                style={isSectionHeading ? S.disclosureHeading : S.disclosureText}
-              >
-                {line}
-              </p>
-            )
+            if (line.startsWith('- ')) return <p key={i} className="li">{line}</p>
+            if (line.trim() === '') return <div key={i} className="gap" />
+            return <p key={i} className={line.endsWith(':') ? 'h' : undefined}>{line}</p>
           })}
         </div>
-
-        <p style={S.consentNote}>
+        <p className="st-consent">
           By clicking &quot;Turn on AI Check-ins&quot; you confirm you have read the above and consent to
           the AI periodically reviewing your academic information.
         </p>
-
-        <div style={S.modalBtns}>
-          <button style={S.btnCancel} onClick={onCancel} disabled={loading}>
-            Cancel
-          </button>
-          <button
-            style={{ ...S.btnAccept, opacity: loading ? 0.6 : 1 }}
-            onClick={onAccept}
-            disabled={loading}
-          >
-            {loading ? 'Turning on…' : 'Turn on AI Check-ins'}
-          </button>
+        <div className="st-form" style={{ padding: 0, border: 0 }}>
+          <div className="st-btns">
+            <button type="button" className="t7-btn" onClick={onCancel} disabled={loading} autoFocus>Cancel</button>
+            <button type="button" className="t7-btn pri" onClick={onAccept} disabled={loading}>{loading ? 'Turning on' : 'Turn on AI Check-ins'}</button>
+          </div>
         </div>
       </div>
     </div>
@@ -142,14 +93,14 @@ function ConsentModal({
 // ── Page ────────────────────────────────────────────────────────────────────
 
 export default function AiFeaturesPage() {
-  // Server-side enabled state — set after loading or server confirmation.
+  // Server-side enabled state, set after loading or server confirmation.
   const [enabled, setEnabled] = useState(false)
   const [loadingInit, setLoadingInit] = useState(true)
   const [toggleLoading, setToggleLoading] = useState(false)
   const [showModal, setShowModal] = useState(false)
   const [coppaBlocked, setCoppaBlocked] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
-  // Autonomous check-ins are an agentic AI feature — gated to DEV/ADMIN until a
+  // Autonomous check-ins are an agentic AI feature, gated to DEV/ADMIN until a
   // premium tier ships (same gate as the backend scheduler and Agent Mode).
   // Consent itself is still harmless to leave togglable server-side, but the UI
   // shouldn't imply a regular user's toggle will actually do anything yet.
@@ -171,7 +122,7 @@ export default function AiFeaturesPage() {
         setEnabled(d.autonomousConsentAccepted === true)
       })
       .catch(() => {
-        // Couldn't load — default to OFF (safe)
+        // Couldn't load: default to OFF (safe)
         setEnabled(false)
       })
       .finally(() => setLoadingInit(false))
@@ -188,11 +139,11 @@ export default function AiFeaturesPage() {
       return
     }
 
-    // Turning OFF — must await server confirmation before flipping the toggle.
+    // Turning OFF: must await server confirmation before flipping the toggle.
     setToggleLoading(true)
     try {
       await api.updateAutonomousConsent(false)
-      // Server confirmed — now safe to update local state.
+      // Server confirmed, now safe to update local state.
       setEnabled(false)
     } catch (err) {
       if (err instanceof ApiError && err.code === 'COPPA_BLOCKED') {
@@ -202,7 +153,7 @@ export default function AiFeaturesPage() {
         setServerError(
           err instanceof Error ? err.message : 'Failed to disable AI Check-ins. Please try again.',
         )
-        // Do NOT flip enabled — it stays ON.
+        // Do NOT flip enabled, it stays ON.
       }
     } finally {
       setToggleLoading(false)
@@ -225,7 +176,7 @@ export default function AiFeaturesPage() {
         setServerError(
           err instanceof Error ? err.message : 'Failed to enable AI Check-ins. Please try again.',
         )
-        // Do NOT update enabled — it stays OFF.
+        // Do NOT update enabled, it stays OFF.
       }
     } finally {
       setToggleLoading(false)
@@ -233,29 +184,23 @@ export default function AiFeaturesPage() {
   }
 
   return (
-    <div style={S.page}>
-      {/* Back link */}
-      <Link href="/settings" style={S.backLink}>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <polyline points="15 18 9 12 15 6" />
-        </svg>
-        Back to Settings
-      </Link>
+    <div className="st-ai">
+      <Link href="/settings" className="st-back"><BackIcon />Back to Settings</Link>
 
-      <h1 style={S.title}>AI Features</h1>
-      <p style={S.subtitle}>Control how the AI interacts with your academic data automatically.</p>
+      <div className="t7-ph">
+        <div>
+          <h1>AI features</h1>
+          <p>Control how the AI interacts with your academic data automatically.</p>
+        </div>
+      </div>
 
-      {/* COPPA block — shown instead of toggle if account is under-13 unverified */}
+      {/* COPPA block: shown instead of the toggle if the account is under 13 and unverified */}
       {coppaBlocked ? (
-        <div style={S.coppaCard}>
-          <div style={S.coppaIcon}>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-            </svg>
-          </div>
+        <div className="st-coppa" role="alert">
+          <span className="ic"><ShieldIcon /></span>
           <div>
-            <p style={S.coppaTitle}>Parental consent required</p>
-            <p style={S.coppaText}>
+            <b>Parental consent required</b>
+            <p>
               Your parent or guardian must approve this feature in the{' '}
               <strong>Parent Portal</strong> before it can be enabled. Once they approve it
               there, you&apos;ll be able to turn it on here.
@@ -263,103 +208,50 @@ export default function AiFeaturesPage() {
           </div>
         </div>
       ) : (
-        <div className="ns-card" style={S.card}>
+        <Section id="checkins" title="Automatic AI check-ins">
           {loadingInit ? (
-            <div style={S.loadingRow}>
-              <div style={S.spinner} aria-label="Loading" />
-              <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>Loading settings…</span>
-            </div>
+            <div className="st-row" aria-label="Loading settings"><div className="st-rl"><div className="st-sk" /><div className="st-sk s" /></div></div>
           ) : !canUsePremiumAi ? (
-            <div style={S.toggleRow}>
-              <div style={S.toggleInfo}>
-                <span style={S.toggleLabel}>Automatic AI Check-ins</span>
-                <span style={S.toggleDesc}>
-                  Coming soon as part of a future premium plan — not available on your account yet.
-                </span>
-              </div>
-              <Toggle enabled={false} loading={false} disabled onChange={() => {}} />
-            </div>
+            <Row title="Automatic AI Check-ins" desc="Coming soon as part of a future premium plan. Not available on your account yet.">
+              <Switch checked={false} disabled label="Automatic AI Check-ins" onChange={() => {}} />
+            </Row>
           ) : (
             <>
-              <div style={S.toggleRow}>
-                <div style={S.toggleInfo}>
-                  <span style={S.toggleLabel}>Automatic AI Check-ins</span>
-                  <span style={S.toggleDesc}>
-                    {enabled
-                      ? 'The AI will periodically review your academic data and offer proactive advice.'
-                      : 'Off — the AI will only respond when you ask it directly.'}
-                  </span>
-                </div>
-                <Toggle
-                  enabled={enabled}
-                  loading={toggleLoading}
-                  disabled={false}
+              <Row
+                title="Automatic AI Check-ins"
+                desc={enabled
+                  ? 'The AI will periodically review your academic data and offer proactive advice.'
+                  : 'Off. The AI will only respond when you ask it directly.'}
+              >
+                <Switch
+                  checked={enabled}
+                  disabled={toggleLoading}
+                  label={enabled ? 'Disable AI Check-ins' : 'Enable AI Check-ins'}
                   onChange={next => void handleToggle(next)}
                 />
-              </div>
-
-              {serverError && (
-                <div style={S.errorBox}>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#EF4444" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
-                    <circle cx="12" cy="12" r="10" />
-                    <line x1="12" y1="8" x2="12" y2="12" />
-                    <line x1="12" y1="16" x2="12.01" y2="16" />
-                  </svg>
-                  <span style={{ fontSize: 13, color: 'var(--error)' }}>{serverError}</span>
-                </div>
-              )}
-
+              </Row>
+              {serverError && <p className="st-bad" role="alert" style={{ padding: '4px 0 12px' }}>{serverError}</p>}
               {enabled && (
-                <div style={S.activeNote}>
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#10B981" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
-                  Active — AI check-ins are enabled. All activity is logged in{' '}
-                  <Link href="/ai/activity" style={{ color: 'var(--primary)', textDecoration: 'none', fontWeight: 600 }}>
-                    AI Activity
-                  </Link>.
-                </div>
+                <p className="st-good" role="status">
+                  Active. AI check-ins are enabled. All activity is logged in <Link href="/ai/activity">AI Activity</Link>.
+                </p>
               )}
             </>
           )}
-        </div>
+        </Section>
       )}
 
-      {/* Info card */}
-      <div className="ns-card" style={S.infoCard}>
-        <p style={S.infoLabel}>What the AI can do</p>
-        {[
-          'Read your GPA trends and notify you of significant changes',
-          'Review upcoming assignments and send study reminders',
-          'Suggest updates to your course plan based on academic progress',
-        ].map(item => (
-          <div key={item} style={S.infoRow}>
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#10B981" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }} aria-hidden="true">
-              <polyline points="20 6 9 17 4 12" />
-            </svg>
-            <span style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>{item}</span>
-          </div>
+      <Section id="limits" title="What the AI can and cannot do">
+        <h3>What the AI can do</h3>
+        {CAN_DO.map(item => (
+          <div key={item} className="st-tick"><TickIcon /><span>{item}</span></div>
         ))}
-
-        <div style={{ height: 1, background: 'var(--border)', margin: '14px 0' }} />
-
-        <p style={S.infoLabel}>What the AI will never do</p>
-        {[
-          'Automatically change your grades or delete assignments',
-          'Modify your course plan without your tap-to-confirm',
-          'Share your data with other students or use it to train AI models',
-        ].map(item => (
-          <div key={item} style={S.infoRow}>
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#EF4444" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
-              <line x1="18" y1="6" x2="6" y2="18" />
-              <line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
-            <span style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>{item}</span>
-          </div>
+        <h3>What the AI will never do</h3>
+        {NEVER_DO.map(item => (
+          <div key={item} className="st-cross"><CrossIcon /><span>{item}</span></div>
         ))}
-      </div>
+      </Section>
 
-      {/* Consent modal */}
       {showModal && (
         <ConsentModal
           onAccept={() => void handleAcceptConsent()}
@@ -367,238 +259,6 @@ export default function AiFeaturesPage() {
           loading={toggleLoading}
         />
       )}
-
-      <style jsx>{`
-        @keyframes aifSpin { to { transform: rotate(360deg); } }
-      `}</style>
     </div>
   )
-}
-
-const S: Record<string, React.CSSProperties> = {
-  page: {
-    maxWidth: 680,
-  },
-  backLink: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: 5,
-    fontSize: 13,
-    color: 'var(--text-muted)',
-    textDecoration: 'none',
-    marginBottom: 16,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: 800,
-    letterSpacing: '-0.4px',
-    color: 'var(--text)',
-    marginBottom: 8,
-  },
-  subtitle: {
-    fontSize: 14,
-    color: 'var(--text-secondary)',
-    lineHeight: 1.6,
-    marginBottom: 24,
-  },
-  card: {
-    padding: 20,
-    marginBottom: 16,
-  },
-  infoCard: {
-    padding: 20,
-    marginBottom: 16,
-  },
-  loadingRow: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 12,
-  },
-  spinner: {
-    width: 18,
-    height: 18,
-    borderRadius: '50%',
-    border: '2px solid rgba(41,121,255,0.2)',
-    borderTopColor: '#2979FF',
-    animation: 'aifSpin 0.9s linear infinite',
-  },
-  toggleRow: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 16,
-  },
-  toggleInfo: {
-    display: 'flex',
-    flexDirection: 'column' as const,
-    gap: 4,
-  },
-  toggleLabel: {
-    fontSize: 14,
-    fontWeight: 600,
-    color: 'var(--text)',
-  },
-  toggleDesc: {
-    fontSize: 12,
-    color: 'var(--text-muted)',
-    lineHeight: 1.5,
-    maxWidth: 460,
-  },
-  errorBox: {
-    display: 'flex',
-    alignItems: 'flex-start',
-    gap: 8,
-    marginTop: 14,
-    padding: '10px 14px',
-    background: 'rgba(239,68,68,0.07)',
-    border: '1px solid rgba(239,68,68,0.2)',
-    borderRadius: 8,
-  },
-  activeNote: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 7,
-    marginTop: 14,
-    fontSize: 12.5,
-    color: '#10B981',
-    background: 'rgba(16,185,129,0.07)',
-    border: '1px solid rgba(16,185,129,0.18)',
-    borderRadius: 7,
-    padding: '8px 12px',
-  },
-  infoLabel: {
-    fontSize: 10.5,
-    fontWeight: 700,
-    textTransform: 'uppercase' as const,
-    letterSpacing: '0.7px',
-    color: 'var(--text-muted)',
-    marginBottom: 10,
-  },
-  infoRow: {
-    display: 'flex',
-    alignItems: 'flex-start',
-    gap: 10,
-    marginBottom: 8,
-  },
-  coppaCard: {
-    display: 'flex',
-    gap: 14,
-    alignItems: 'flex-start',
-    background: 'rgba(245,158,11,0.07)',
-    border: '1px solid rgba(245,158,11,0.2)',
-    borderRadius: 12,
-    padding: '16px 18px',
-    marginBottom: 16,
-  },
-  coppaIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 10,
-    background: 'rgba(245,158,11,0.12)',
-    border: '1px solid rgba(245,158,11,0.2)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-  },
-  coppaTitle: {
-    fontSize: 14,
-    fontWeight: 700,
-    color: '#F59E0B',
-    marginBottom: 6,
-  },
-  coppaText: {
-    fontSize: 13,
-    color: 'var(--text-secondary)',
-    lineHeight: 1.6,
-    margin: 0,
-  },
-  // Modal
-  overlay: {
-    position: 'fixed',
-    inset: 0,
-    background: 'rgba(0,0,0,0.72)',
-    zIndex: 9500,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: '20px',
-  },
-  modal: {
-    background: 'var(--surface)',
-    border: '1px solid var(--border)',
-    borderRadius: 16,
-    padding: 24,
-    width: '100%',
-    maxWidth: 560,
-    maxHeight: '85vh',
-    overflowY: 'auto' as const,
-    boxShadow: 'var(--shadow-xl)',
-  },
-  modalTitle: {
-    fontSize: 17,
-    fontWeight: 800,
-    color: 'var(--text)',
-    marginBottom: 16,
-  },
-  disclosureBody: {
-    background: 'var(--surface-2)',
-    border: '1px solid var(--border)',
-    borderRadius: 10,
-    padding: '14px 16px',
-    marginBottom: 16,
-    maxHeight: 320,
-    overflowY: 'auto' as const,
-  },
-  disclosureText: {
-    fontSize: 13,
-    color: 'var(--text-secondary)',
-    lineHeight: 1.6,
-    margin: '0 0 4px',
-  },
-  disclosureHeading: {
-    fontSize: 12.5,
-    fontWeight: 700,
-    color: 'var(--text)',
-    margin: '10px 0 4px',
-  },
-  disclosureBullet: {
-    fontSize: 13,
-    color: 'var(--text-secondary)',
-    lineHeight: 1.6,
-    margin: '2px 0 2px 8px',
-  },
-  consentNote: {
-    fontSize: 12.5,
-    color: 'var(--text-muted)',
-    lineHeight: 1.55,
-    marginBottom: 18,
-  },
-  modalBtns: {
-    display: 'flex',
-    gap: 10,
-  },
-  btnCancel: {
-    flex: 1,
-    height: 44,
-    borderRadius: 9,
-    border: '1px solid var(--border)',
-    background: 'var(--surface-2)',
-    color: 'var(--text-secondary)',
-    fontSize: 14,
-    fontWeight: 600,
-    cursor: 'pointer',
-  },
-  btnAccept: {
-    flex: 2,
-    height: 44,
-    borderRadius: 9,
-    border: 'none',
-    background: '#2979FF',
-    color: '#fff',
-    fontSize: 14,
-    fontWeight: 600,
-    cursor: 'pointer',
-    transition: 'opacity 120ms ease',
-  },
 }

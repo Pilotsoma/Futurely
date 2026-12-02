@@ -1,12 +1,10 @@
 'use client'
 
-import React from 'react'
-import { ArrowLeftIcon } from '@/components/icons'
-
-import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
-import { api } from '../../../../lib/api'
-import PageLoader from '../../../../components/ui/PageLoader'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import { api } from '@/lib/api'
+import { useClasses } from '../classes-context'
+import { ClEmpty, ClError, ClKpiSkeleton, ClSkeleton, stripCode } from '../cl-shared'
+import { detectLevel, fmt2 } from '../gpa-math'
 
 type TranscriptCourse = { name: string; grade: string; credits: string }
 type Semester = { year: string; semester: string; courses: TranscriptCourse[] }
@@ -19,124 +17,176 @@ interface TranscriptData {
   quartile: string | null
 }
 
-function formatGpa(value: string | null | undefined): string {
-  if (!value) return '—'
-  const parsed = parseFloat(value)
-  return Number.isFinite(parsed) ? parsed.toFixed(3) : value
+const ORD: Record<number, string> = { 9: '9th', 10: '10th', 11: '11th', 12: '12th' }
+const QWORD = ['', 'first', 'second', 'third', 'fourth']
+
+const num = (v: string | null | undefined): number | null => {
+  if (v === null || v === undefined || v === '') return null
+  const n = parseFloat(v)
+  return Number.isFinite(n) ? n : null
+}
+const gpaText = (v: string | null | undefined): string => {
+  const n = num(v)
+  return n === null ? (v ? v : '-') : fmt2(n)
+}
+const ordinal = (n: number): string => (n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : `${n}th`)
+const creditText = (n: number): string => String(Math.round(n * 100) / 100)
+
+/** "2025-2026" to [2025, 2026]. */
+function years(label: string): [number, number] | null {
+  const m = /(\d{4})\D+(\d{2,4})/.exec(label)
+  if (!m) return null
+  const a = Number(m[1])
+  const b = m[2].length === 2 ? Math.floor(a / 100) * 100 + Number(m[2]) : Number(m[2])
+  return [a, b]
+}
+
+const termLabel = (s: string, i: number): string => {
+  const t = (s || '').trim()
+  if (!t) return `Semester ${i + 1}`
+  return /^\d$/.test(t) ? `Semester ${t}` : t
 }
 
 export default function TranscriptPage() {
-  const router = useRouter()
-  const [data, setData]     = useState<TranscriptData | null>(null)
+  const { info } = useClasses()
+  const [data, setData] = useState<TranscriptData | null>(null)
   const [loading, setLoading] = useState(true)
-  const [error, setError]   = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setLoading(true)
+    setError(null)
     api.portalTranscript()
       .then(r => setData(r.transcript as TranscriptData))
       .catch(e => setError(e instanceof Error ? e.message : 'Failed to load transcript'))
       .finally(() => setLoading(false))
   }, [])
+  useEffect(() => { load() }, [load])
 
-  if (loading) return <PageLoader message="Opening transcript…" />
+  // One panel per school year, semesters inside it in the order the portal gave them.
+  const groups = useMemo(() => {
+    const map = new Map<string, Array<{ sem: Semester; idx: number }>>()
+    ;(data?.semesters ?? []).forEach((sem, idx) => {
+      const k = sem.year || 'Other'
+      map.set(k, [...(map.get(k) ?? []), { sem, idx }])
+    })
+    return [...map.entries()]
+  }, [data])
+
+  if (loading) return <><ClKpiSkeleton n={4} /><ClSkeleton rows={6} label="Opening transcript" /></>
+  if (error) return <ClError message={error} onRetry={load} />
+
+  const noGpa = !data || (!data.weightedGPA && !data.unweightedGPA && !data.cumulativeGPA)
+  if (!data || (groups.length === 0 && noGpa)) {
+    return <ClEmpty title="No transcript yet" body="Connect your school portal and your transcript will show up here." />
+  }
+
+  const allCourses = data.semesters.flatMap(s => s.courses)
+  const totalCredits = allCourses.reduce((s, c) => s + (num(c.credits) ?? 0), 0)
+  const letters = allCourses.map(c => (c.grade ?? '').trim().toUpperCase())
+  const aCount = letters.filter(l => l.startsWith('A')).length
+  const bCount = letters.filter(l => l.startsWith('B')).length
+
+  const rankM = data.classRank ? /(\d+)\D+(\d+)/.exec(data.classRank) : null
+  const rank = rankM ? Number(rankM[1]) : null
+  const total = rankM ? Number(rankM[2]) : null
+  const ahead = rank && total ? Math.max(0, Math.min(100, ((total - rank) / total) * 100)) : null
+  const q = data.quartile ? parseInt(data.quartile, 10) : NaN
+  const qOk = Number.isFinite(q) && q >= 1 && q <= 4
+
+  const tiles = 2 + (data.classRank ? 1 : 0) + (qOk ? 1 : 0)
 
   return (
-    <div className="fade-up">
-      <button onClick={() => router.push('/grades')} style={S.back}><ArrowLeftIcon size={14}/> Grade Portal</button>
-      <h1 style={S.title}>Transcript</h1>
+    <>
+      <div className="t7-kpis" style={{ ['--cols' as string]: tiles }}>
+        <div className="t7-k cl-k">
+          <div className="t7-k-l"><span>Weighted GPA</span></div>
+          <div className="t7-k-r">
+            <div className="t7-k-n cl-gv">{gpaText(data.weightedGPA ?? data.cumulativeGPA)}</div>
+            <span className="t7-cap">{totalCredits > 0 ? `Cumulative, ${creditText(totalCredits)} credits` : 'Cumulative'}</span>
+          </div>
+          <p>Adjusted for course level.</p>
+        </div>
 
-      {error && (
-        <div style={S.errorBanner}>
-          {error}
-          {error.toLowerCase().includes('session') && (
-            <span> — <a href="/settings" style={{ color: 'var(--warning)', textDecoration: 'underline' }}>reconnect in Settings</a></span>
-          )}
+        <div className="t7-k cl-k">
+          <div className="t7-k-l"><span>Unweighted GPA</span></div>
+          <div className="t7-k-r">
+            <div className="t7-k-n cl-gv">{gpaText(data.unweightedGPA)}</div>
+            <span className="t7-cap">On a 4.0 scale</span>
+          </div>
+          <p>{allCourses.length ? `${aCount} A ${aCount === 1 ? 'grade' : 'grades'} and ${bCount} B ${bCount === 1 ? 'grade' : 'grades'} so far.` : 'Every course counts on the same scale.'}</p>
         </div>
-      )}
 
-      {/* GPA summary cards */}
-      <div style={S.gpaGrid}>
-        <div className="ns-card" style={{ ...S.gpaHero, border: '1px solid rgba(43,74,142,0.25)', background: 'rgba(43,74,142,0.05)' }}>
-          <p style={S.gpaLabel}>Weighted GPA</p>
-          <p style={{ ...S.gpaValue, color: 'var(--accent-blue)' }}>{formatGpa(data?.weightedGPA)}</p>
-        </div>
-        <div className="ns-card" style={{ ...S.gpaHero, border: '1px solid var(--primary-glow)', background: 'var(--primary-dim)' }}>
-          <p style={S.gpaLabel}>Unweighted GPA</p>
-          <p style={{ ...S.gpaValue, color: 'var(--primary)' }}>{formatGpa(data?.unweightedGPA)}</p>
-        </div>
-        <div className="ns-card" style={{ ...S.gpaHero, border: '1px solid rgba(255,170,50,0.25)', background: 'rgba(255,170,50,0.05)' }}>
-          <p style={S.gpaLabel}>Class Rank</p>
-          <p style={{ ...S.gpaValue, fontSize: 36, color: '#FFAA32' }}>{data?.classRank ?? '—'}</p>
-        </div>
-        <div className="ns-card" style={{ ...S.gpaHero, border: '1px solid rgba(168,85,247,0.25)', background: 'rgba(168,85,247,0.05)' }}>
-          <p style={S.gpaLabel}>Quartile</p>
-          <p style={{ ...S.gpaValue, color: '#A855F7' }}>
-            {data?.quartile ? `${data.quartile}${getOrdinalSuffix(data.quartile)}` : '—'}
-          </p>
-        </div>
+        {data.classRank ? (
+          <div className="t7-k cl-k">
+            <div className="t7-k-l"><span>Class rank</span></div>
+            <div className="t7-k-r">
+              <div className="t7-k-n">{rank ?? data.classRank}{total ? <small>of {total}</small> : null}</div>
+              {ahead !== null ? (
+                <div className="cl-rk" aria-hidden="true">
+                  <div><i style={{ width: `${ahead}%` }} /></div>
+                  <span className="t7-cap">Ahead of {Math.round(ahead)}%</span>
+                </div>
+              ) : null}
+            </div>
+            <p>{info.graduationYear ? `Class of ${info.graduationYear}.` : 'Ranked against your class.'}</p>
+          </div>
+        ) : null}
+
+        {qOk ? (
+          <div className="t7-k cl-k">
+            <div className="t7-k-l"><span>Quartile</span></div>
+            <div className="t7-k-r">
+              <div className="t7-k-n">{ordinal(q)}</div>
+              <div className="cl-q4" aria-hidden="true">
+                <div className="cl-q4b">{[1, 2, 3, 4].map(n => <i key={n} className={n === q ? 'f' : undefined} />)}</div>
+                <span className="t7-cap">{q === 1 ? 'Top 25%' : `${(q - 1) * 25} to ${q * 25}%`}{total ? ` of ${total}` : ''}</span>
+              </div>
+            </div>
+            <p>{total ? `Ranks ${Math.floor(((q - 1) * total) / 4) + 1} to ${Math.floor((q * total) / 4)} are the ${QWORD[q]} quartile.` : `You are in the ${QWORD[q]} quartile of your class.`}</p>
+          </div>
+        ) : null}
       </div>
 
-      {/* Semester tables */}
-      {(data?.semesters ?? []).length === 0 && !error && (
-        <p style={{ color: 'var(--text-secondary)', fontSize: 13 }}>
-          No transcript data available. Connect your school portal in Settings.
-        </p>
-      )}
-
-      {(data?.semesters ?? []).map((sem, i) => (
-        <div key={i} className="ns-card" style={S.semCard}>
-          <p style={S.semTitle}>{sem.year || 'N/A'} — Semester {sem.semester || String(i + 1)}</p>
-          <div className="ns-table-scroll">
-          <table style={{ width: '100%', borderCollapse: 'collapse' as const }}>
-            <thead>
-              <tr>
-                <th style={S.th}>Course #</th>
-                <th style={S.th}>Course Name</th>
-                <th style={S.th}>Grade</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sem.courses.map((c, j) => {
-                // Split "COURSE CODE — COURSE NAME" back for display
-                const sep = c.name.indexOf(' — ')
-                const code = sep >= 0 ? c.name.slice(0, sep) : ''
-                const name = sep >= 0 ? c.name.slice(sep + 3) : c.name
-                return (
-                  <tr key={j} style={{ borderTop: '1px solid var(--border)' }}>
-                    <td style={{ ...S.td, fontFamily: 'monospace', fontSize: 12, color: 'var(--text-secondary)' }}>{code}</td>
-                    <td style={S.td}>{name}</td>
-                    <td style={{ ...S.td, fontWeight: 600 }}>{c.grade || '—'}</td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-          </div>
+      {groups.length === 0 ? (
+        <ClEmpty title="No courses on your transcript yet" body="Completed semesters will show up here." cta={false} />
+      ) : (
+        <div className="cl-yr">
+          {groups.map(([year, sems]) => {
+            const yr = years(year)
+            const grade = yr && info.graduationYear ? 12 - (info.graduationYear - yr[1]) : null
+            const title = grade && ORD[grade] ? `${ORD[grade]} grade` : yr ? `${yr[0]} to ${yr[1]}` : year
+            const credits = sems.reduce((s, x) => s + x.sem.courses.reduce((t, c) => t + (num(c.credits) ?? 0), 0), 0)
+            const sub = `${yr && grade && ORD[grade] ? `${yr[0]} to ${yr[1]}, ` : ''}${creditText(credits)} credits`
+            return (
+              <section className="t7-panel pad cl-yp" key={year} aria-label={title}>
+                <div className="t7-sec-h"><h2>{title}</h2><span>{sub}</span></div>
+                <div className="cl-scroll">
+                  <table className="cl-tt">
+                    <thead>
+                      <tr><th>Course</th><th>Level</th><th>Term</th><th className="r cl-w64">Grade</th><th className="r cl-w80">Credits</th></tr>
+                    </thead>
+                    <tbody>
+                      {sems.flatMap(({ sem, idx }) => sem.courses.map((c, j) => {
+                        const lvl = detectLevel(c.name)
+                        return (
+                          <tr key={`${idx}-${j}`}>
+                            <td>{stripCode(c.name)}</td>
+                            <td className="cl-mut">{lvl === 'Dual Credit' ? 'Dual' : lvl}</td>
+                            <td className="cl-mut">{termLabel(sem.semester, idx)}</td>
+                            <td className="r">{c.grade || '-'}</td>
+                            <td className="r cl-num">{c.credits || '-'}</td>
+                          </tr>
+                        )
+                      }))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            )
+          })}
         </div>
-      ))}
-    </div>
+      )}
+    </>
   )
-}
-
-function getOrdinalSuffix(n: string): string {
-  const num = parseInt(n, 10)
-  if (isNaN(num)) return ''
-  if (num === 1) return 'st'
-  if (num === 2) return 'nd'
-  if (num === 3) return 'rd'
-  return 'th'
-}
-
-const S: Record<string, React.CSSProperties> = {
-  back:       { background: 'none', border: 'none', color: 'var(--text-secondary)', fontSize: 13, cursor: 'pointer', padding: 0, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 4 },
-  title:      { fontSize: 26, fontWeight: 800, letterSpacing: '-0.5px', marginBottom: 20 },
-  errorBanner:{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 8, padding: '10px 14px', color: 'var(--error)', fontSize: 13, marginBottom: 16 },
-  gpaGrid:    { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12, marginBottom: 20 },
-  gpaHero:    { padding: '20px 22px', borderRadius: 10 },
-  gpaLabel:   { fontSize: 10.5, fontWeight: 700, textTransform: 'uppercase' as const, letterSpacing: '0.8px', color: 'var(--text-muted)', marginBottom: 6 },
-  gpaValue:   { fontSize: 40, fontWeight: 800, letterSpacing: '-2px', lineHeight: 1 },
-  semCard:    { padding: '18px 20px', marginBottom: 14 },
-  semTitle:   { fontSize: 13, fontWeight: 700, color: 'var(--text)', marginBottom: 12 },
-  th:         { textAlign: 'left' as const, padding: '8px 10px', fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' as const, letterSpacing: '0.5px' },
-  td:         { padding: '10px 10px', fontSize: 13.5, color: 'var(--text)' },
 }

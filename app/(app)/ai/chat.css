@@ -1,0 +1,184 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   Throughline v7: AI Chat page. Classes are prefixed ch-.
+   Shared pieces (t7-panel, t7-btn, t7-vs, t7-sug, t7-x) come from app/v7.css.
+   Source: plan/design/web-directions.html, chat7() and the .cp7 / .cm7 rules.
+   ───────────────────────────────────────────────────────────────────────────── */
+
+/* The page fills the screen under the floating nav: nav 80, main top padding, main bottom padding 48. */
+.ch-shell {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 22px;
+  align-items: stretch;
+  position: relative;
+  height: calc(100vh / var(--ui-zoom, 1) - 80px - var(--t7-main-pt, 26px) - 48px);
+  min-height: 560px;
+}
+
+/* ── History sidebar ──────────────────────────────────────────────────────── */
+.ch-side { padding: 16px; display: flex; flex-direction: column; gap: 2px; min-height: 0; }
+.ch-side .ch-new { width: 100%; height: 40px; margin-bottom: 6px; flex: none; }
+.ch-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; margin: 0 -6px; padding: 0 6px; }
+.ch-list > div { display: flex; flex-direction: column; gap: 2px; }
+.ch-g { font: 600 12.5px/1 var(--font-sans, inherit); color: var(--text-muted); padding: 14px 10px 6px; }
+.ch-it {
+  display: block; width: 100%; text-align: left;
+  padding: 9px 10px; border-radius: 9px; border: 0; background: none; cursor: pointer;
+  color: var(--text); font: 14px/1.45 var(--font-sans, inherit);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  transition: background-color .12s ease-out;
+}
+.ch-it:hover { background: var(--b50); }
+.ch-it.on { background: var(--b100); color: var(--blue-deep); font-weight: 600; }
+.ch-it:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.ch-none { padding: 14px 10px; font-size: 13.5px; color: var(--text-muted); line-height: 1.4; }
+.ch-foot { margin-top: auto; padding-top: 4px; flex: none; display: grid; gap: 2px; }
+.ch-act {
+  display: flex; align-items: center; gap: 9px; padding: 9px 10px; border-radius: 9px;
+  color: var(--text-secondary); text-decoration: none; font: 500 14px/1.3 var(--font-sans, inherit);
+}
+.ch-act:hover { background: var(--b50); color: var(--blue-deep); }
+.ch-act:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.ch-act svg { width: 15px; height: 15px; flex: none; }
+.ch-del {
+  display: flex; gap: 8px; font-size: 12.5px; color: var(--text-muted);
+  padding: 14px 10px 4px; border-top: 1px solid var(--border-2); line-height: 1.4;
+}
+.ch-del svg { width: 15px; height: 15px; flex: none; margin-top: 1px; }
+.ch-scrim { display: none; }
+
+/* ── Conversation card ────────────────────────────────────────────────────── */
+.ch-main { display: flex; flex-direction: column; overflow: hidden; min-height: 0; min-width: 0; }
+.ch-h { display: flex; align-items: center; gap: 12px; padding: 16px 22px; border-bottom: 1px solid var(--border-2); flex: none; }
+.ch-h .ch-hi { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.ch-h .ch-title { font: 500 19px/1.2 var(--font-h); display: block; color: var(--text); }
+.ch-h .ch-sub { display: block; font-size: 13px; color: var(--text-muted); line-height: 1.6; text-wrap: pretty; }
+.ch-h .ch-mode { margin-left: auto; flex: none; }
+.ch-h.bare { border-bottom: 0; padding-bottom: 0; }
+.ch-h.bare .ch-hi { display: none; }
+.ch-hb { display: none; width: 44px; height: 44px; flex: none; }
+.ch-hb svg { width: 20px; height: 20px; }
+.ch-sym {
+  width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex: none;
+  background: linear-gradient(155deg, #00E5FF -8%, #2979FF 62%, #1D5BDC 112%);
+}
+.ch-sym svg { width: 19px; height: 19px; }
+
+.ch-body { flex: 1; min-height: 0; overflow-y: auto; padding: 24px 24px 10px; display: grid; gap: 20px; align-content: start; }
+.ch-u {
+  justify-self: end; max-width: 62%;
+  background: var(--b100); color: var(--text);
+  padding: 11px 15px; border-radius: 16px 16px 4px 16px;
+  font-size: 14.5px; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-wrap;
+}
+.ch-a { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; max-width: 78%; }
+.ch-a .nm { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13.5px; margin-bottom: 4px; min-height: 22px; }
+.ch-ag {
+  font: 600 11.5px/1 var(--font-sans, inherit); color: var(--blue-deep);
+  background: var(--b100); border: 1px solid var(--b200); border-radius: 5px; padding: 3px 6px;
+}
+.ch-a .tx { color: var(--text); font-size: 14.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.ch-a .tx.err { color: #A8321F; }
+html[data-theme="dark"] .ch-a .tx.err { color: #FFAB9A; }
+.ch-a .tx.wait { color: var(--text-secondary); display: flex; align-items: center; gap: 9px; }
+.ch-row { animation: ch-rise .28s cubic-bezier(.2, 0, 0, 1) both; }
+@keyframes ch-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+.ch-dots { display: inline-flex; gap: 5px; align-items: center; height: 22px; }
+.ch-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); animation: ch-dot 1.1s ease-in-out infinite; }
+.ch-dots i:nth-child(2) { animation-delay: .15s; }
+.ch-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes ch-dot { 0%, 80%, 100% { opacity: .3; transform: scale(.8); } 40% { opacity: 1; transform: scale(1); } }
+.ch-spin {
+  width: 14px; height: 14px; border-radius: 50%; flex: none;
+  border: 2px solid var(--b200); border-top-color: var(--blue);
+  animation: ch-spin .9s linear infinite;
+}
+@keyframes ch-spin { to { transform: rotate(360deg); } }
+
+/* Needs approval card */
+.ch-ap { margin-top: 12px; border: 1px solid color-mix(in srgb, var(--attn) 42%, transparent); border-radius: 12px; overflow: hidden; max-width: 470px; }
+.ch-ap-h { display: flex; align-items: center; gap: 8px; padding: 9px 14px; background: var(--attn-tint); color: var(--attn); font-weight: 600; font-size: 13.5px; }
+.ch-ap-h svg { width: 15px; height: 15px; flex: none; }
+.ch-ap-b { padding: 13px 14px 12px; display: grid; gap: 6px; font-size: 14px; line-height: 1.5; }
+.ch-ap-b small { font-size: 13px; color: var(--text-muted); line-height: 1.4; }
+.ch-ap-f { display: flex; gap: 8px; padding: 2px 14px 14px; }
+.ch-ap-f .t7-btn { height: 36px; }
+
+/* Empty state */
+.ch-e { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1fr); place-content: center; justify-items: center; gap: 16px; padding: 30px; text-align: center; }
+.ch-e .ch-sym { width: 54px; height: 54px; }
+.ch-e .ch-sym svg { width: 30px; height: 30px; }
+.ch-e h1 { font: 500 40px/1.1 var(--font-h); letter-spacing: -.018em; color: var(--h1c); }
+.ch-e p { max-width: 60ch; font-size: 14.5px; line-height: 1.5; color: var(--text-secondary); }
+.ch-e .t7-sug { width: 580px; max-width: 100%; text-align: left; margin-top: 8px; }
+.ch-e .t7-sug button { min-height: 42px; }
+.ch-e .t7-sug button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* Composer */
+.ch-f { display: flex; align-items: flex-end; gap: 10px; padding: 14px 18px; border-top: 1px solid var(--border-2); background: #FBFCFF; flex: none; }
+html[data-theme="dark"] .ch-f { background: var(--surface-2); border-top-color: var(--border); }
+.ch-f textarea {
+  flex: 1; min-width: 0; resize: none; display: block;
+  min-height: 46px; max-height: 160px; overflow-y: auto;
+  border: 1px solid var(--b200); border-radius: 10px; padding: 12px 14px;
+  font: 14.5px/1.4 var(--font-sans, inherit); color: var(--text); background: var(--in);
+}
+.ch-f textarea::placeholder { color: var(--text-muted); }
+.ch-f textarea:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.ch-f textarea:disabled { opacity: .6; }
+.ch-f button {
+  width: 46px; height: 46px; border-radius: 10px; border: 0; background: var(--primary); color: #fff;
+  cursor: pointer; display: grid; place-items: center; flex: none;
+  transition: filter .12s ease-out;
+}
+.ch-f button:hover:not(:disabled) { filter: brightness(.93); }
+.ch-f button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.ch-f button:disabled { opacity: .5; cursor: default; }
+.ch-f button svg { width: 18px; height: 18px; }
+
+/* ── Motion ───────────────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .ch-row, .ch-dots i, .ch-spin { animation: none !important; }
+  .ch-dots i { opacity: .7; }
+  .ch-side { transition: none !important; }
+}
+.reduce-motion .ch-row, .reduce-motion .ch-dots i, .reduce-motion .ch-spin { animation: none !important; }
+.reduce-motion .ch-dots i { opacity: .7; }
+.reduce-motion .ch-side { transition: none !important; }
+
+/* ── Responsive ───────────────────────────────────────────────────────────── */
+@media (max-width: 1023.98px) {
+  .ch-shell { height: calc(100vh / var(--ui-zoom, 1) - 68px - var(--t7-main-pt, 20px) - 40px); min-height: 480px; }
+  .ch-mode button { height: 44px; }
+  .ch-h .ch-sub { font-size: 12.5px; }
+  .ch-u { max-width: 80%; }
+  .ch-a { max-width: 100%; }
+}
+@media (max-width: 760px) {
+  .ch-shell { grid-template-columns: minmax(0, 1fr); }
+  .ch-side {
+    position: fixed; top: 0; left: 0; bottom: 0; z-index: 62;
+    width: 300px; max-width: 86vw; border-radius: 0 14px 14px 0;
+    transform: translateX(-100%); visibility: hidden;
+    transition: transform .22s cubic-bezier(.22, 1, .36, 1), visibility 0s .22s;
+    padding-top: 20px;
+  }
+  .ch-side.open { transform: none; visibility: visible; transition-delay: 0s; }
+  .ch-scrim { display: block; position: fixed; inset: 0; z-index: 61; background: rgba(13, 24, 41, .42); border: 0; padding: 0; cursor: default; }
+  .ch-hb { display: grid; }
+  .ch-h { padding: 12px 14px; gap: 8px; }
+  .ch-h.nodesk { display: flex; }
+  .ch-h .ch-hi { flex: 1; }
+  .ch-body { padding: 18px 14px 8px; }
+  .ch-e { padding: 20px 16px; }
+  .ch-e h1 { font-size: 28px; }
+  .ch-f { padding: 12px 14px; }
+  .ch-u { max-width: 88%; }
+  .ch-a { grid-template-columns: 28px minmax(0, 1fr); gap: 10px; }
+  .ch-a .ch-sym { width: 28px; height: 28px; }
+  .ch-a .ch-sym svg { width: 16px; height: 16px; }
+}
+@media (min-width: 761px) {
+  .ch-h.nodesk { display: none; }
+}

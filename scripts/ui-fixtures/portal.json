@@ -1,0 +1,94 @@
+{
+  "GET /api/integrations/grades/status": { "connected": true, "systemType": "HAC", "districtUrl": "https://hac.example.test", "sessionExpiresIn": 3000, "lastSynced": "{{m-20}}" },
+  "GET /api/integrations/grades/sync-status": { "status": "complete", "lastSyncedAt": "{{m-20}}", "errorMessage": null, "consecutiveSyncFailures": 0, "portalDown": false },
+  "POST /api/integrations/grades/sync-profile": { "synced": true, "name": "Lee, Jordan Avery", "profile": null, "studentInfo": { "name": "Lee, Jordan Avery", "grade": "12", "school": "Example High School", "district": "Example ISD", "counselor": "Ms. Alvarez", "cohortYear": "2027" } },
+  "GET /api/integrations/grades/gpa": { "gpa": 3.82, "unweightedGpa": 3.55, "weightedGpa": 3.82, "courseCount": 6, "systemType": "HAC" },
+  "GET /api/integrations/grades/current": {
+    "systemType": "HAC",
+    "grades": [
+      { "id": "c1", "name": "AP English Language", "teacher": "Ms. Rivera", "period": "1", "average": 92, "letterGrade": "A-",
+        "assignments": [
+          { "name": "Unit Test", "category": "Major", "score": 46, "totalPoints": 50, "percentage": "92", "dateDue": "{{us-12}}" },
+          { "name": "Reading response", "category": "Daily", "score": 18, "totalPoints": 20, "percentage": "90", "dateDue": "{{us-5}}" }
+        ],
+        "upcomingAssignments": [ { "name": "Rhetorical analysis draft", "category": "Major", "score": null, "totalPoints": 100, "percentage": "", "dateDue": "{{us+0}}" } ] },
+      { "id": "c2", "name": "AP Calculus BC", "teacher": "Mr. Johnson", "period": "2", "average": 88, "letterGrade": "B+",
+        "assignments": [
+          { "name": "Unit Test", "category": "Major", "score": 86, "totalPoints": 100, "percentage": "86", "dateDue": "{{us-11}}" },
+          { "name": "Homework Set 5.2", "category": "Daily", "score": 18, "totalPoints": 20, "percentage": "90", "dateDue": "{{us-7}}" }
+        ],
+        "upcomingAssignments": [ { "name": "Homework Set 5.3", "category": "Daily", "score": null, "totalPoints": 20, "percentage": "", "dateDue": "{{us+0}}" } ] },
+      { "id": "c3", "name": "U.S. History", "teacher": "Mr. Williams", "period": "3", "average": 95, "letterGrade": "A",
+        "assignments": [ { "name": "Document analysis", "category": "Major", "score": 48, "totalPoints": 50, "percentage": "96", "dateDue": "{{us-9}}" } ],
+        "upcomingAssignments": [ { "name": "Chapter 18 reading notes", "category": "Daily", "score": null, "totalPoints": 10, "percentage": "", "dateDue": "{{us+2}}" } ] },
+      { "id": "c4", "name": "Spanish III", "teacher": "Sra. Martinez", "period": "4", "average": 83, "letterGrade": "B",
+        "assignments": [ { "name": "Oral exam", "category": "Major", "score": 80, "totalPoints": 100, "percentage": "80", "dateDue": "{{us-8}}" } ],
+        "upcomingAssignments": [ { "name": "Chapter Quiz", "category": "Minor", "score": null, "totalPoints": 25, "percentage": "", "dateDue": "{{us+3}}" } ] },
+      { "id": "c5", "name": "Honors Chemistry", "teacher": "Dr. Patel", "period": "5", "average": 87, "letterGrade": "B+",
+        "assignments": [ { "name": "Lab 6", "category": "Major", "score": 43, "totalPoints": 50, "percentage": "86", "dateDue": "{{us-10}}" } ],
+        "upcomingAssignments": [ { "name": "Titration lab report", "category": "Major", "score": null, "totalPoints": 50, "percentage": "", "dateDue": "{{us+1}}" } ] },
+      { "id": "c6", "name": "Physical Education", "teacher": "Coach Davis", "period": "6", "average": 98, "letterGrade": "A",
+        "assignments": [ { "name": "Participation", "category": "Daily", "score": 10, "totalPoints": 10, "percentage": "100", "dateDue": "{{us-6}}" } ],
+        "upcomingAssignments": [] }
+    ]
+  },
+  "GET /api/integrations/grades/schedule": {
+    "schedule": [
+      { "Course": "AP English Language", "Period": "1", "Teacher": "Ms. Rivera", "Room": "101", "Days": "MTWRF", "Marking Periods": "1-4" },
+      { "Course": "AP Calculus BC", "Period": "2", "Teacher": "Mr. Johnson", "Room": "102", "Days": "MTWRF", "Marking Periods": "1-4" },
+      { "Course": "U.S. History", "Period": "3", "Teacher": "Mr. Williams", "Room": "103", "Days": "MTWRF", "Marking Periods": "1-4" },
+      { "Course": "Spanish III", "Period": "4", "Teacher": "Sra. Martinez", "Room": "104", "Days": "MTWRF", "Marking Periods": "1-4" },
+      { "Course": "Honors Chemistry", "Period": "5", "Teacher": "Dr. Patel", "Room": "105", "Days": "MTWRF", "Marking Periods": "1-4" },
+      { "Course": "Physical Education", "Period": "6", "Teacher": "Coach Davis", "Room": "Gym", "Days": "MTWRF", "Marking Periods": "1-4" }
+    ]
+  },
+  "GET /api/integrations/grades/attendance": {
+    "month": "December",
+    "year": 2026,
+    "monthIndex": 11,
+    "days": [
+      { "date": "12/02/2026", "dayOfWeek": "Wednesday", "status": "TARDY", "code": "T", "description": "Tardy" },
+      { "date": "12/03/2026", "dayOfWeek": "Thursday", "status": "PRESENT", "code": "P", "description": "Present" }
+    ],
+    "summary": { "absences": 1, "tardies": 2, "excused": 1 }
+  },
+  "GET /api/integrations/grades/transcript": {
+    "systemType": "HAC",
+    "transcript": {
+      "semesters": [
+        { "year": "2025-2026", "semester": "Fall", "courses": [ { "name": "AP English Language", "grade": "A-", "credits": "0.5" }, { "name": "AP Calculus BC", "grade": "B+", "credits": "0.5" } ] },
+        { "year": "2025-2026", "semester": "Spring", "courses": [ { "name": "AP English Language", "grade": "A", "credits": "0.5" }, { "name": "AP Calculus BC", "grade": "A-", "credits": "0.5" } ] }
+      ],
+      "cumulativeGPA": "3.82",
+      "weightedGPA": "3.82",
+      "unweightedGPA": "3.55",
+      "classRank": "42 of 310",
+      "quartile": "1"
+    }
+  },
+  "GET /api/integrations/grades/classwork": {
+    "classes": [
+      { "name": "AP Calculus BC", "period": "2", "teacher": "Mr. Johnson", "room": "102", "average": "88",
+        "scores": [ { "name": "Unit Test", "category": "Major", "score": 86, "totalPoints": 100, "percentage": "86", "dateDue": "{{us-11}}" }, { "name": "Homework Set 5.2", "category": "Daily", "score": 18, "totalPoints": 20, "percentage": "90", "dateDue": "{{us-7}}" } ] }
+    ],
+    "availablePeriods": ["Quarter 1", "Quarter 2"],
+    "currentPeriod": "Quarter 2"
+  },
+  "GET /api/integrations/grades/report-card": {
+    "reportingPeriods": ["Quarter 1", "Quarter 2"],
+    "currentPeriod": "Quarter 2",
+    "semesters": {
+      "sem1": [ { "name": "AP English Language", "period": "1", "numericGrade": "92", "letterGrade": "A-", "credits": "0.5", "teacher": "Ms. Rivera" } ],
+      "sem2": []
+    }
+  },
+  "GET /api/integrations/grades/progress-report": {
+    "availableDates": ["Nov 13", "Oct 16"],
+    "currentDate": "Nov 13",
+    "courses": [ { "name": "AP English Language", "period": "1", "average": "92", "letterGrade": "A-", "teacher": "Ms. Rivera" } ]
+  },
+  "GET /api/integrations/grades/contact-teachers": {
+    "teachers": [ { "name": "Ms. Rivera", "courseName": "AP English Language", "period": "1", "email": null, "emailNote": "", "emailHint": "" } ]
+  },
+  "GET /api/integrations/canvas/status": { "connected": false, "connections": [], "canvasInstanceUrl": null, "canvasUserName": null, "lastSynced": null, "syncStatus": null, "syncError": null, "consecutiveSyncFailures": 0, "portalDown": false }
+}

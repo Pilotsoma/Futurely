@@ -1,19 +1,23 @@
-/* ── Futurely brand tokens — light (default) ──────────────────────────────── */
+/* ── Throughline v7 tokens: Light (default) ───────────────────────────────── */
+/* Variable names are unchanged so pages not yet rebuilt re-skin automatically.
+   v7 additions (--blue, --blue-deep, --b50..--b200, --band, --border-2, --link,
+   --attn, --good, --c-*, --sh, --font-n, --font-h, --pg-t, --h1c, --nav-*) are
+   used by app/v7.css and the rebuilt screens. */
 :root {
-  --bg:           #F0F4FF;
+  --bg:           #EEF3FF;
   --surface:      #FFFFFF;
-  --surface-2:    #E8EEFF;
-  --surface-3:    #D4DBFF;
-  --border:       #C0CCE8;
-  --border-hover: #A0B0D8;
-  --primary:      #2979FF;
-  --primary-dark: #1B4DB0;
-  --primary-dim:  rgba(41, 121, 255, 0.07);
-  --primary-glow: rgba(41, 121, 255, 0.15);
+  --surface-2:    #F5F7FC;
+  --surface-3:    #E4EDFF;
+  --border:       #DFE6F3;
+  --border-hover: #C8DBFF;
+  --primary:      #1D5BDC;
+  --primary-dark: #143A9E;
+  --primary-dim:  rgba(29, 91, 220, 0.07);
+  --primary-glow: rgba(29, 91, 220, 0.15);
   --accent-blue:  #00BCD4;
-  --text:         #050B18;
-  --text-secondary: #3D4F72;
-  --text-muted:   #7B8DB0;
+  --text:         #1C211C;
+  --text-secondary: #566057;
+  --text-muted:   #6B746C;
   --success:      #10B981;
   --warning:      #F59E0B;
   --orange:       #F97316;
@@ -27,24 +31,56 @@
   --gc-c: #F59E0B;
   --gc-d: #F97316;
   --gc-f: #EF4444;
+
+  /* v7 additions */
+  --blue:        #2979FF;
+  --blue-deep:   #143A9E;
+  --b50:         #F2F6FF;
+  --b100:        #E4EDFF;
+  --b200:        #C8DBFF;
+  --band:        #F5F7FC;
+  --border-2:    #EAEFF8;
+  --link:        #1D5BDC;
+  --on-primary:  #FFFFFF;
+  --attn:        #8A5A00;
+  --attn-tint:   #FBF1D9;
+  --good:        #2D6A3E;
+  --in:          #FFFFFF;
+  --pg-t:        #26335C;
+  --h1c:         #123692;
+  --nav-bg:      #0D1829;
+  --nav-text:    #FFFFFF;
+  --c-eng:  #9A6B00;
+  --c-calc: #1F7A78;
+  --c-hist: #2F6F9F;
+  --c-span: #B5472F;
+  --c-chem: #4F7D2C;
+  --c-pe:   #5D6B7A;
+  --sh:           0 1px 2px rgba(20,58,158,.06), 0 14px 30px -18px rgba(20,58,158,.32);
+  --panel-border: rgba(255,255,255,.9);
+  --panel-shadow: 0 1px 2px rgba(18,54,146,.08), 0 18px 36px -18px rgba(18,54,146,.42);
+  --kpi-border:   #E1E8F5;
+  --kpi-shadow:   0 1px 2px rgba(13,24,41,.06), 0 18px 36px -20px rgba(13,24,41,.45);
+  --font-n: var(--font-geist), var(--font-sans, Inter), 'Segoe UI', system-ui, sans-serif;
+  --font-h: var(--font-display), var(--font-sans, Inter), 'Segoe UI', sans-serif;
 }
 
-/* ── Futurely dark theme ──────────────────────────────────────────────────── */
+/* ── Throughline v7 tokens: Navy ──────────────────────────────────────────── */
 html[data-theme="dark"] {
   --bg:           #0D1829;
   --surface:      #162235;
-  --surface-2:    #1C2D47;
-  --surface-3:    #233456;
-  --border:       #273D5E;
-  --border-hover: #2F4970;
-  --primary:      #2979FF;
-  --primary-dark: #1B4DB0;
-  --primary-dim:  rgba(41, 121, 255, 0.10);
-  --primary-glow: rgba(41, 121, 255, 0.25);
+  --surface-2:    #1A2942;
+  --surface-3:    #213A63;
+  --border:       #2B3F61;
+  --border-hover: #2F4D80;
+  --primary:      #1D5BDC;
+  --primary-dark: #143A9E;
+  --primary-dim:  rgba(41, 121, 255, 0.12);
+  --primary-glow: rgba(41, 121, 255, 0.28);
   --accent-blue:  #00E5FF;
-  --text:         #E8EEFF;
-  --text-secondary: #96AACC;
-  --text-muted:   #52698A;
+  --text:         #EAF1FF;
+  --text-secondary: #A9B8D4;
+  --text-muted:   #8497B8;
   --success:      #10B981;
   --warning:      #F59E0B;
   --orange:       #F97316;
@@ -56,6 +92,34 @@ html[data-theme="dark"] {
   --gc-c: #F59E0B;
   --gc-d: #F97316;
   --gc-f: #EF4444;
+
+  --blue:        #2979FF;
+  --blue-deep:   #B9D4FF;
+  --b50:         #1A2B47;
+  --b100:        #213A63;
+  --b200:        #2F4D80;
+  --band:        #1A2942;
+  --border-2:    #22334F;
+  --link:        #8AB6FF;
+  --attn:        #FFD27A;
+  --attn-tint:   #3A2F14;
+  --good:        #7BE3AE;
+  --in:          #0F1C30;
+  --pg-t:        #B7C5DF;
+  --h1c:         #8FD8FF;
+  --nav-bg:      #DCE7FA;
+  --nav-text:    #0D1829;
+  --c-eng:  #E9C34A;
+  --c-calc: #3FC8C2;
+  --c-hist: #E08F45;
+  --c-span: #F0806A;
+  --c-chem: #8FCF62;
+  --c-pe:   #9FB0C6;
+  --sh:           0 1px 2px rgba(0,0,0,.4), 0 18px 36px -18px rgba(0,0,0,.75);
+  --panel-border: #2B3F61;
+  --panel-shadow: 0 1px 2px rgba(0,0,0,.4), 0 18px 36px -18px rgba(0,0,0,.75);
+  --kpi-border:   #FFFFFF;
+  --kpi-shadow:   0 2px 4px rgba(0,0,0,.35), 0 22px 40px -18px rgba(0,0,0,.85);
 }
 
 html[data-grade-colors="off"] {

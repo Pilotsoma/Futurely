@@ -1,0 +1,84 @@
+'use client'
+
+import React, { useState } from 'react'
+import Link from 'next/link'
+import { CloseIcon7, PlugIcon7, WarnIcon7 } from '@/components/v7/icons'
+
+export type BannerKind = 'fail' | 'down' | 'nc' | 'demo'
+
+interface Props {
+  kind: BannerKind
+  /** "4:42 PM" style time of the last good sync, if known. */
+  syncedAt: string | null
+  /** "Home Access Center" or "PowerSchool". */
+  systemName: string
+  onResync: () => Promise<boolean>
+  onRetry: () => Promise<void>
+  onDismiss: () => void
+}
+
+/** The one banner slot under the nav: failed load, portal down, not connected, test account. */
+export default function SyncBanner({ kind, syncedAt, systemName, onResync, onRetry, onDismiss }: Props) {
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+
+  async function run(fn: () => Promise<boolean | void>) {
+    if (busy) return
+    setBusy(true)
+    setFailed(false)
+    try {
+      const ok = await fn()
+      if (ok === false) setFailed(true)
+    } catch {
+      setFailed(true)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (kind === 'demo') {
+    return (
+      <div className="t7-bn" role="status">
+        <WarnIcon7 />
+        <span><b>Test account.</b> You are viewing sample data. Nothing here is a real student record, and no school portal is connected.</span>
+      </div>
+    )
+  }
+
+  if (kind === 'nc') {
+    return (
+      <div className="t7-bn info" role="status">
+        <PlugIcon7 />
+        <span><b>Connect your school account</b> to see grades, attendance and your schedule.</span>
+        <Link href="/settings" className="t7-btn pri">Connect</Link>
+      </div>
+    )
+  }
+
+  const fromSync = syncedAt ? `from the ${syncedAt} sync` : 'from your last sync'
+  return (
+    <div className="t7-bn" role="status">
+      <WarnIcon7 />
+      {kind === 'fail' ? (
+        <span>
+          <b>Some grades didn&apos;t load.</b> You are seeing grades {fromSync}.
+          {failed ? ' Re-sync did not work. Try again in a minute.' : ''}
+        </span>
+      ) : (
+        <span>
+          <b>{systemName} is not responding.</b> Grades are {syncedAt ? `from ${syncedAt}` : 'from your last sync'} and will update when it is back.
+          {failed ? ' Still not responding.' : ''}
+        </span>
+      )}
+      <button
+        type="button"
+        className="t7-btn"
+        disabled={busy}
+        onClick={() => void run(kind === 'fail' ? onResync : async () => { await onRetry() })}
+      >
+        {busy ? 'Working' : kind === 'fail' ? 'Re-sync' : 'Try again'}
+      </button>
+      <button type="button" className="t7-x" onClick={onDismiss} aria-label="Dismiss"><CloseIcon7 /></button>
+    </div>
+  )
+}

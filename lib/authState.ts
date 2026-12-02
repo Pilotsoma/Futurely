@@ -40,11 +40,17 @@ export async function initWebAuth(): Promise<boolean> {
 /** Mark the session authenticated after a successful login / register. */
 export function setWebLogin(): void {
   markWebAuthed()
+  resetHooks.forEach(fn => fn())
 }
+
+// Module-level caches register here so one student's data never shows for the next.
+const resetHooks = new Set<() => void>()
+export function onAuthReset(fn: () => void): void { resetHooks.add(fn) }
 
 /** Clear auth state and signal other tabs to do the same. */
 export function clearWebAuth(): void {
   clearWebAuthed()
+  resetHooks.forEach(fn => fn())
   authChannel?.postMessage({ type: 'LOGOUT' })
 }
 

@@ -1,0 +1,66 @@
+{
+  "GET /api/students/me": {
+    "id": 1,
+    "name": "Lee, Jordan Avery",
+    "email": "student@example.test",
+    "role": "STUDENT",
+    "hasPassword": true,
+    "isDemoAccount": false,
+    "profile": {
+      "weightedGpa": 3.82,
+      "unweightedGpa": 3.55,
+      "gradeLevel": 12,
+      "graduationYear": 2027,
+      "futureDecision": "COLLEGE",
+      "satScore": 1420,
+      "actScore": null,
+      "counselorName": "Ms. Alvarez"
+    },
+    "courses": [
+      { "id": 1, "name": "AP English Language", "teacher": "Ms. Rivera", "period": 1, "courseType": "AP", "semester": "Fall", "creditHours": 1, "grade": { "letterGrade": "A-", "percentage": 92 } },
+      { "id": 2, "name": "AP Calculus BC", "teacher": "Mr. Johnson", "period": 2, "courseType": "AP", "semester": "Fall", "creditHours": 1, "grade": { "letterGrade": "B+", "percentage": 88 } },
+      { "id": 3, "name": "U.S. History", "teacher": "Mr. Williams", "period": 3, "courseType": "REGULAR", "semester": "Fall", "creditHours": 1, "grade": { "letterGrade": "A", "percentage": 95 } },
+      { "id": 4, "name": "Spanish III", "teacher": "Sra. Martinez", "period": 4, "courseType": "REGULAR", "semester": "Fall", "creditHours": 1, "grade": { "letterGrade": "B", "percentage": 83 } },
+      { "id": 5, "name": "Honors Chemistry", "teacher": "Dr. Patel", "period": 5, "courseType": "HONORS", "semester": "Fall", "creditHours": 1, "grade": { "letterGrade": "B+", "percentage": 87 } },
+      { "id": 6, "name": "Physical Education", "teacher": "Coach Davis", "period": 6, "courseType": "REGULAR", "semester": "Fall", "creditHours": 0.5, "grade": { "letterGrade": "A", "percentage": 98 } }
+    ],
+    "assignments": [
+      { "id": 101, "title": "Rhetorical analysis draft", "subject": "AP English Language", "dueDate": "{{d+0}}", "estimatedMinutes": 90, "completed": false, "completedAt": null, "priority": "HIGH" },
+      { "id": 102, "title": "Homework Set 5.3", "subject": "AP Calculus BC", "dueDate": "{{d+0}}", "estimatedMinutes": 45, "completed": false, "completedAt": null, "priority": "MEDIUM" },
+      { "id": 103, "title": "Titration lab report", "subject": "Honors Chemistry", "dueDate": "{{d+1}}", "estimatedMinutes": 75, "completed": false, "completedAt": null, "priority": "HIGH" },
+      { "id": 104, "title": "Chapter 18 reading notes", "subject": "U.S. History", "dueDate": "{{d+2}}", "estimatedMinutes": 30, "completed": false, "completedAt": null, "priority": "LOW" },
+      { "id": 105, "title": "Chapter Quiz", "subject": "Spanish III", "dueDate": "{{d+3}}", "estimatedMinutes": 30, "completed": false, "completedAt": null, "priority": "MEDIUM" },
+      { "id": 106, "title": "Chapter Quiz", "subject": "AP Calculus BC", "dueDate": "{{d+3}}", "estimatedMinutes": 30, "completed": false, "completedAt": null, "priority": "MEDIUM" },
+      { "id": 107, "title": "Chapter Quiz", "subject": "Honors Chemistry", "dueDate": "{{d+3}}", "estimatedMinutes": 30, "completed": false, "completedAt": null, "priority": "MEDIUM" },
+      { "id": 108, "title": "Unit essay outline", "subject": "AP English Language", "dueDate": "{{d+6}}", "estimatedMinutes": 60, "completed": false, "completedAt": null, "priority": "MEDIUM" },
+      { "id": 109, "title": "Vocabulary set", "subject": "Spanish III", "dueDate": "{{d+8}}", "estimatedMinutes": 20, "completed": false, "completedAt": null, "priority": "LOW" },
+      { "id": 110, "title": "Unit Test", "subject": "AP Calculus BC", "dueDate": "{{d-11}}", "estimatedMinutes": 60, "completed": true, "completedAt": "{{d-11}}", "priority": "HIGH" }
+    ],
+    "stats": { "totalCourses": 6, "pendingAssignments": 9, "assignmentsDueToday": 2, "assignmentsDueThisWeek": 7, "completedAssignments": 1 }
+  },
+  "GET /api/roadmap": {
+    "gradeLevel": 12,
+    "graduationYear": 2027,
+    "creditsCompleted": 18.5,
+    "creditsRequired": 26,
+    "percentComplete": 71,
+    "creditsByCategory": { "English": 4, "Math": 4, "Science": 3, "Social Studies": 3, "World Language": 2, "Fine Arts": 1, "Physical Education": 1.5 },
+    "milestones": [
+      { "grade": 9, "label": "Explore interests and join two clubs", "done": true },
+      { "grade": 10, "label": "Take the PSAT and start a course plan", "done": true },
+      { "grade": 11, "label": "Build a college list and take the SAT", "done": true },
+      { "grade": 12, "label": "Submit applications and compare offers", "done": false }
+    ],
+    "weightedGpa": 3.82,
+    "unweightedGpa": 3.55,
+    "futureDecision": "COLLEGE"
+  },
+  "GET /api/roadmap/insights": {
+    "milestones": [
+      { "grade": 9, "label": "Explore interests and join two clubs", "done": true },
+      { "grade": 10, "label": "Take the PSAT and start a course plan", "done": true },
+      { "grade": 11, "label": "Build a college list and take the SAT", "done": true },
+      { "grade": 12, "label": "Submit applications and compare offers", "done": false }
+    ]
+  }
+}

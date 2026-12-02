@@ -1,6 +1,10 @@
-self.options = {
-    "domain": "3nbf4.com",
-    "zoneId": 11193046
-}
-self.lary = ""
-importScripts('https://3nbf4.com/act/files/service-worker.min.js?r=sw')
+// Removes the old Monetag ad service worker from browsers that registered it.
+// A 404 here would leave the old worker running, so this file unregisters itself instead.
+self.addEventListener('install', () => self.skipWaiting())
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    self.registration.unregister()
+      .then(() => self.clients.matchAll({ type: 'window' }))
+      .then((clients) => clients.forEach((client) => client.navigate(client.url)))
+  )
+})

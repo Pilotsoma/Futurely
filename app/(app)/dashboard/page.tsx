@@ -1,103 +1,90 @@
 'use client'
 
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { motion, animate, stagger, useReducedMotion } from 'framer-motion'
-import { api, type StudentData } from '../../../lib/api'
-import { consumeStudentPrefetch } from '../../../lib/prefetch'
-import { usePerformanceMode } from '../../../lib/performanceMode'
-import AiBar from '../../../components/ui/AiBar'
-import PageLoader from '../../../components/ui/PageLoader'
-import NotificationBell from '../../../components/ui/NotificationBell'
-import Modal from '../../../components/ui/Modal'
+import { api, type NormalizedCourse, type StudentData } from '@/lib/api'
+import { consumeStudentPrefetch } from '@/lib/prefetch'
+import { usePerformanceMode } from '@/lib/performanceMode'
+import Modal from '@/components/ui/Modal'
+import Throughline, { getSemester } from '@/components/v7/Throughline'
 import {
-  BarChartIcon, DocumentIcon, CalendarIcon, ClipboardIcon,
-  CheckCircleIcon, LightningBoltIcon, MedalIcon, DiamondIcon, CrownIcon,
-  FlameIcon, GraduationCapIcon, LinkIcon, RefreshIcon,
-  CheckIcon, RocketIcon, WarningIcon,
-} from '@/components/icons'
+  ArrowUpRightIcon7, ChevIcon7, CheckIcon7, CloseIcon7, EyeIcon7, EyeOffIcon7, PlugIcon7, PlusIcon7, WarnIcon7,
+} from '@/components/v7/icons'
+import './today.css'
+import {
+  STREAK_MILESTONES, addDays, classKey, dayHeading, dueWord, firstNameOf, greetingWord, minutesLabel, normName,
+  priorityRank, sameClass, sameDay, shortClass, startOfDay, streakBar, streakEncouragement, timeLabel,
+  type Assignment, type StreakBar,
+} from './helpers'
 
-const QUICK_ACCESS_LINKS: Array<{ href: string; label: string; icon: React.ReactNode; color: string; bg: string }> = [
-  { href: '/grades/classwork',  label: 'Grades',       icon: <BarChartIcon size={20}/>, color: 'var(--success)', bg: 'rgba(16,185,129,0.14)' },
-  { href: '/grades/attendance', label: 'Attendance',   icon: <CalendarIcon size={20}/>, color: 'var(--error)', bg: 'rgba(239,68,68,0.14)' },
-  { href: '/grades/transcript', label: 'Transcript',   icon: <DocumentIcon size={20}/>, color: 'var(--purple)', bg: 'rgba(124,58,237,0.14)' },
-  { href: '/grades/report-card',label: 'Report Card',  icon: <ClipboardIcon size={20}/>, color: 'var(--warning)', bg: 'rgba(245,158,11,0.14)' },
-]
+const SHOWN_ROWS = 10
 
-function streakEncouragement(days: number): string {
-  if (days <= 0) return 'Start your streak today!'
-  if (days === 1) return 'Nice start — come back tomorrow to keep it going!'
-  if (days < 7) return 'Way to go! Keep logging in to build your streak.'
-  if (days < 14) return "You're on a roll! Keep it up."
-  if (days < 30) return "Great consistency! Don't break the chain now."
-  if (days < 100) return "Impressive dedication — keep showing up!"
-  return "Legendary streak. You're unstoppable!"
-}
-
-function useCountUp(target: number | null, duration = 700): number {
+/** Eased count from the last shown value to the target. Skips straight to the target under reduced motion. */
+function useCountUp(target: number | null, reduced: boolean, duration: number): number {
   const [val, setVal] = useState(0)
+  const from = useRef(0)
   useEffect(() => {
-    if (target === null || target === 0) return
-    const t = target
-    const start = Date.now()
-    let raf: number
-    function tick() {
-      const p = Math.min((Date.now() - start) / duration, 1)
-      const eased = 1 - Math.pow(1 - p, 3)
-      setVal(Math.round(t * eased))
+    if (target === null || reduced) return
+    const start = performance.now()
+    const begin = from.current
+    let raf = 0
+    const tick = (now: number) => {
+      const p = Math.min((now - start) / duration, 1)
+      const v = begin + (target - begin) * (1 - Math.pow(1 - p, 3))
+      from.current = v
+      setVal(v)
       if (p < 1) raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [target, duration])
-  return val
+  }, [target, reduced, duration])
+  if (target === null) return 0
+  return reduced ? target : val
 }
 
-function useCountUpFloat(target: number | null, duration = 900): string {
-  const [val, setVal] = useState(0)
-  useEffect(() => {
-    if (target === null) return
-    const start = Date.now()
-    let raf: number
-    function tick() {
-      const p = Math.min((Date.now() - start) / duration, 1)
-      const eased = 1 - Math.pow(1 - p, 3)
-      setVal((target ?? 0) * eased)
-      if (p < 1) raf = requestAnimationFrame(tick)
-    }
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
-  }, [target, duration])
-  return val.toFixed(3)
+const RefreshGlyph = () => (
+  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M16.5 10a6.5 6.5 0 0 1-11.2 4.5M3.5 10a6.5 6.5 0 0 1 11.2-4.5" />
+    <path d="M14.8 2.8v3h-3M5.2 17.2v-3h3" />
+  </svg>
+)
+
+function StreakBars({ bar, streak, risk = false }: { bar: StreakBar; streak: number; risk?: boolean }) {
+  return (
+    <div className="td-st" aria-hidden="true">
+      <div>
+        {Array.from({ length: bar.segments }, (_, k) => {
+          const j = k + 1
+          const cls = [j <= bar.filled ? 'f' : '', bar.marks.has(j) ? 'm' : '', risk && streak > 0 && j === bar.filled + 1 ? 'r' : '']
+          return <i key={j} className={cls.filter(Boolean).join(' ')} />
+        })}
+      </div>
+      <span className="t7-cap"><span>{bar.left}</span><span>{bar.right}</span></span>
+    </div>
+  )
 }
 
-const STREAK_MILESTONES: Array<{ days: number; icon: React.ReactNode; tag?: string; tagColor?: string; perk?: string; perkColor?: string }> = [
-  { days: 3,   tag: 'Early Bird', tagColor: '#F97316', icon: '⭐' },
-  { days: 7,   tag: 'Novice',  tagColor: '#22C55E', icon: <CheckCircleIcon size={16}/> },
-  { days: 14,  tag: 'Pro',     tagColor: '#3B82F6', icon: <LightningBoltIcon size={16}/> },
-  { days: 30,  tag: 'Veteran', tagColor: '#F97316', icon: <MedalIcon size={16}/> },
-  { days: 50,  tag: 'Legend',  tagColor: '#EC4899', icon: <DiamondIcon size={16}/> },
-  { days: 100, tag: 'GOAT',    tagColor: '#EAB308', icon: <CrownIcon size={16}/> },
-]
-
-function formatDate() {
-  return new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
+interface ClassRow {
+  key: string
+  name: string
+  teacher: string
+  period: string
+  avg: number | null
+  letter: string | null
+  upcoming: NormalizedCourse['upcomingAssignments']
 }
-function getTimeOfDay() {
-  const h = new Date().getHours()
-  return h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening'
-}
-
 
 export default function DashboardPage() {
   const router = useRouter()
-  const [data, setData]         = useState<StudentData | null>(null)
-  const [error, setError]       = useState<string | null>(null)
+  const [data, setData] = useState<StudentData | null>(null)
+  const [error, setError] = useState<string | null>(null)
   const [portalUGpa, setPortalUGpa] = useState<number | null>(null)
   const [portalWGpa, setPortalWGpa] = useState<number | null>(null)
   const [courseCount, setCourseCount] = useState<number | null>(null)
-  const [semesterLabel, setSemesterLabel] = useState<string>('')
+  const [portalCourses, setPortalCourses] = useState<NormalizedCourse[] | null>(null)
   const [dayStreak, setDayStreak] = useState(0)
+  const [checkedIn, setCheckedIn] = useState(false)
   const [showStreakPopup, setShowStreakPopup] = useState(false)
   const [streakMilestone, setStreakMilestone] = useState<typeof STREAK_MILESTONES[0] | null>(null)
   const [showResyncPopup, setShowResyncPopup] = useState(false)
@@ -111,6 +98,8 @@ export default function DashboardPage() {
   const [showConnectModal, setShowConnectModal] = useState(false)
   const [dontShowConnectAgain, setDontShowConnectAgain] = useState(false)
   const [gpaFetchFailed, setGpaFetchFailed] = useState(false)
+  const [touched, setTouched] = useState<Set<number>>(() => new Set())
+  const [toggleError, setToggleError] = useState<string | null>(null)
   const gpaNeedsResync = useRef(false)
   // Tracks whether the portalGrades() failure at initial load was a hard case
   // (broken credentials), determined from the error code BEFORE the popup ever
@@ -143,7 +132,7 @@ export default function DashboardPage() {
 
   function dismissResyncPopup() {
     // Only persist the suppression for the soft "some data didn't load" case.
-    // When needsReconnect is true the user's credentials are actively broken —
+    // When needsReconnect is true the user's credentials are actively broken;
     // suppressing that nag permanently would silently hide lost functionality.
     if (dontShowResyncAgain && !needsReconnect) {
       localStorage.setItem('ns_hide_resync_popup', '1')
@@ -152,7 +141,7 @@ export default function DashboardPage() {
   }
 
   function dismissPortalDownNotice() {
-    // Portal-down is informational — the user can't fix it, so it's safe to
+    // Portal-down is informational: the user can't fix it, so it's safe to
     // let them permanently silence the notice. No hard-case exception needed.
     if (dontShowPortalDownAgain) {
       localStorage.setItem('ns_hide_portal_down_notice', '1')
@@ -160,60 +149,76 @@ export default function DashboardPage() {
     setShowPortalDownNotice(false)
   }
 
-  useEffect(() => {
-    // Track day streak using user-specific localStorage keys so accounts
-    // on the same device don't inherit each other's streak.
-    const uid = (() => { try { return (JSON.parse(localStorage.getItem('ns_user') ?? 'null') as { id?: number } | null)?.id ?? 'anon' } catch { return 'anon' } })()
-    const streakKey = `ns_streak_${uid}`
-    const visitKey  = `ns_lastVisit_${uid}`
+  function toggleGpa() {
+    const next = !hideGpa
+    setHideGpa(next)
+    localStorage.setItem('ns_hide_gpa', next ? '1' : '0')
+  }
 
-    // One-time migration from the old device-wide keys to user-specific keys
-    if (!localStorage.getItem(streakKey) && localStorage.getItem('ns_streak')) {
-      localStorage.setItem(streakKey, localStorage.getItem('ns_streak')!)
-      localStorage.setItem(visitKey, localStorage.getItem('ns_lastVisit') ?? '')
-      localStorage.removeItem('ns_streak')
-      localStorage.removeItem('ns_lastVisit')
-    }
+  // Track day streak using user-specific localStorage keys so accounts
+  // on the same device don't inherit each other's streak. Opening Today is the check-in.
+  const checkIn = useCallback(() => {
+    try {
+      const uid = (() => { try { return (JSON.parse(localStorage.getItem('ns_user') ?? 'null') as { id?: number } | null)?.id ?? 'anon' } catch { return 'anon' } })()
+      const streakKey = `ns_streak_${uid}`
+      const visitKey = `ns_lastVisit_${uid}`
 
-    const today = new Date().toISOString().slice(0, 10) // YYYY-MM-DD
-    const lastVisit = localStorage.getItem(visitKey)
-    const streak = parseInt(localStorage.getItem(streakKey) ?? '0', 10)
+      // One-time migration from the old device-wide keys to user-specific keys
+      if (!localStorage.getItem(streakKey) && localStorage.getItem('ns_streak')) {
+        localStorage.setItem(streakKey, localStorage.getItem('ns_streak')!)
+        localStorage.setItem(visitKey, localStorage.getItem('ns_lastVisit') ?? '')
+        localStorage.removeItem('ns_streak')
+        localStorage.removeItem('ns_lastVisit')
+      }
 
-    let currentStreak = streak
-    if (lastVisit === today) {
-      setDayStreak(streak)
-    } else if (lastVisit) {
-      const lastDate = new Date(lastVisit)
-      const todayDate = new Date(today)
-      const diffDays = Math.floor((todayDate.getTime() - lastDate.getTime()) / 86400000)
-      if (diffDays === 1) {
-        currentStreak = streak + 1
-        localStorage.setItem(streakKey, String(currentStreak))
-        setDayStreak(currentStreak)
+      const today = new Date().toISOString().slice(0, 10) // YYYY-MM-DD
+      const lastVisit = localStorage.getItem(visitKey)
+      const streak = parseInt(localStorage.getItem(streakKey) ?? '0', 10)
+
+      let currentStreak = streak
+      if (lastVisit === today) {
+        setDayStreak(streak)
+      } else if (lastVisit) {
+        const lastDate = new Date(lastVisit)
+        const todayDate = new Date(today)
+        const diffDays = Math.floor((todayDate.getTime() - lastDate.getTime()) / 86400000)
+        if (diffDays === 1) {
+          currentStreak = streak + 1
+          localStorage.setItem(streakKey, String(currentStreak))
+          setDayStreak(currentStreak)
+        } else {
+          currentStreak = 1
+          localStorage.setItem(streakKey, '1')
+          setDayStreak(1)
+        }
       } else {
         currentStreak = 1
         localStorage.setItem(streakKey, '1')
         setDayStreak(1)
       }
-    } else {
-      currentStreak = 1
-      localStorage.setItem(streakKey, '1')
-      setDayStreak(1)
-    }
-    localStorage.setItem(visitKey, today)
+      localStorage.setItem(visitKey, today)
 
-    // Show milestone celebration popup once per milestone
-    if (lastVisit !== today) {
-      const milestone = STREAK_MILESTONES.find(m => m.days === currentStreak)
-      if (milestone) {
-        const seenKey = `ns_milestone_seen_${uid}_${milestone.days}`
-        if (!localStorage.getItem(seenKey)) {
-          localStorage.setItem(seenKey, '1')
-          setStreakMilestone(milestone)
+      // Show milestone celebration once per milestone
+      if (lastVisit !== today) {
+        const milestone = STREAK_MILESTONES.find(m => m.days === currentStreak)
+        if (milestone) {
+          const seenKey = `ns_milestone_seen_${uid}_${milestone.days}`
+          if (!localStorage.getItem(seenKey)) {
+            localStorage.setItem(seenKey, '1')
+            setStreakMilestone(milestone)
+          }
         }
       }
+      setCheckedIn(true)
+    } catch {
+      // Storage blocked: the card shows the at-risk state with a retry.
+      setCheckedIn(false)
     }
+  }, [])
 
+  useEffect(() => { checkIn() }, [checkIn])
+
+  useEffect(() => {
     const prefetch = consumeStudentPrefetch()
     const dataPromise = prefetch ?? api.me().catch(() => null)
     dataPromise.then(d => { if (d) setData(d); else api.me().then(setData).catch(e => setError(e instanceof Error ? e.message : 'Failed')) })
@@ -222,7 +227,7 @@ export default function DashboardPage() {
         setPortalUGpa(g.unweightedGpa)
         setPortalWGpa(g.weightedGpa)
         // The request can succeed (HTTP 200) while HAC still yields no usable
-        // GPA — e.g. the transcript page didn't have parseable GPA data for
+        // GPA, e.g. the transcript page didn't have parseable GPA data for
         // this account. From the user's perspective that's indistinguishable
         // from a failed fetch (GPA stays stuck at 0), so treat it the same way
         // rather than only reacting to thrown errors.
@@ -231,14 +236,14 @@ export default function DashboardPage() {
         if (noGpaData) gpaNeedsResync.current = true
       })
       .catch(() => {
-        // Same root cause as a portalGrades() failure (expired HAC session mid-load) —
+        // Same root cause as a portalGrades() failure (expired HAC session mid-load):
         // surface it through the same resync popup instead of leaving GPA stuck at 0.
         setGpaFetchFailed(true)
         gpaNeedsResync.current = true
       })
 
     // Fire these concurrently with portalStatus() instead of nesting them in its
-    // .then() — neither needs portalStatus()'s result to be called, only to decide
+    // .then(): neither needs portalStatus()'s result to be called, only to decide
     // (below) whether their results should be acted on. Avoids an avoidable fetch
     // waterfall on the dashboard's core data load; the connected-gating behavior is
     // unchanged since the resolved results are only read inside the same guard.
@@ -249,9 +254,6 @@ export default function DashboardPage() {
 
     api.portalStatus().then(status => {
       if (!status.connected) return
-      const now = new Date()
-      const isFall = now.getMonth() >= 7
-      setSemesterLabel(isFall ? `Fall ${now.getFullYear()}` : `Spring ${now.getFullYear()}`)
 
       // Check whether the portal itself is down (UNREACHABLE for 2+ consecutive
       // background sync cycles). This is evaluated independently of portalGrades()
@@ -265,13 +267,14 @@ export default function DashboardPage() {
       portalGradesPromise.then(result => {
         if (result.ok) {
           setCourseCount(new Set(result.g.grades.map(c => c.name)).size)
+          setPortalCourses(result.g.grades)
           return
         }
         gpaNeedsResync.current = true
         // Distinguish hard case (broken/missing credentials) from soft case (transient
         // session expiry). The same error codes that handleResync() checks are also
         // thrown by portalGrades() when the stored credentials can't be used. Setting
-        // this ref here — before the popup gate runs — lets the timer bypass the
+        // this ref here, before the popup gate runs, lets the timer bypass the
         // "don't show again" suppression for genuinely broken credentials.
         const code = (result.err as { code?: string }).code
         if (code === 'NOT_CONNECTED' || code === 'NO_CREDENTIALS' || code === 'RELOGIN_FAILED') {
@@ -282,7 +285,7 @@ export default function DashboardPage() {
 
     const resyncTimer = setTimeout(() => {
       if (portalDownDetected.current) {
-        // The portal itself is unreachable — show an informational notice explaining
+        // The portal itself is unreachable: show an informational notice explaining
         // this is an outage the user can't fix, rather than the "please re-sync"
         // popup which implies user action is required.
         // Deliberately skip the resync popup even if gpaNeedsResync is also set:
@@ -293,14 +296,14 @@ export default function DashboardPage() {
         }
       } else if (gpaNeedsResync.current) {
         if (needsReconnectAtLoad.current) {
-          // Hard case: credentials are genuinely broken — always surface the warning
+          // Hard case: credentials are genuinely broken, always surface the warning
           // regardless of any prior "don't show again" dismissal of the soft case.
           // The user must never be permanently unable to discover their school account
           // is disconnected just because they once dismissed a softer transient-error notice.
           setNeedsReconnect(true)
           setShowResyncPopup(true)
         } else if (localStorage.getItem('ns_hide_resync_popup') !== '1') {
-          // Soft case: transient session expiry — respect the user's suppression choice.
+          // Soft case: transient session expiry, respect the user's suppression choice.
           setShowResyncPopup(true)
         }
       }
@@ -320,6 +323,7 @@ export default function DashboardPage() {
       setPortalWGpa(g.weightedGpa)
       setGpaFetchFailed(g.unweightedGpa === null && g.weightedGpa === null)
       setCourseCount(new Set(grades.grades.map(c => c.name)).size)
+      setPortalCourses(grades.grades)
       setData(freshData)
       setShowResyncPopup(false)
     } catch (err) {
@@ -334,10 +338,57 @@ export default function DashboardPage() {
     }
   }
 
+  function retryLoad() {
+    setError(null)
+    api.me().then(setData).catch(e => setError(e instanceof Error ? e.message : 'Failed'))
+  }
+
+  // Milestone card closes on Escape.
+  useEffect(() => {
+    if (!streakMilestone) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setStreakMilestone(null) }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [streakMilestone])
+
   // ── Derived values (computed before hooks so they can be passed as targets) ──
+  const now = useMemo(() => new Date(), [])
+  const sem = useMemo(() => getSemester(now), [now])
+
+  const view = useMemo(() => {
+    if (!data) return null
+    const todayStart = startOfDay(now)
+    const weekEnd = addDays(todayStart, 7)
+    const dueOf = (a: Assignment) => new Date(a.dueDate)
+    const order = (a: Assignment, b: Assignment) => dueOf(a).getTime() - dueOf(b).getTime() || priorityRank(a.priority) - priorityRank(b.priority)
+    const inWeek = (a: Assignment) => { const d = dueOf(a); return d >= todayStart && d < weekEnd }
+    const open = data.assignments.filter(a => !a.completed).sort(order)
+    const dueToday = open.filter(a => sameDay(dueOf(a), now))
+    const dueWeek = open.filter(inWeek)
+    const rows = data.assignments.filter(a => inWeek(a) && (!a.completed || touched.has(a.id))).sort(order)
+    const days = Array.from({ length: 7 }, (_, i) => {
+      const date = addDays(todayStart, i)
+      return { date, items: dueWeek.filter(a => sameDay(dueOf(a), date)) }
+    })
+    return {
+      todayStart,
+      open,
+      dueToday,
+      dueWeek,
+      rows,
+      days,
+      overdue: open.filter(a => dueOf(a) < todayStart).length,
+      later: open.filter(a => dueOf(a) >= weekEnd).length,
+    }
+  }, [data, now, touched])
+
+  // A new account reports 0, which means no grades yet rather than a real 0.00.
+  const gpaOrNull = (g: number | null | undefined): number | null => (g != null && g > 0 ? g : null)
+  const weightedGpa = gpaOrNull(portalWGpa ?? data?.profile?.weightedGpa)
+  const unweightedGpa = gpaOrNull(portalUGpa ?? data?.profile?.unweightedGpa)
+
   const dbCourseCount = (() => {
     if (!data) return 0
-    const now = new Date()
     const isFall = now.getMonth() >= 7
     const semKey = `${now.getFullYear()}-${isFall ? 'FA' : 'SP'}`
     return data.courses.filter(c => c.semester === semKey).length
@@ -345,233 +396,457 @@ export default function DashboardPage() {
   const displayCourseCount = courseCount || dbCourseCount
 
   // ── All hooks must be called before any early return ──────────────────────
-  const animCourses = useCountUp(data ? displayCourseCount : null, 600)
-  const animDueWeek = useCountUp(data ? data.stats.assignmentsDueThisWeek : null, 700)
-  const animPending = useCountUp(data ? data.stats.pendingAssignments : null, 750)
-  const animStreak  = useCountUp(dayStreak, 500)
-  const animUGpa    = useCountUpFloat(portalUGpa ?? data?.profile?.unweightedGpa ?? null, 900)
-  const animWGpa    = useCountUpFloat(portalWGpa ?? data?.profile?.weightedGpa ?? null, 900)
-  const osReducedMotion = useReducedMotion()
-  const appReducedMotion = usePerformanceMode()
-  const prefersReducedMotion = osReducedMotion || appReducedMotion
+  const reduced = usePerformanceMode()
+  const cuToday = useCountUp(view ? view.dueToday.length : null, reduced, 600)
+  const cuWeek = useCountUp(view ? view.dueWeek.length : null, reduced, 700)
+  const cuPending = useCountUp(view ? view.open.length : null, reduced, 750)
+  const cuStreak = useCountUp(dayStreak, reduced, 500)
+  const cuW = useCountUp(weightedGpa, reduced, 900)
+  const cuU = useCountUp(unweightedGpa, reduced, 900)
 
-  if (error) return <div style={{ padding: 40, color: 'var(--error)' }}>{error}</div>
-  if (!data) return <PageLoader message="Opening dashboard…" />
+  // On a phone the Throughline band scrolls sideways: start with this week in view.
+  const hasView = view !== null
+  useEffect(() => {
+    if (!hasView) return
+    const band = document.querySelector<HTMLElement>('.td-page .t7-j.band')
+    const cur = band?.querySelector<HTMLElement>('.t7-wk.n')
+    if (!band || !cur || band.scrollWidth <= band.clientWidth) return
+    band.scrollLeft += cur.getBoundingClientRect().left - band.getBoundingClientRect().left - band.clientWidth / 2
+  }, [hasView])
 
-  const firstName = (() => {
-    const n = data.name
-    if (!n) return 'Student'
-    const cap = (s: string) => s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : ''
-    if (n.includes(',')) {
-      const rest = n.split(',')[1]?.trim() ?? ''
-      return cap(rest.split(' ')[0]) || 'Student'
+  async function toggleDone(a: Assignment) {
+    const next = !a.completed
+    setToggleError(null)
+    setTouched(s => new Set(s).add(a.id))
+    const patch = (completed: boolean) =>
+      setData(d => (d ? { ...d, assignments: d.assignments.map(x => (x.id === a.id ? { ...x, completed } : x)) } : d))
+    patch(next)
+    try {
+      await api.plannerToggle(a.id, next)
+    } catch {
+      patch(!next)
+      setToggleError('Could not update that task. Try again.')
     }
-    return cap(n.split(' ')[0]) || 'Student'
-  })()
-  const today = new Date()
-  const dueToday = data.assignments.filter(a => {
-    if (a.completed) return false
-    const d = new Date(a.dueDate)
-    return d.getFullYear() === today.getFullYear() && d.getMonth() === today.getMonth() && d.getDate() === today.getDate()
-  })
-
-  // Curtain-rise exit: stagger all content sections upward, then navigate to AI chat.
-  // Called by AiBar when the user submits a query. Pushes the route mid-animation so
-  // the dashboard exit and AI page entry overlap for a continuous upward sweep.
-  async function handleAiSubmit(query: string) {
-    sessionStorage.setItem('ai_pending_msg', query)
-    sessionStorage.setItem('ai_curtain_enter', '1')
-
-    if (!prefersReducedMotion) {
-      const items = Array.from(document.querySelectorAll<HTMLElement>('.db-curtain-item'))
-      if (items.length > 0) {
-        animate(
-          items,
-          { y: -72, opacity: 0 },
-          {
-            duration: 0.3,
-            ease: [0.19, 1, 0.22, 1] as [number, number, number, number],
-            delay: stagger(0.05),
-          }
-        )
-        // Push route mid-animation so the AI page rises while dashboard content is still
-        // in motion — this creates the continuous upward sweep feel.
-        await new Promise<void>(r => setTimeout(r, 200))
-      }
-    }
-
-    router.push('/ai')
   }
 
-  const staggerItem = (i: number) => (
-    prefersReducedMotion
-      ? { initial: false as const, animate: { opacity: 1, y: 0 } }
-      : {
-          initial: { opacity: 0, y: 12 },
-          animate: { opacity: 1, y: 0 },
-          transition: { duration: 0.28, ease: [0.19, 1, 0.22, 1] as [number, number, number, number], delay: i * 0.05 },
-        }
-  )
+  if (error) {
+    return (
+      <div className="t7-stack td-page">
+        <div className="t7-panel pad" role="alert">
+          <div className="t7-sec-h"><h2>Couldn&apos;t load your dashboard</h2></div>
+          <p className="td-note">{error}</p>
+          <button type="button" className="t7-btn pri" onClick={retryLoad} style={{ marginBottom: 14 }}>Try again</button>
+        </div>
+      </div>
+    )
+  }
+
+  if (!data || !view) {
+    return (
+      <div className="t7-stack td-page" aria-busy="true" aria-label="Opening your dashboard">
+        <div>
+          <div className="td-sk" style={{ height: 50, width: 'min(420px, 80%)' }} />
+          <div className="td-sk" style={{ height: 18, width: 160, marginTop: 14 }} />
+        </div>
+        <div className="t7-kpis">
+          {Array.from({ length: 5 }, (_, i) => <div key={i} className="td-sk td-sk-k" />)}
+        </div>
+        <div className="td-sk" style={{ height: 190, borderRadius: 14 }} />
+        <div className="td-cols">
+          <div className="td-sk td-sk-p" />
+          <div className="td-sk td-sk-p" />
+        </div>
+      </div>
+    )
+  }
+
+  // ── Content ───────────────────────────────────────────────────────────────
+  const firstName = firstNameOf(data.name)
+  const dateLine = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
+  const semLabel = `${sem.term} ${sem.start.getFullYear()}`
+  const dueOf = (a: Assignment) => new Date(a.dueDate)
+
+  // Now / Next: the first two open assignments due today.
+  const [nowItem, nextItem] = view.dueToday
+  const stripText = (a: Assignment) => {
+    const t = timeLabel(dueOf(a))
+    return t ? `${a.title}, due ${t}` : a.title
+  }
+  const stripLabel = nowItem
+    ? `Now: ${stripText(nowItem)}.${nextItem ? ` Next: ${stripText(nextItem)}.` : ''} Open Plan`
+    : 'Nothing due today. Open Plan'
+
+  // Per-class "next due": Futurely assignments first, the school portal's upcoming list second.
+  const classRows: ClassRow[] = (() => {
+    if (portalCourses && portalCourses.length > 0) {
+      const seen = new Set<string>()
+      return portalCourses
+        .filter(c => { const k = `${normName(c.name)}|${c.period}`; if (seen.has(k)) return false; seen.add(k); return true })
+        .map(c => ({ key: c.id, name: c.name, teacher: c.teacher, period: c.period, avg: c.average, letter: c.letterGrade, upcoming: c.upcomingAssignments ?? [] }))
+        .sort((a, b) => (parseInt(a.period, 10) || 99) - (parseInt(b.period, 10) || 99) || a.name.localeCompare(b.name))
+    }
+    const semKey = `${now.getFullYear()}-${now.getMonth() >= 7 ? 'FA' : 'SP'}`
+    const current = data.courses.filter(c => c.semester === semKey)
+    return (current.length > 0 ? current : data.courses)
+      .map(c => ({ key: String(c.id), name: c.name, teacher: c.teacher, period: String(c.period), avg: c.grade ? c.grade.percentage : null, letter: c.grade ? c.grade.letterGrade : null, upcoming: [] }))
+      .sort((a, b) => (parseInt(a.period, 10) || 99) - (parseInt(b.period, 10) || 99) || a.name.localeCompare(b.name))
+  })()
+
+  const nextDueFor = (c: ClassRow): string => {
+    const hit = view.open.find(a => dueOf(a) >= view.todayStart && sameClass(a.subject, c.name))
+    if (hit) return `${hit.title}, ${dueWord(dueOf(hit), now)}`
+    const up = c.upcoming
+      .map(u => ({ u, d: new Date(u.dateDue) }))
+      .filter(x => !Number.isNaN(x.d.getTime()) && x.d >= view.todayStart)
+      .sort((a, b) => a.d.getTime() - b.d.getTime())[0]
+    return up ? `${up.u.name}, ${dueWord(up.d, now)}` : 'Nothing due'
+  }
+
+  // Category and points for a task come from the school portal's upcoming list when it has the same task.
+  const detailFor = (a: Assignment): string => {
+    const course = portalCourses?.find(c => sameClass(c.name, a.subject))
+    const u = course?.upcomingAssignments?.find(x => normName(x.name) === normName(a.title))
+    if (u?.category) return u.totalPoints ? `${u.category}, ${u.totalPoints} pts` : u.category
+    return a.estimatedMinutes > 0 ? minutesLabel(a.estimatedMinutes) : ''
+  }
+
+  // "Do this first": the open task that matters most now. Priority, then earliest due, then longest.
+  const pool = view.dueToday.length > 0 ? view.dueToday : view.dueWeek
+  const first = [...pool].sort((a, b) =>
+    priorityRank(a.priority) - priorityRank(b.priority) ||
+    dueOf(a).getTime() - dueOf(b).getTime() ||
+    b.estimatedMinutes - a.estimatedMinutes
+  )[0]
+  const firstWhen = (() => {
+    if (!first) return ''
+    const d = dueOf(first)
+    const t = timeLabel(d)
+    const word = dueWord(d, now)
+    return t ? `${word} at ${t}` : word
+  })()
+  const firstReason = first
+    ? [
+        `${first.subject}.`,
+        first.priority ? `${first.priority.charAt(0).toUpperCase()}${first.priority.slice(1).toLowerCase()} priority,` : '',
+        first.estimatedMinutes > 0 ? `about ${minutesLabel(first.estimatedMinutes)},` : '',
+        `due ${firstWhen}.`,
+      ].filter(Boolean).join(' ')
+    : ''
+
+  // KPI evidence and captions
+  const busiest = view.days.reduce((best, d) => (d.items.length > best.items.length ? d : best), view.days[0])
+  const weekNote = (() => {
+    if (view.dueWeek.length === 0) return 'Nothing due this week.'
+    if (busiest.items.length < 2) return 'No more than one a day.'
+    const diff = Math.round((busiest.date.getTime() - view.todayStart.getTime()) / 86_400_000)
+    if (diff === 0) return `${busiest.items.length} are due today.`
+    if (diff === 1) return `${busiest.items.length} land tomorrow.`
+    return `${busiest.items.length} land on ${busiest.date.toLocaleDateString('en-US', { weekday: 'long' })}.`
+  })()
+  const todayMinutes = view.dueToday.reduce((s, a) => s + (a.estimatedMinutes || 0), 0)
+  const pendingBlocks = Math.min(view.open.length, 12)
+  const pendingWeekBlocks = view.open.length > 0 ? Math.min(pendingBlocks, Math.max(view.dueWeek.length > 0 ? 1 : 0, Math.round((view.dueWeek.length / view.open.length) * pendingBlocks))) : 0
+  const pendingCaption = [
+    `${view.dueWeek.length} this week`,
+    view.later > 0 ? `${view.later} next` : '',
+    view.overdue > 0 ? `${view.overdue} overdue` : '',
+  ].filter(Boolean).join(', ')
+
+  // While the milestone card is up the streak bar shows the milestone just reached, as in the mock.
+  const bar = streakBar(dayStreak, streakMilestone ?? undefined)
+  const toGo = bar.target.days - dayStreak
+  const milestoneBar = streakMilestone ? streakBar(streakMilestone.days, streakMilestone) : null
+  const milestoneSince = streakMilestone
+    ? addDays(startOfDay(now), -(streakMilestone.days - 1)).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+    : ''
+
+  let lastDay = ''
+  const hiddenRows = Math.max(0, view.rows.length - SHOWN_ROWS)
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column' }}>
-      {/* Header */}
-      <div className="db-curtain-item" style={S.pageHeader}>
-        <div>
-          <p style={S.greeting}>Good {getTimeOfDay()},</p>
-          <h1 className="ns-db-name" style={S.name}>{firstName}</h1>
+    <div className="t7-stack td-page">
+      {/* Greeting */}
+      <div className="t7-hello">
+        <div className="td-hello-l">
+          <h1>Good {greetingWord(now)}, {firstName}</h1>
+          <p className="t7-dt">{dateLine}</p>
+          <Link href="/planner" className="td-nn" aria-label={stripLabel}>
+            {nowItem ? (
+              <>
+                <span className="td-nn-i"><i className="td-live" /><b>Now</b><span className="td-nn-t">{stripText(nowItem)}</span></span>
+                {nextItem && <span className="td-nn-i"><b>Next</b><span className="td-nn-t">{stripText(nextItem)}</span></span>}
+              </>
+            ) : (
+              <span className="td-nn-i"><i className="td-live off" />Nothing due today</span>
+            )}
+            <span className="td-nn-go">Open Plan<ChevIcon7 /></span>
+          </Link>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={S.dateChip}>{formatDate()}</span>
+        <div className="td-hello-r">
           {data.role === 'DEV' && (
-            <button
-              className="ns-btn-ghost"
-              style={{ fontSize: 12, height: 32, padding: '0 12px' }}
-              onClick={() => window.dispatchEvent(new Event('ns:test-idle-overlay'))}
-            >
+            <button type="button" className="t7-btn" onClick={() => window.dispatchEvent(new Event('ns:test-idle-overlay'))}>
               Play idle animation
             </button>
           )}
-          <NotificationBell />
+          <Link href="/planner?add=1" className="t7-btn pri"><PlusIcon7 />Add task</Link>
         </div>
       </div>
 
-      {/* GPA + Due Today */}
-      <motion.div className="db-curtain-item ns-db-top-row" style={S.topRow} {...staggerItem(0)}>
-        <div className="ns-card" style={{ ...S.card, flex: 1, cursor: 'pointer' }} onClick={() => router.push('/grades/what-if')}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <p style={{ ...S.cardLabel, marginBottom: 0 }}>GPA</p>
-            <button
-              onClick={e => { e.stopPropagation(); const next = !hideGpa; setHideGpa(next); localStorage.setItem('ns_hide_gpa', next ? '1' : '0') }}
-              style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '2px 4px', color: 'var(--text-muted)', lineHeight: 1 }}
-              title={hideGpa ? 'Show GPA' : 'Hide GPA'}
-            >
-              {hideGpa
-                ? <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
-                : <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-              }
-            </button>
+      {/* KPI cards */}
+      <div className="t7-kpis">
+        <article className={`t7-k${hideGpa ? ' td-hid' : ''}`} aria-label="GPA">
+          <div className="t7-k-l">
+            <span>GPA</span>
+            <span className="t7-k-b">
+              <button
+                type="button"
+                className="t7-eye"
+                onClick={toggleGpa}
+                aria-pressed={hideGpa}
+                aria-label={hideGpa ? 'Show GPA' : 'Hide GPA'}
+                title={hideGpa ? 'Show GPA' : 'Hide GPA'}
+              >
+                {hideGpa ? <EyeOffIcon7 /> : <EyeIcon7 />}
+              </button>
+              <Link href="/grades/what-if" className="t7-arr" aria-label="Open What-If"><ArrowUpRightIcon7 /></Link>
+            </span>
           </div>
-          <div style={S.gpaRow}>
-            <div style={S.gpaBlock}>
-              <div className="ns-db-gpa-num" style={{ ...S.gpaNum, ...(hideGpa ? { filter: 'blur(8px)', userSelect: 'none' } : {}) }}>{animUGpa}</div>
-              <div style={S.gpaTag}>Unweighted</div>
+          <div className="t7-k-r">
+            <div className="t7-k-n">
+              <span className="td-gv" aria-hidden={hideGpa}>{weightedGpa === null ? '--' : cuW.toFixed(2)}</span>
+              <small>weighted</small>
             </div>
-            <div style={S.gpaDivider} />
-            <div style={S.gpaBlock}>
-              <div className="ns-db-gpa-num" style={{ ...S.gpaNum, color: 'var(--primary)', ...(hideGpa ? { filter: 'blur(8px)', userSelect: 'none' } : {}) }}>{animWGpa}</div>
-              <div style={S.gpaTag}>Weighted</div>
-            </div>
-          </div>
-          {showResyncPopup && (
-            <button
-              onClick={e => { e.stopPropagation(); setShowResyncPopup(true) }}
-              style={S.resyncBanner}
-            >
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M1 4v6h6"/><path d="M23 20v-6h-6"/><path d="M20.49 9A9 9 0 005.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 013.51 15"/></svg>
-              Some data didn&apos;t load · Re-sync
-            </button>
-          )}
-        </div>
-
-        <div className="ns-card" style={{ ...S.card, flex: 1, cursor: 'pointer' }} onClick={() => router.push('/planner')}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-            <p style={S.cardLabel}>Due Today</p>
-            {dueToday.length > 0 && <span style={S.countPill}>{dueToday.length}</span>}
-          </div>
-          {dueToday.length === 0 ? (
-            <p style={{ ...S.emptyMsg, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>All clear for today <CheckIcon size={12}/></p>
-          ) : (
-            dueToday.slice(0, 2).map(a => (
-              <div key={a.id} style={S.dueRow}>
-                <span style={S.dueDot} />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={S.dueTitle}>{a.title}</div>
-                  <div style={S.dueSub}>{a.subject}</div>
-                </div>
-                <span style={S.dueTime}>{a.estimatedMinutes}m</span>
+            <div className="td-ev">
+              <div className="td-g2">
+                <b className="td-gv" aria-hidden={hideGpa}>{unweightedGpa === null ? '--' : cuU.toFixed(2)}</b>unweighted
               </div>
+            </div>
+          </div>
+          <p>
+            {weightedGpa === null && unweightedGpa === null && displayCourseCount === 0
+              ? 'Connect your school account to see your GPA.'
+              : `${displayCourseCount} ${displayCourseCount === 1 ? 'course' : 'courses'}, ${semLabel}`}
+          </p>
+        </article>
+
+        <article className="t7-k" aria-label="Due today">
+          <div className="t7-k-l">
+            <span>Due today</span>
+            <Link href="/planner" className="t7-arr" aria-label="Open Plan, due today"><ArrowUpRightIcon7 /></Link>
+          </div>
+          <div className="t7-k-r">
+            <div className="t7-k-n">{Math.round(cuToday)}</div>
+            <div className="td-ev">
+              <div className="td-dt">
+                {view.dueToday.slice(0, 3).map(a => {
+                  const t = timeLabel(dueOf(a))
+                  return (
+                    <span key={a.id}>
+                      <i className={`t7-mk ${classKey(a.subject)}`} />
+                      <em>{shortClass(a.subject)}{t ? `, ${t}` : ''}</em>
+                    </span>
+                  )
+                })}
+                {view.dueToday.length > 3 && <span className="more">{view.dueToday.length - 3} more</span>}
+              </div>
+            </div>
+          </div>
+          <p>{view.dueToday.length === 0 ? 'Nothing due today.' : todayMinutes > 0 ? `About ${minutesLabel(todayMinutes)} of work.` : 'Finish these before the day ends.'}</p>
+        </article>
+
+        <article className="t7-k" aria-label="Due this week">
+          <div className="t7-k-l">
+            <span>Due this week</span>
+            <Link href="/planner" className="t7-arr" aria-label="Open Plan, this week"><ArrowUpRightIcon7 /></Link>
+          </div>
+          <div className="t7-k-r">
+            <div className="t7-k-n">{Math.round(cuWeek)}</div>
+            <div className="td-ev">
+              <div className="td-days" aria-hidden="true">
+                {view.days.map((d, i) => (
+                  <div key={i} className={`${i === 0 ? 'now' : ''}${d.items.length === 0 ? ' z' : ''}`}>
+                    <span>{d.items.slice(0, 4).map(a => <i key={a.id} style={{ background: `var(--c-${classKey(a.subject)})` }} />)}</span>
+                    <b>{d.date.toLocaleDateString('en-US', { weekday: 'narrow' })}</b>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+          <p>{weekNote}</p>
+        </article>
+
+        <article className="t7-k" aria-label="Pending">
+          <div className="t7-k-l">
+            <span>Pending</span>
+            <Link href="/planner" className="t7-arr" aria-label="Open Plan, pending"><ArrowUpRightIcon7 /></Link>
+          </div>
+          <div className="t7-k-r">
+            <div className="t7-k-n">{Math.round(cuPending)}</div>
+            <div className="td-ev">
+              {view.open.length > 0 && (
+                <div className="td-pd" aria-hidden="true">
+                  <div>{Array.from({ length: pendingBlocks }, (_, i) => <i key={i} className={i < pendingWeekBlocks ? '' : 'l'} />)}</div>
+                  <span className="t7-cap">{pendingCaption}</span>
+                </div>
+              )}
+            </div>
+          </div>
+          <p>{view.open.length === 0 ? 'You are all caught up.' : 'Assigned and not turned in yet.'}</p>
+        </article>
+
+        <article className="t7-k stk" aria-label="Check-in streak">
+          <div className="t7-k-l">
+            <span>Check-in streak</span>
+            <button type="button" className="t7-arr" onClick={() => setShowStreakPopup(true)} aria-haspopup="dialog" aria-label="Open milestones">
+              <ArrowUpRightIcon7 />
+            </button>
+          </div>
+          <div className="t7-k-r">
+            <div className="t7-k-n">{Math.round(cuStreak)}<small>{dayStreak === 1 ? 'day' : 'days'}</small></div>
+            <div className="td-ev"><StreakBars bar={bar} streak={dayStreak} risk={!checkedIn} /></div>
+          </div>
+          {!checkedIn ? (
+            <>
+              <p><span className="chg">At risk.</span> No check-in yet today.</p>
+              <button type="button" className="td-ci" onClick={checkIn}>Check in now</button>
+            </>
+          ) : streakMilestone ? (
+            <p><span className="ok">{streakMilestone.tag} reached.</span> Checked in today.</p>
+          ) : toGo > 0 ? (
+            <p><span className="ok">Safe today.</span> {toGo} more {toGo === 1 ? 'day' : 'days'} to reach {bar.target.tag}.</p>
+          ) : (
+            <p><span className="ok">Safe today.</span> Every milestone reached.</p>
+          )}
+        </article>
+      </div>
+
+      {/* Throughline band */}
+      <Throughline
+        gradeLevel={data.profile?.gradeLevel}
+        graduationYear={data.profile?.graduationYear}
+        dueColors={view.dueWeek.slice(0, 12).map(a => `var(--c-${classKey(a.subject)})`)}
+        weekSummary={view.dueWeek.length === 0 ? 'Nothing due in the next 7 days' : `${view.dueWeek.length} due in the next 7 days${view.dueToday.length > 0 ? `, ${view.dueToday.length} today` : ''}`}
+      />
+
+      {/* Due this week and Classes */}
+      <div className="td-cols">
+        <section className="t7-panel pad" aria-labelledby="td-due-h">
+          <div className="t7-sec-h">
+            <h2 id="td-due-h">Due this week</h2>
+            {view.dueToday.length > 0 && <span>{view.dueToday.length} due today</span>}
+          </div>
+
+          {first && (
+            <div className="td-nx">
+              <div>
+                <b>Do {first.title} first</b>
+                <p>{firstReason}</p>
+              </div>
+              <Link href="/planner" className="t7-btn">Open in Plan</Link>
+            </div>
+          )}
+          {toggleError && <p className="td-err" role="alert">{toggleError}</p>}
+
+          {view.rows.length === 0 ? (
+            <p className="td-note">
+              Nothing due this week. <Link href="/planner">Open Plan</Link> to add a task or look ahead.
+            </p>
+          ) : (
+            view.rows.slice(0, SHOWN_ROWS).map(a => {
+              const d = dueOf(a)
+              const isToday = sameDay(d, now)
+              const heading = !isToday && dayHeading(d) !== lastDay ? dayHeading(d) : ''
+              if (heading) lastDay = heading
+              const detail = detailFor(a)
+              return (
+                <React.Fragment key={a.id}>
+                  {heading && <div className="td-dayh">{heading}</div>}
+                  <div className={`td-row td-due${a.completed ? ' done' : ''}`}>
+                    <button
+                      type="button"
+                      role="checkbox"
+                      aria-checked={a.completed}
+                      aria-label={`${a.title}, ${a.subject}. Mark ${a.completed ? 'not done' : 'done'}`}
+                      className="td-cb"
+                      onClick={() => toggleDone(a)}
+                    />
+                    <i className={`t7-mk ${classKey(a.subject)}`} />
+                    <div>
+                      <div className="td-t">{a.title}</div>
+                      <div className="td-s">{a.subject}{detail ? ` · ${detail}` : ''}</div>
+                    </div>
+                    <div className={`td-w${isToday && !a.completed ? ' now' : ''}`}>{isToday ? timeLabel(d) : ''}</div>
+                  </div>
+                </React.Fragment>
+              )
+            })
+          )}
+          {hiddenRows > 0 && <Link href="/planner" className="td-more">{hiddenRows} more in Plan</Link>}
+        </section>
+
+        <section className="t7-panel pad" aria-labelledby="td-cls-h">
+          <div className="t7-sec-h">
+            <h2 id="td-cls-h">Classes</h2>
+            <nav className="td-ql" aria-label="Quick access">
+              <Link href="/grades">Grades</Link>
+              <Link href="/grades/attendance">Attendance</Link>
+              <Link href="/grades/transcript">Transcript</Link>
+              <Link href="/grades/report-card">Report card</Link>
+            </nav>
+          </div>
+          {classRows.length === 0 ? (
+            <p className="td-note">
+              No classes yet. <Link href="/settings">Connect your school account</Link> to see them here.
+            </p>
+          ) : (
+            classRows.map(c => (
+              <Link key={c.key} href="/grades" className="td-row td-cls">
+                <i className={`t7-mk ${classKey(c.name)}`} />
+                <div>
+                  <div className="td-t">{c.name}</div>
+                  <div className="td-s">{c.period ? `Period ${c.period}` : 'Class'}{c.teacher ? ` · ${c.teacher}` : ''}</div>
+                </div>
+                <div className="td-a">{c.avg === null ? '--' : Number.isInteger(c.avg) ? c.avg : c.avg.toFixed(1)}</div>
+                <div className="td-l">{c.letter ?? ''}</div>
+                <div className="td-nx2">{nextDueFor(c)}</div>
+              </Link>
             ))
           )}
-        </div>
-      </motion.div>
-
-      {/* Stat row */}
-      <div className="db-curtain-item ns-stats-grid" style={S.statsRow}>
-        <motion.div className="ns-card" style={{ ...S.statCard, cursor: 'pointer' }} onClick={() => router.push('/grades/schedule')} {...staggerItem(1)}>
-          <div className="ns-db-stat-num" style={S.statNum}>{animCourses}</div>
-          <div style={S.statLabel}>Courses · {semesterLabel || 'This Semester'}</div>
-        </motion.div>
-        <motion.div className="ns-card" style={{ ...S.statCard, cursor: 'pointer' }} onClick={() => router.push('/planner')} {...staggerItem(2)}>
-          <div className="ns-db-stat-num" style={S.statNum}>{animDueWeek}</div>
-          <div style={S.statLabel}>Due This Week</div>
-        </motion.div>
-        <motion.div className="ns-card" style={{ ...S.statCard, cursor: 'pointer' }} onClick={() => router.push('/planner')} {...staggerItem(3)}>
-          <div className="ns-db-stat-num" style={S.statNum}>{animPending}</div>
-          <div style={S.statLabel}>Pending</div>
-        </motion.div>
-        <motion.div className="ns-card" style={{ ...S.statCard, cursor: 'pointer' }} onClick={() => setShowStreakPopup(true)} {...staggerItem(4)}>
-          <div className="ns-db-stat-num" style={S.statNum}>{animStreak}</div>
-          <div style={{ ...S.statLabel, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>Day Streak <FlameIcon size={13} color="#F97316"/></div>
-        </motion.div>
+        </section>
       </div>
 
-      {/* Quick Access */}
-      <div className="db-curtain-item">
-        <motion.p style={{ ...S.cardLabel, marginBottom: 14 }} {...staggerItem(5)}>Quick Access</motion.p>
-        <div className="ns-quick-grid" style={S.quickAccessRow}>
-          {QUICK_ACCESS_LINKS.map((link, i) => (
-            <motion.button
-              key={link.href}
-              className="ns-card"
-              style={S.quickAccessTile}
-              onClick={() => router.push(link.href)}
-              {...staggerItem(6 + i)}
-            >
-              <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 36, height: 36, borderRadius: 10, background: link.bg, color: link.color, flexShrink: 0 }}>{link.icon}</span>
-              <span style={S.quickAccessLabel}>{link.label}</span>
-            </motion.button>
-          ))}
-        </div>
-      </div>
-
-      <div className="db-ai-gap" style={{ height: 24 }} />
-
-      {/* Streak Milestone Celebration Popup */}
-      {streakMilestone && (
-        <Modal onClose={() => setStreakMilestone(null)}>
-          <div style={{ textAlign: 'center' as const }}>
-            <div style={{ marginBottom: 14 }}>{streakMilestone.icon}</div>
-            <h3 style={{ fontSize: 22, fontWeight: 800, marginBottom: 6, color: 'var(--text)', letterSpacing: '-0.5px' }}>
-              {streakMilestone.days}-Day Streak!
-            </h3>
-            <p style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: 20 }}>
-              You&apos;ve logged in {streakMilestone.days} days in a row. That&apos;s dedication — keep it going!
-            </p>
-            <button onClick={() => setStreakMilestone(null)} style={{ ...S.popupButton, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-              Let&apos;s go! <RocketIcon size={16}/>
-            </button>
+      {/* Streak milestone card */}
+      {streakMilestone && milestoneBar && (
+        <div className="td-ms" role="status">
+          <div className="td-ms-t">
+            <h3>You reached {streakMilestone.tag}</h3>
+            <button type="button" className="t7-x" onClick={() => setStreakMilestone(null)} aria-label="Close"><CloseIcon7 /></button>
           </div>
-        </Modal>
+          <p><span className="n">{streakMilestone.days}</span> days in a row. You checked in every day since {milestoneSince}.</p>
+          <StreakBars bar={milestoneBar} streak={streakMilestone.days} />
+        </div>
       )}
 
-      {/* Streak Popup */}
+      {/* Streak popup: current streak and milestones */}
       {showStreakPopup && (
-        <Modal onClose={() => setShowStreakPopup(false)}>
-          <div style={{ textAlign: 'center' as const }}>
-            <div style={{ marginBottom: 14 }}><FlameIcon size={44}/></div>
-            <h3 style={{ fontSize: 40, fontWeight: 800, marginBottom: 6, color: 'var(--text)', letterSpacing: '-1px' }}>
-              {dayStreak}
-            </h3>
-            <p style={{ fontSize: 13, fontWeight: 600, textTransform: 'uppercase' as const, letterSpacing: '0.8px', color: 'var(--text-muted)', marginBottom: 16 }}>
-              Day Streak
-            </p>
-            <p style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: 20 }}>
-              {streakEncouragement(dayStreak)}
-            </p>
-            <button onClick={() => setShowStreakPopup(false)} style={S.popupButton}>
-              Got it!
-            </button>
+        <Modal onClose={() => setShowStreakPopup(false)} maxWidth={360}>
+          <div className="td-mo">
+            <div className="td-mo-n">{dayStreak}</div>
+            <p className="sub">day streak</p>
+            <p>{streakEncouragement(dayStreak)}</p>
+            <ul className="td-ml" aria-label="Milestones">
+              {STREAK_MILESTONES.map(m => {
+                const reached = dayStreak >= m.days
+                return (
+                  <li key={m.days} className={reached ? 'on' : ''}>
+                    <span className="c">{reached ? <CheckIcon7 /> : null}</span>
+                    <b>{m.tag}</b>
+                    <span>{m.days} days{reached ? ', reached' : ''}</span>
+                  </li>
+                )
+              })}
+            </ul>
+            <button type="button" className="t7-btn pri" onClick={() => setShowStreakPopup(false)}>Got it</button>
           </div>
         </Modal>
       )}
@@ -579,155 +854,75 @@ export default function DashboardPage() {
       {/* HAC session expired / resync popup */}
       {showResyncPopup && (
         <Modal onClose={dismissResyncPopup}>
-            <div style={{ marginBottom: 12 }}>{needsReconnect ? <LinkIcon size={36}/> : <RefreshIcon size={36}/>}</div>
-            <h3 style={{ fontSize: 18, fontWeight: 700, marginBottom: 8, color: 'var(--text)' }}>
-              {needsReconnect ? 'Reconnect your school account' : 'Some school data didn\'t load'}
-            </h3>
-            <p style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: 20 }}>
+          <div className="td-mo">
+            <div className="td-mo-i">{needsReconnect ? <PlugIcon7 /> : <RefreshGlyph />}</div>
+            <h3>{needsReconnect ? 'Reconnect your school account' : "Some school data didn't load"}</h3>
+            <p>
               {needsReconnect
-                ? 'Your saved HAC credentials couldn\'t be used to sign in — your password may have changed, or credentials weren\'t saved. Go to Settings to sign in again and everything will sync automatically.'
+                ? "Your saved HAC credentials couldn't be used to sign in. Your password may have changed, or credentials weren't saved. Go to Settings to sign in again and everything will sync automatically."
                 : gpaFetchFailed
-                ? 'Your GPA and course list couldn\'t be fetched — your HAC session may have expired mid-load. Hit "Re-sync" to reconnect and pull everything in together.'
-                : 'Your GPA loaded fine, but your course list couldn\'t be fetched — your HAC session may have expired mid-load. Hit "Re-sync" to reconnect and pull everything in together.'}
+                ? 'Your GPA and course list couldn’t be fetched. Your HAC session may have expired mid-load. Hit "Re-sync" to reconnect and pull everything in together.'
+                : 'Your GPA loaded fine, but your course list couldn’t be fetched. Your HAC session may have expired mid-load. Hit "Re-sync" to reconnect and pull everything in together.'}
             </p>
-            {resyncError && (
-              <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 8, padding: '10px 14px', marginBottom: 14, fontSize: 13, color: 'var(--error)' }}>
-                {resyncError}
-              </div>
-            )}
+            {resyncError && <div className="td-mo-e" role="alert">{resyncError}</div>}
             {needsReconnect ? (
-              <button
-                onClick={() => { setShowResyncPopup(false); router.push('/settings') }}
-                style={S.popupButton}
-              >
+              <button type="button" className="t7-btn pri" onClick={() => { setShowResyncPopup(false); router.push('/settings') }}>
                 Go to Settings to reconnect
               </button>
             ) : (
-              <button
-                onClick={handleResync}
-                disabled={resyncing}
-                style={{ ...S.popupButton, opacity: resyncing ? 0.7 : 1, cursor: resyncing ? 'not-allowed' : 'pointer' }}
-              >
-                {resyncing ? 'Syncing…' : 'Re-sync with HAC'}
+              <button type="button" className="t7-btn pri" onClick={handleResync} disabled={resyncing}>
+                {resyncing ? 'Syncing...' : 'Re-sync with HAC'}
               </button>
             )}
-            <button onClick={dismissResyncPopup} style={{ width: '100%', padding: '10px 0', borderRadius: 10, border: '1px solid var(--border)', background: 'transparent', color: 'var(--text-secondary)', fontSize: 13, fontWeight: 500, cursor: 'pointer', marginTop: 8 }}>
-              Dismiss
-            </button>
+            <button type="button" className="t7-btn" onClick={dismissResyncPopup}>Dismiss</button>
             {!needsReconnect && (
-              <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 14, cursor: 'pointer' }}>
-                <input
-                  type="checkbox"
-                  checked={dontShowResyncAgain}
-                  onChange={e => setDontShowResyncAgain(e.target.checked)}
-                  style={{ width: 14, height: 14, cursor: 'pointer', accentColor: 'var(--primary)' }}
-                />
-                <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Don&apos;t show this again</span>
+              <label className="td-mo-c">
+                <input type="checkbox" checked={dontShowResyncAgain} onChange={e => setDontShowResyncAgain(e.target.checked)} />
+                Don&apos;t show this again
               </label>
             )}
+          </div>
         </Modal>
       )}
 
-      {/* School portal genuinely unreachable — informational only, no retry action */}
+      {/* School portal genuinely unreachable: informational only, no retry action */}
       {showPortalDownNotice && (
         <Modal onClose={dismissPortalDownNotice}>
-            <div style={{ marginBottom: 12 }}><WarningIcon size={36}/></div>
-            <h3 style={{ fontSize: 18, fontWeight: 700, marginBottom: 8, color: 'var(--text)' }}>
-              Your school portal is down
-            </h3>
-            <p style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: 20 }}>
-              We haven&apos;t been able to reach your school&apos;s portal for a while — this looks like an
+          <div className="td-mo">
+            <div className="td-mo-i"><WarnIcon7 /></div>
+            <h3>Your school portal is down</h3>
+            <p>
+              We haven&apos;t been able to reach your school&apos;s portal for a while. This looks like an
               outage on their end, not a problem with your account. There&apos;s nothing to do here; we&apos;ll
               keep syncing automatically as soon as it&apos;s back online.
             </p>
-            <button onClick={dismissPortalDownNotice} style={S.popupButton}>
-              Got it
-            </button>
-            <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 14, cursor: 'pointer' }}>
-              <input
-                type="checkbox"
-                checked={dontShowPortalDownAgain}
-                onChange={e => setDontShowPortalDownAgain(e.target.checked)}
-                style={{ width: 14, height: 14, cursor: 'pointer', accentColor: 'var(--primary)' }}
-              />
-              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Don&apos;t show this again</span>
+            <button type="button" className="t7-btn pri" onClick={dismissPortalDownNotice}>Got it</button>
+            <label className="td-mo-c">
+              <input type="checkbox" checked={dontShowPortalDownAgain} onChange={e => setDontShowPortalDownAgain(e.target.checked)} />
+              Don&apos;t show this again
             </label>
+          </div>
         </Modal>
       )}
 
-      {/* ── Connect school account modal (shown after OAuth sign-up) ── */}
+      {/* Connect school account modal (shown after OAuth sign-up) */}
       {showConnectModal && (
         <Modal onClose={dismissConnectModal}>
-            <div style={{ marginBottom: 12 }}><GraduationCapIcon size={40}/></div>
-            <h3 style={{ fontSize: 18, fontWeight: 700, marginBottom: 8, color: 'var(--text)' }}>
-              Connect your school account
-            </h3>
-            <p style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: 16 }}>
-              You haven&apos;t connected your HAC or Canvas accounts yet. Connect them to unlock your grades, assignments, AI study tools, and much more.
-            </p>
-            <button
-              onClick={() => { setShowConnectModal(false); router.push('/settings') }}
-              style={S.popupButton}
-            >
+          <div className="td-mo">
+            <div className="td-mo-i"><PlugIcon7 /></div>
+            <h3>Connect your school account</h3>
+            <p>You haven&apos;t connected your HAC or Canvas accounts yet. Connect them to unlock your grades, assignments, AI study tools, and much more.</p>
+            <button type="button" className="t7-btn pri" onClick={() => { setShowConnectModal(false); router.push('/settings') }}>
               Connect my school account
             </button>
-            <button
-              onClick={dismissConnectModal}
-              style={{ width: '100%', padding: '10px 0', borderRadius: 10, border: '1px solid var(--border)', background: 'transparent', color: 'var(--text-secondary)', fontSize: 13, fontWeight: 500, cursor: 'pointer', marginTop: 8 }}
-            >
-              Skip for now
-            </button>
-            <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 14, cursor: 'pointer' }}>
-              <input
-                type="checkbox"
-                checked={dontShowConnectAgain}
-                onChange={e => setDontShowConnectAgain(e.target.checked)}
-                style={{ width: 14, height: 14, cursor: 'pointer', accentColor: 'var(--primary)' }}
-              />
-              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Don&apos;t show this again</span>
+            <button type="button" className="t7-btn" onClick={dismissConnectModal}>Skip for now</button>
+            <label className="td-mo-c">
+              <input type="checkbox" checked={dontShowConnectAgain} onChange={e => setDontShowConnectAgain(e.target.checked)} />
+              Don&apos;t show this again
             </label>
+          </div>
         </Modal>
       )}
-
-      {/* AI bar */}
-      <div className="db-curtain-item" style={S.aiBarWrap}>
-        <p style={{ ...S.cardLabel, marginBottom: 10 }}>Ask myFuturely AI</p>
-        <AiBar onSubmit={handleAiSubmit} />
-      </div>
-
     </div>
   )
-}
-
-const S: Record<string, React.CSSProperties> = {
-  pageHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 36 },
-  greeting:   { fontSize: 15, color: 'var(--text-secondary)', marginBottom: 4 },
-  name:       { fontWeight: 800, letterSpacing: '-0.8px', color: 'var(--text)' },
-  dateChip:   { fontSize: 13, color: 'var(--primary)', background: 'var(--primary-dim)', border: '1px solid var(--primary-glow)', borderRadius: 20, padding: '6px 14px', marginTop: 4 },
-  topRow:     { marginBottom: 20 },
-  card:       { padding: 28, marginBottom: 20 },
-  cardLabel:  { fontSize: 12, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.8px', color: 'var(--text-muted)' },
-  gpaRow:     { display: 'flex', gap: 0, marginTop: 18, alignItems: 'center' },
-  gpaBlock:   { flex: 1, textAlign: 'center' as const },
-  gpaNum:     { fontWeight: 800, letterSpacing: '-1.5px', lineHeight: 1 },
-  gpaTag:     { fontSize: 13, color: 'var(--text-secondary)', marginTop: 6 },
-  gpaDivider: { width: 1, height: 56, background: 'var(--border)', flexShrink: 0 },
-  countPill:  { background: 'var(--error)', color: '#fff', borderRadius: 100, padding: '3px 10px', fontSize: 12, fontWeight: 700 },
-  emptyMsg:   { color: 'var(--success)', fontSize: 15, fontStyle: 'italic' },
-  dueRow:     { display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 },
-  dueDot:     { width: 9, height: 9, borderRadius: '50%', background: 'var(--primary)', flexShrink: 0 },
-  dueTitle:   { fontSize: 15, fontWeight: 500, whiteSpace: 'nowrap' as const, overflow: 'hidden', textOverflow: 'ellipsis' },
-  dueSub:     { fontSize: 13, color: 'var(--text-secondary)', marginTop: 2 },
-  dueTime:    { fontSize: 13, color: 'var(--text-muted)', flexShrink: 0 },
-  statsRow:   { gap: 16, marginBottom: 20 },
-  statCard:   { padding: '22px', textAlign: 'center' as const },
-  statNum:    { fontWeight: 800, letterSpacing: '-0.5px', marginBottom: 6 },
-  statLabel:  { fontSize: 13, color: 'var(--text-secondary)' },
-  statSub:    { fontSize: 12, color: 'var(--text-muted)', marginTop: 5, whiteSpace: 'nowrap' as const, overflow: 'hidden', textOverflow: 'ellipsis' },
-  quickAccessRow:   { gap: 16, marginBottom: 20 },
-  quickAccessTile:  { display: 'flex', alignItems: 'center', gap: 10, padding: '16px 18px', cursor: 'pointer', textAlign: 'left' as const, width: '100%' },
-  quickAccessLabel: { fontSize: 14, fontWeight: 700, color: 'var(--text)' },
-  aiBarWrap:  { paddingBottom: 24 },
-  popupButton: { width: '100%', padding: '12px 0', borderRadius: 10, border: 'none', background: 'var(--primary)', color: '#FFFFFF', fontSize: 14, fontWeight: 600, cursor: 'pointer', marginTop: 16 },
-  resyncBanner: { display: 'flex', alignItems: 'center', gap: 6, marginTop: 12, width: '100%', padding: '7px 10px', borderRadius: 8, border: '1px solid rgba(245,158,11,0.3)', background: 'rgba(245,158,11,0.08)', color: 'var(--warning)', fontSize: 11.5, fontWeight: 600, cursor: 'pointer', letterSpacing: '0.1px' },
 }

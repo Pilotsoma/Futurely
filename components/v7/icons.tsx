@@ -1,0 +1,83 @@
+import React from 'react'
+
+/** Throughline v7 icon set, drawn from the mock. 20px grid, 1.6 stroke, currentColor. */
+
+type P = { className?: string }
+
+function Svg({ children, className, vb = 20, sw = 1.6 }: { children: React.ReactNode; className?: string; vb?: number; sw?: number }) {
+  return (
+    <svg
+      viewBox={`0 0 ${vb} ${vb}`}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={sw}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      {children}
+    </svg>
+  )
+}
+
+export const BellIcon7 = ({ className }: P) => (
+  <Svg className={className}><path d="M5 8.5a5 5 0 0 1 10 0c0 3.5 1.5 4.8 1.5 4.8h-13S5 12 5 8.5z" /><path d="M8.3 16a1.9 1.9 0 0 0 3.4 0" /></Svg>
+)
+export const EyeIcon7 = ({ className }: P) => (
+  <Svg className={className}><path d="M2 10s3-5.5 8-5.5 8 5.5 8 5.5-3 5.5-8 5.5-8-5.5-8-5.5z" /><circle cx="10" cy="10" r="2.4" /></Svg>
+)
+export const EyeOffIcon7 = ({ className }: P) => (
+  <Svg className={className}><path d="M2 10s3-5.5 8-5.5 8 5.5 8 5.5-3 5.5-8 5.5-8-5.5-8-5.5z" /><circle cx="10" cy="10" r="2.4" /><path d="M3.5 3.5l13 13" /></Svg>
+)
+export const WarnIcon7 = ({ className }: P) => (
+  <Svg className={className}><path d="M10 3.2 17.5 16h-15z" /><path d="M10 8.4v3.4M10 14v.2" /></Svg>
+)
+export const PlugIcon7 = ({ className }: P) => (
+  <Svg className={className}><path d="M7 3v4M13 3v4M5 7h10v2.5a5 5 0 0 1-10 0zM10 14.5V18" /></Svg>
+)
+export const CheckIcon7 = ({ className }: P) => (
+  <Svg className={className}><path d="M4.5 10.5l3.5 3.5 7.5-8" /></Svg>
+)
+export const UserIcon7 = ({ className }: P) => (
+  <Svg className={className}><circle cx="10" cy="7" r="3.3" /><path d="M3.3 17c.9-3.3 3.5-5 6.7-5s5.8 1.7 6.7 5" /></Svg>
+)
+export const SignOutIcon7 = ({ className }: P) => (
+  <Svg className={className}><path d="M8 3.5H5A1.5 1.5 0 0 0 3.5 5v10A1.5 1.5 0 0 0 5 16.5h3M12.8 13.8 16.5 10l-3.7-3.8M16.5 10H8" /></Svg>
+)
+export const ShieldIcon7 = ({ className }: P) => (
+  <Svg className={className}><path d="M10 2.8 16 5v4.6c0 3.4-2.4 6-6 7.6-3.6-1.6-6-4.2-6-7.6V5z" /><path d="M7.4 10l1.9 1.9 3.3-3.6" /></Svg>
+)
+export const ChevIcon7 = ({ className }: P) => (
+  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}><path d="m6 4 4 4-4 4" /></svg>
+)
+export const CloseIcon7 = ({ className }: P) => (
+  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true" className={className}><path d="M4 4l8 8M12 4l-8 8" /></svg>
+)
+export const PlusIcon7 = ({ className }: P) => (
+  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true" className={className}><path d="M8 3v10M3 8h10" /></svg>
+)
+export const ArrowUpRightIcon7 = ({ className }: P) => (
+  <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}><path d="M5 13 13 5M6.5 5H13v6.5" /></svg>
+)
+export const SendIcon7 = ({ className }: P) => (
+  <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}><path d="M9 14V4M4.5 8.5 9 4l4.5 4.5" /></svg>
+)
+export const MenuIcon7 = ({ className }: P) => (
+  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true" className={className}><path d="M3.5 6h13M3.5 10h13M3.5 14h13" /></svg>
+)
+export const GearIcon7 = ({ className }: P) => (
+  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true" className={className}>
+    <circle cx="10" cy="10" r="6.6" strokeWidth="2.6" strokeDasharray="2.6 2.584" />
+    <circle cx="10" cy="10" r="5" strokeWidth="1.6" />
+    <circle cx="10" cy="10" r="2" strokeWidth="1.6" />
+  </svg>
+)
+/** Futurely AI symbol: a chat bubble with a rising line. Always white, sits on the blue gradient. */
+export const AiSymbol = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
+    <path d="M5.5 4h13A3.5 3.5 0 0 1 22 7.5v7a3.5 3.5 0 0 1-3.5 3.5H12l-4.5 3.6V18h-2A3.5 3.5 0 0 1 2 14.5v-7A3.5 3.5 0 0 1 5.5 4z" />
+    <path d="M6.3 13.4 9.7 11l3 1.6 3.5-4" />
+    <circle cx="16.7" cy="8.1" r="1.7" fill="#fff" stroke="none" />
+  </svg>
+)

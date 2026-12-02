@@ -3,7 +3,7 @@
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 
-// Roadmap now lives as a tab inside My Future (/colleges) — redirect any
+// Roadmap now lives as a tab inside My Future (/colleges). Redirect any
 // bookmarked or linked visits there instead of 404ing.
 export default function RoadmapRedirect() {
   const router = useRouter()
