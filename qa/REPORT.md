@@ -7,7 +7,7 @@ Run 1's full report, with every bug's original repro, is kept at `artifacts/run1
 - Every credential value is masked.
 - Evidence paths are relative to `qa/`.
 - Files under `artifacts/private/` are gitignored and stay on the QA machine.
-- Nothing is committed or pushed yet. The history rewrite for BUG-002 is prepared but **not pushed** (§5).
+- The fixes and the live server (N5) are committed and pushed to `claude/blissful-franklin-aihswu` (no PR). The history rewrite for BUG-002 is approved but **not force-pushed yet** (§5).
 
 ---
 
@@ -31,11 +31,12 @@ Run 1's full report, with every bug's original repro, is kept at `artifacts/run1
 
 | Suite | Run 1 (pass / total) | Run 2 (pass / total) | Run 2 failures |
 |---|---:|---:|---|
-| API (local backend) | 41 / 65 | **57 / 60** | 3 expected: 2 × GPA (on hold), and `hacName`, which you then decided to keep; the test now expects it |
+| API (local backend) | 41 / 65 | **58 / 60** | 2 expected: GPA (on hold). Spec 03 was re-run after the `hacName` decision: 10 / 10 |
+| Live server, 3 processes (API → live service → browser) | not run | **2 / 2** | — (N5, new suite `live/`) |
 | Web, 3 viewports, dev server | 42 / 57 | **57 / 60** (3 skipped) | — (the offline test skips on a dev server, which has no service worker, and passes on the production build) |
 | Web, 3 viewports, **production build** | not run | **60 / 60** | — (the results file also holds 3 failures from a temporary probe that I added mid-run; it expected a WebSocket and correctly saw none, which confirms the N5 fix) |
 | Android stand-in (Expo app on react-native-web, Pixel 7) incl. parity | 6 / 9 | **9 / 9** | — |
-| Backend unit tests (jest) | 234 / 234 (15 suites) | **321 / 321** (27 suites) | — |
+| Backend unit tests (jest) | 234 / 234 (15 suites) | **355 / 355** (31 suites, incl. the live server) | — |
 | Mobile unit tests (jest) | not run | **123 / 123** (21 suites) | — |
 | Production smoke (read-only) | 1 / 3 | 1 / 3 (+1 skipped) | Prod still runs the old code: no CSP/XFO/nosniff (BUG-013, fixed, needs deploy). Login test skipped on purpose (§1, prod). |
 | Accessibility (axe, serious + critical) | 9 critical, 17 contrast nodes | **0 / 0** on 15 pages × 3 viewports, dev and prod build | — |
@@ -63,7 +64,7 @@ Not re-run in run 2:
 > - All 4 P0 holes are closed in code and verified locally.
 > - Production still runs the old code (prod smoke shows the same results as run 1).
 > - Three things are needed from you:
->   1. Approve the history force-push (§5). The real student's pages stay public until it happens.
+>   1. Let the approved history force-push run (§5). The real student's pages stay public until it happens.
 >   2. Deploy.
 >   3. Answer the open decisions (§4).
 
@@ -143,7 +144,7 @@ Test-harness notes (not app bugs):
 
 ## 4. Decisions and actions for you
 
-1. **Approve the history force-push** (§5). Until then, the student's portal pages, including the demographics page, stay public on GitHub.
+1. **History force-push: approved 2026-12-03, not run yet** (§5). Until it runs, the student's portal pages, including the demographics page, stay public on GitHub.
 2. ~~**`hacName` on public profiles.**~~ **Decided 2026-12-03: keep it.** Public profiles show the student's school-portal name. The API tests now expect it.
 3. **GPA (010, 029, 036, 041): on hold.** The §6 questions settle which formula is right.
 4. **BUG-027 migrations:** fix them in a coordinated change against prod, or leave as is.
@@ -159,7 +160,9 @@ Test-harness notes (not app bugs):
 
 ---
 
-## 5. History rewrite (BUG-002 + N6): ready, not pushed
+## 5. History rewrite (BUG-002 + N6): approved, force-push pending
+
+**Status (2026-12-03):** you approved the rewrite. The fixes are committed and pushed to `claude/blissful-franklin-aihswu`. The force-push of the rewritten branches was stopped by the session's own permission check, so it has not run yet. Steps 2–4 below run once force-pushing is allowed in the session.
 
 **What's in place**
 - A full mirror of the GitHub repo was rewritten with `git filter-repo`:
@@ -175,7 +178,7 @@ Test-harness notes (not app bugs):
 - `git fsck` is clean.
 
 **On your OK, I will:**
-1. Commit the fixes on `claude/blissful-franklin-aihswu`.
+1. ~~Commit the fixes on `claude/blissful-franklin-aihswu`.~~ Done (with the live server).
 2. Bring that commit into the mirror and apply the same filter, so the fixes sit on the rewritten history.
 3. Re-verify.
 4. Force-push the 20 branches.
@@ -307,7 +310,7 @@ PASS / FAIL (bug) / n/a / NT = not tested. "Android" = Expo app on react-native-
 
 ## 11. What changed (for reviewers)
 
-Totals: 56 files modified, 15 added, 13 removed from the index (11 portal dumps and 2 logs). About 2,700 lines added and 450 removed outside `qa/`. Nothing is committed yet.
+Totals: 56 files modified, 15 added, 13 removed from the index (11 portal dumps and 2 logs). About 2,700 lines added and 450 removed outside `qa/`. Committed as `974a49e` (fixes) and `0efc04b` + `2eaf940` (live server, below).
 
 | Area | Files | Bugs |
 |---|---|---|
@@ -318,9 +321,10 @@ Totals: 56 files modified, 15 added, 13 removed from the index (11 portal dumps 
 | Backend tests | 12 new test files (relogin gate, trust proxy, SSRF lookup, session tokens, educator approval, routes) | — |
 | Web | `next.config.ts` (security headers), `lib/api.ts` (no replay on portal 401s), new `lib/liveSocket.ts` and its 5 call sites, `app/login/LoginForm.tsx`, dashboard, colleges, sets, marketplace, classroom (accept counselor requests), counselor dashboard, `globals.css`, `v7.css` | 003, 006, 011, 012, 013, 018, 031–033, 035, N5 |
 | Mobile | `src/api/client.ts`, `context/AuthContext.tsx`, `types/auth.ts`, `screens/LoginScreen.tsx`, `AIChatScreen.tsx`, `components/ui/Card.tsx`, `future/FutureHomeScreen.tsx`, `api/counselorApi.ts`, `theme/tokens.ts` | 003, 006, 007, 028, 034, 040, N4 |
+| Live server (N5, new) | new `backend/src/live.ts` (separate service: `/health`, `/internal/publish`, WebSocket), new `lib/liveServer.ts` (shared WebSocket server: 5 s auth deadline, one-time tickets, Origin check), new `routes/liveTicket.ts` (`POST /api/live/ticket`), `lib/websocket.ts` (forwards events to the live service), `app.ts` (ticket route behind auth, consent and active-account checks), `index.ts` (local server uses the same WebSocket code), `render.yaml` (`futurely-live`), `.env.example`, dep `@vercel/functions@1.6.0`; web `lib/liveSocket.ts` (ticket flow) and its 5 call sites, `lib/api.ts`, `next.config.ts` (dev CSP); 4 new backend test files; QA `live/01-live-two-process.spec.ts`, `harness/start-live-stack.sh` | N5 |
 | Repo hygiene | `.gitignore`, `backend/.gitignore`, `backend/scripts/debug-hac.ts` (placeholder ID), `tsconfig.json` (excludes `qa/`), `.claude/context/DESIGN_SYSTEM.md` (muted token) | 002, N3, N6 |
 
 Checks on the final tree:
 - `tsc` is clean for web, backend, mobile and `qa/`.
-- Backend jest: 321/321. Mobile jest: 123/123.
+- Backend jest: 355/355 (with the live server). Mobile jest: 123/123.
 - ESLint on the changed web files shows no new problems: the error counts match the committed versions (the marketplace page already had 12 errors).
