@@ -25,6 +25,15 @@ services:
         sync: false
       - key: APP_URL
         sync: false
+      # Live server (N5): needed when the web app's NEXT_PUBLIC_WS_URL points at
+      # futurely-live. WS_TICKET_SECRET and LIVE_INTERNAL_SECRET must match the
+      # values on futurely-live; LIVE_SERVICE_URL is futurely-live's https URL.
+      - key: WS_TICKET_SECRET
+        sync: false
+      - key: LIVE_INTERNAL_SECRET
+        sync: false
+      - key: LIVE_SERVICE_URL
+        sync: false
 
   - type: web
     name: futurely-live

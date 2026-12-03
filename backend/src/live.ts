@@ -32,9 +32,11 @@ function validateStartupSecrets(): void {
     )
     process.exit(1)
   }
-  if (wsTicketSecret === jwtSecret) {
+  // Each secret guards a different door (browser tickets, the internal publish
+  // endpoint, access tokens), so leaking one must not open another.
+  if (wsTicketSecret === jwtSecret || liveInternalSecret === jwtSecret || wsTicketSecret === liveInternalSecret) {
     console.error(
-      'FATAL: WS_TICKET_SECRET must not be equal to JWT_SECRET. ' +
+      'FATAL: WS_TICKET_SECRET, LIVE_INTERNAL_SECRET and JWT_SECRET must all be different. ' +
         'Use a distinct random secret for each.',
     )
     process.exit(1)

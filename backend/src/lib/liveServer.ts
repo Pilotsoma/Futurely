@@ -269,25 +269,30 @@ export function attachLiveServer(server: http.Server, opts: LiveServerOptions = 
 
         if (msg.type === 'BATTLE_READY') {
           const code = String(msg.code ?? '').toUpperCase()
-          connBattleCode = code
           const session = await prisma.gameSession.findUnique({
             where: { joinCode: code },
             include: { participants: { select: { userId: true } } },
           })
-          if (session) {
-            const allIds = [session.hostId, ...session.participants.map((p) => p.userId)]
-            registerBattlePlayers(allIds, code)
-          }
+          if (!session) return
+          const allIds = [session.hostId, ...session.participants.map((p) => p.userId)]
+          // Only the host or a participant may enter a battle: every later battle
+          // message falls back to connBattleCode, so a join code alone must not be enough.
+          if (!allIds.includes(authedUserId)) return
+          connBattleCode = code
+          registerBattlePlayers(allIds, code)
           return
         }
 
         const resolveCode = (): string | null =>
           playerSessions.get(authedUserId!) ?? connBattleCode
+        // Second check before acting on a battle: the user must be one of its registered players.
+        const isPlayer = (code: string): boolean => sessionPlayers.get(code)?.has(authedUserId!) ?? false
 
         if (msg.type === 'BATTLE_POSITION') {
           const code = resolveCode()
           if (!code) return
           await ensureRegistered(authedUserId, code)
+          if (!isPlayer(code)) return
           sendToSessionExcept(code, authedUserId, 'BATTLE_POSITION', {
             userId: authedUserId,
             x: msg.x,
@@ -302,6 +307,7 @@ export function attachLiveServer(server: http.Server, opts: LiveServerOptions = 
           const code = resolveCode()
           if (!code) return
           await ensureRegistered(authedUserId, code)
+          if (!isPlayer(code)) return
           const targetId = Number(msg.targetUserId)
           const damage = Math.min(50, Math.max(1, Number(msg.damage) || 25))
           const healthMap = sessionHealth.get(code)
@@ -410,7 +416,7 @@ export function attachLiveServer(server: http.Server, opts: LiveServerOptions = 
 
         if (msg.type === 'BATTLE_ANSWER') {
           const code = resolveCode()
-          if (!code) return
+          if (!code || !isPlayer(code)) return
           try {
             const questionId = Number(msg.questionId)
             const answer = String(msg.answer ?? '')

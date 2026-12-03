@@ -2673,5 +2673,26 @@
     "purpose": "self-registered-COUNSELOR",
     "platform": "api",
     "createdAt": "2026-12-03T04:49:14.798Z"
+  },
+  {
+    "email": "qa+17962737971901@myfuturely.ai",
+    "id": 497,
+    "purpose": "live-receiver",
+    "platform": "live",
+    "createdAt": "2026-12-03T04:56:37.530Z"
+  },
+  {
+    "email": "qa+17962737971902@myfuturely.ai",
+    "id": 498,
+    "purpose": "live-sender",
+    "platform": "live",
+    "createdAt": "2026-12-03T04:56:37.710Z"
+  },
+  {
+    "email": "qa+17962738001903@myfuturely.ai",
+    "id": 499,
+    "purpose": "live-auth-probe",
+    "platform": "live",
+    "createdAt": "2026-12-03T04:56:40.211Z"
   }
 ]

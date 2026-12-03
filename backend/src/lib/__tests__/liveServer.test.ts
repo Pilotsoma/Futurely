@@ -46,7 +46,17 @@ import http from 'http'
 import { WebSocket } from 'ws'
 import jwt from 'jsonwebtoken'
 import { attachLiveServer } from '../liveServer'
-import { userClients, broadcast } from '../websocket'
+import {
+  userClients,
+  broadcast,
+  playerSessions,
+  sessionPlayers,
+  sessionAlive,
+  sessionHealth,
+  sessionAmmo,
+  BATTLE_START_HP,
+} from '../websocket'
+import { prisma } from '../prisma'
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -276,6 +286,68 @@ describe('attachLiveServer — WebSocket ticket auth', () => {
       s.on('error', reject)
     })
     expect(await waitForClose(ws)).toBe(4001)
+  })
+
+  // ── 7d. Battle messages act only on a battle the user belongs to ──────────
+
+  it('a user outside a battle cannot enter it, hit its players, move in it or read its questions', async () => {
+    const CODE = 'QAB123'
+    const HOST = 300
+    const MEMBER = 301
+    const OUTSIDER = 302
+    const session = {
+      joinCode: CODE,
+      hostId: HOST,
+      participants: [{ userId: MEMBER }],
+      set: { questions: [{ id: 1, questionText: 'q', options: ['a', 'b'], correctAnswer: 'a' }] },
+    }
+    const findUnique = prisma.gameSession.findUnique as jest.Mock
+    findUnique.mockImplementation(async ({ where }: { where: { joinCode: string } }) =>
+      where.joinCode === CODE ? session : null,
+    )
+    const socks: WebSocket[] = []
+    const pause = (ms: number) => new Promise((r) => setTimeout(r, ms))
+    async function authed(userId: number) {
+      const ws = await connect(port)
+      socks.push(ws)
+      const inbox: Array<{ event?: string; data?: { hp?: number } }> = []
+      ws.on('message', (d) => inbox.push(JSON.parse(d.toString())))
+      ws.send(JSON.stringify({ type: 'AUTH', ticket: makeTicket({ userId }) }))
+      for (let i = 0; i < 40 && !inbox.some((m) => m.event === 'AUTH_OK'); i++) await pause(25)
+      expect(inbox.some((m) => m.event === 'AUTH_OK')).toBe(true)
+      return { ws, inbox }
+    }
+    try {
+      const member = await authed(MEMBER)
+      const outsider = await authed(OUTSIDER)
+
+      for (const m of [
+        { type: 'BATTLE_READY', code: CODE },
+        { type: 'BATTLE_DAMAGE', targetUserId: MEMBER, damage: 50 },
+        { type: 'BATTLE_POSITION', x: 1, y: 2, z: 3, rotY: 0 },
+        { type: 'BATTLE_NEED_AMMO' },
+      ]) {
+        outsider.ws.send(JSON.stringify(m))
+        await pause(60)
+      }
+      await pause(150)
+      expect(member.inbox.filter((m) => m.event?.startsWith('BATTLE_'))).toEqual([])
+      expect(outsider.inbox.some((m) => m.event === 'BATTLE_QUESTION')).toBe(false)
+      expect(sessionHealth.get(CODE)?.get(MEMBER) ?? BATTLE_START_HP).toBe(BATTLE_START_HP)
+
+      // Control: the host, who is in the battle, can hit the member.
+      const host = await authed(HOST)
+      host.ws.send(JSON.stringify({ type: 'BATTLE_READY', code: CODE }))
+      await pause(60)
+      host.ws.send(JSON.stringify({ type: 'BATTLE_DAMAGE', targetUserId: MEMBER, damage: 25 }))
+      for (let i = 0; i < 40 && !member.inbox.some((m) => m.event === 'BATTLE_PLAYER_HEALTH'); i++) await pause(25)
+      expect(member.inbox.find((m) => m.event === 'BATTLE_PLAYER_HEALTH')?.data?.hp).toBe(BATTLE_START_HP - 25)
+    } finally {
+      socks.forEach((s) => s.terminate())
+      findUnique.mockImplementation(async () => null)
+      for (const map of [sessionPlayers, sessionAlive, sessionHealth, sessionAmmo]) map.delete(CODE)
+      for (const uid of [HOST, MEMBER, OUTSIDER]) playerSessions.delete(uid)
+    }
   })
 
   // ── 8. Origin checking ────────────────────────────────────────────────────
