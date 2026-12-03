@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { isWebAuthed, clearWebAuthed } from '../../lib/api'
 import { onCrossTabLogout } from '../../lib/authState'
-import { liveSocketUrl } from '../../lib/liveSocket'
+import { connectLiveSocket, MAX_BACKOFF_MS, AUTH_REJECTED_CODE } from '../../lib/liveSocket'
 
 export default function ForcedLogoutWatcher() {
   const router = useRouter()
@@ -22,41 +22,41 @@ export default function ForcedLogoutWatcher() {
     }, 2000)
   }
 
-  // WebSocket — catches cross-device logout (FORCE_LOGOUT server event). Auth
-  // happens server-side via the httpOnly cookie sent automatically on the
-  // handshake, so there's no token for this client to hold or transmit.
-  //
-  // The production backend (backend/api/index.ts, a stateless Vercel
-  // function) has no WebSocket server — only the local-dev/persistent-server
-  // entrypoint (backend/src/index.ts) does. Falling back to a URL derived
-  // from NEXT_PUBLIC_API_URL (or worse, a hardcoded localhost default) meant
-  // every deployed tab endlessly retried a connection to nothing, every 3s,
-  // forever. Only attempt the connection when an explicit NEXT_PUBLIC_WS_URL
-  // is configured, or we're actually running on localhost (dev, where the
-  // real WS server is up on :3001) — and cap retries instead of looping
-  // forever against a target that isn't coming back.
+  // WebSocket — catches cross-device logout (FORCE_LOGOUT server event). In
+  // production, connectLiveSocket() fetches a short-lived ticket and sends the
+  // AUTH message on open automatically, so this client never holds or transmits
+  // the raw token. Retries are capped at MAX_ATTEMPTS to avoid looping forever
+  // against an unreachable server; a 4001 (auth rejected) backs off exponentially.
   useEffect(() => {
-    const wsUrl = liveSocketUrl()
-    if (!wsUrl) return
-    const wsBase: string = wsUrl
     const MAX_ATTEMPTS = 5
-    let ws: WebSocket, dead = false, attempts = 0
-    function connect() {
+    let dead = false, attempts = 0, backoff = 3000
+    let ws: WebSocket | null = null
+
+    async function connect() {
       if (dead || attempts >= MAX_ATTEMPTS) return
       attempts++
-      ws = new WebSocket(wsBase)
-      ws.onopen = () => { attempts = 0 }
-      ws.onmessage = (e) => {
+      const sock = await connectLiveSocket()
+      if (dead) { sock?.close(); return }
+      if (!sock) return
+      ws = sock
+      // Reset the attempt cap and backoff only once the server accepts this socket (AUTH_OK), so an
+      // endlessly refused socket still stops after MAX_ATTEMPTS.
+      sock.addEventListener('message', ev => { if (String(ev.data).includes('"AUTH_OK"')) { attempts = 0; backoff = 3000 } })
+      sock.onmessage = (e) => {
         try {
           const msg = JSON.parse(e.data as string) as { event: string }
-          if (msg.event === 'FORCE_LOGOUT' && isWebAuthed()) {
-            trigger()
-          }
+          if (msg.event === 'FORCE_LOGOUT' && isWebAuthed()) trigger()
         } catch { /* ignore */ }
       }
-      ws.onclose = () => { if (!dead) setTimeout(connect, 3000) }
+      sock.onclose = (e) => {
+        if (dead) return
+        if (e.code === AUTH_REJECTED_CODE) backoff = Math.min(backoff * 2, MAX_BACKOFF_MS)
+        else backoff = 3000
+        setTimeout(() => { void connect() }, e.code === AUTH_REJECTED_CODE ? backoff : 3000)
+      }
     }
-    connect()
+
+    void connect()
     return () => { dead = true; ws?.close() }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])

@@ -11,7 +11,7 @@ import {
   BarChartIcon, XMarkIcon,
 } from '@/components/icons'
 import { BellIcon7 } from '@/components/v7/icons'
-import { liveSocketUrl } from '@/lib/liveSocket'
+import { connectLiveSocket, RECONNECT_DELAY_MS, MAX_BACKOFF_MS, AUTH_REJECTED_CODE } from '@/lib/liveSocket'
 
 // Module-level dedup set, shared across all instances so toasts fire only once
 const _seen = new Set<number>()
@@ -119,19 +119,25 @@ export default function NotificationBell({ showToasts = false, collapsed = false
     setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 6000)
   }, [showToasts])
 
-  // WebSocket for real-time notifications. Auth happens server-side via the
-  // httpOnly access_token cookie sent automatically on the handshake, so the
-  // client never holds or transmits the raw token. With no WebSocket server (production today), the 30 s
-  // polling below keeps the bell current.
+  // WebSocket for real-time notifications. In production the live server is on a
+  // separate origin, so connectLiveSocket() fetches a short-lived ticket and sends
+  // the AUTH message automatically on open — this client never holds or transmits
+  // the raw token. The 30 s polling fallback below keeps the bell current when
+  // the socket is unavailable.
   useEffect(() => {
-    const wsUrl = liveSocketUrl()
-    if (!wsUrl) return
-    const wsBase: string = wsUrl
-    let ws: WebSocket, dead = false
-    function connect() {
+    let dead = false
+    let ws: WebSocket | null = null
+    let backoff = RECONNECT_DELAY_MS
+
+    async function connect() {
       if (dead) return
-      ws = new WebSocket(wsBase)
-      ws.onmessage = (e) => {
+      const sock = await connectLiveSocket()
+      if (dead) { sock?.close(); return }
+      if (!sock) return
+      ws = sock
+      // Reset the backoff only once the server accepts this socket, so repeated 4001s keep backing off.
+      sock.addEventListener('message', ev => { if (String(ev.data).includes('"AUTH_OK"')) backoff = RECONNECT_DELAY_MS })
+      sock.onmessage = (e) => {
         try {
           const msg = JSON.parse(e.data as string) as { event: string; data: AppNotification }
           if (msg.event === 'NOTIFICATION') {
@@ -141,9 +147,15 @@ export default function NotificationBell({ showToasts = false, collapsed = false
           }
         } catch { /* ignore */ }
       }
-      ws.onclose = () => { if (!dead) setTimeout(connect, 3000) }
+      sock.onclose = (e) => {
+        if (dead) return
+        if (e.code === AUTH_REJECTED_CODE) backoff = Math.min(backoff * 2, MAX_BACKOFF_MS)
+        else backoff = RECONNECT_DELAY_MS
+        setTimeout(() => { void connect() }, e.code === AUTH_REJECTED_CODE ? backoff : RECONNECT_DELAY_MS)
+      }
     }
-    connect()
+
+    void connect()
     return () => { dead = true; ws?.close() }
   }, [pushToast])
 

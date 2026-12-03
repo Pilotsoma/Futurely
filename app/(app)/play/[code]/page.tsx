@@ -6,7 +6,7 @@ import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeftIcon, GoldMedalIcon, SilverMedalIcon, BronzeMedalIcon, CheckIcon, XMarkIcon, ChevronRightIcon, TrophyIcon } from '@/components/icons'
 import { api, GameSession, GameParticipant } from '../../../../lib/api'
-import { liveSocketUrl } from '../../../../lib/liveSocket'
+import { connectLiveSocket, RECONNECT_DELAY_MS, MAX_BACKOFF_MS, AUTH_REJECTED_CODE } from '../../../../lib/liveSocket'
 
 // ── Types ────────────────────────────────────────────────────────────────────
 interface LiveQuestion {
@@ -244,17 +244,28 @@ export default function GameRoomPage() {
   }, [])
 
   useEffect(() => {
-    const wsUrl = liveSocketUrl()
-    if (!wsUrl) return
-    const wsBase: string = wsUrl
-    let ws: WebSocket, dead = false
-    function connect() {
+    let dead = false
+    let ws: WebSocket | null = null
+    let backoff = RECONNECT_DELAY_MS
+
+    async function connect() {
       if (dead) return
-      ws = new WebSocket(wsBase)
-      ws.onmessage = handleWsMessage
-      ws.onclose = () => { if (!dead) setTimeout(connect, 3000) }
+      const sock = await connectLiveSocket()
+      if (dead) { sock?.close(); return }
+      if (!sock) return
+      ws = sock
+      // Reset the backoff only once the server accepts this socket, so repeated 4001s keep backing off.
+      sock.addEventListener('message', ev => { if (String(ev.data).includes('"AUTH_OK"')) backoff = RECONNECT_DELAY_MS })
+      sock.onmessage = handleWsMessage
+      sock.onclose = (e) => {
+        if (dead) return
+        if (e.code === AUTH_REJECTED_CODE) backoff = Math.min(backoff * 2, MAX_BACKOFF_MS)
+        else backoff = RECONNECT_DELAY_MS
+        setTimeout(() => { void connect() }, e.code === AUTH_REJECTED_CODE ? backoff : RECONNECT_DELAY_MS)
+      }
     }
-    connect()
+
+    void connect()
     return () => { dead = true; ws?.close() }
   }, [handleWsMessage])
 

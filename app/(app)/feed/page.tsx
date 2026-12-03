@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { useSearchParams } from 'next/navigation'
 import { api, FeedPost, FeedComment, FeedUserProfile, AppNotification } from '@/lib/api'
-import { liveSocketUrl } from '@/lib/liveSocket'
+import { connectLiveSocket, RECONNECT_DELAY_MS, MAX_BACKOFF_MS, AUTH_REJECTED_CODE } from '@/lib/liveSocket'
 import { DevAdminPanel, ModPanel } from '@/components/ui/DevAdminPanel'
 import {
   HeartFilledIcon, HeartOutlineIcon,
@@ -722,17 +722,22 @@ export default function StudyFeedPage() {
   }, [loadPosts])
 
   // WebSocket — NEW_POST events only (notifications handled globally by NotificationBell in layout).
-  // Auth happens server-side via the httpOnly cookie sent on the handshake.
-  // Without a WebSocket server (liveSocketUrl() is null), new posts appear on the next load.
+  // In production connectLiveSocket() fetches a short-lived ticket and sends the AUTH message on
+  // open automatically. Without a live server configured, new posts appear on the next load.
   useEffect(() => {
-    const wsUrl = liveSocketUrl()
-    if (!wsUrl) return
-    const wsBase: string = wsUrl
-    let ws: WebSocket, dead = false
-    function connect() {
+    let dead = false
+    let ws: WebSocket | null = null
+    let backoff = RECONNECT_DELAY_MS
+
+    async function connect() {
       if (dead) return
-      ws = new WebSocket(wsBase)
-      ws.onmessage = (e) => {
+      const sock = await connectLiveSocket()
+      if (dead) { sock?.close(); return }
+      if (!sock) return
+      ws = sock
+      // Reset the backoff only once the server accepts this socket, so repeated 4001s keep backing off.
+      sock.addEventListener('message', ev => { if (String(ev.data).includes('"AUTH_OK"')) backoff = RECONNECT_DELAY_MS })
+      sock.onmessage = (e) => {
         try {
           const msg = JSON.parse(e.data as string) as { event: string; data: FeedPost }
           if (msg.event === 'NEW_POST') {
@@ -756,9 +761,15 @@ export default function StudyFeedPage() {
           }
         } catch { /* ignore */ }
       }
-      ws.onclose = () => { if (!dead) setTimeout(connect, 3000) }
+      sock.onclose = (e) => {
+        if (dead) return
+        if (e.code === AUTH_REJECTED_CODE) backoff = Math.min(backoff * 2, MAX_BACKOFF_MS)
+        else backoff = RECONNECT_DELAY_MS
+        setTimeout(() => { void connect() }, e.code === AUTH_REJECTED_CODE ? backoff : RECONNECT_DELAY_MS)
+      }
     }
-    connect()
+
+    void connect()
     return () => { dead = true; ws?.close() }
   }, [])
 

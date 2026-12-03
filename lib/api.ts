@@ -1335,6 +1335,13 @@ export const api = {
       body: JSON.stringify({ accepted }),
     }),
 
+  // ── Live server ticket ────────────────────────────────────────────────────────
+  // Short-lived single-use ticket for authenticating the WebSocket connection when
+  // the live server is on a different origin (NEXT_PUBLIC_WS_URL set). The normal
+  // 401 → silent-refresh → retry behaviour from request() applies here.
+  liveTicket: () =>
+    request<{ ticket: string; expiresIn: number }>('/api/live/ticket', { method: 'POST' }),
+
 }
 
 // ── Planner types ─────────────────────────────────────────────────────────

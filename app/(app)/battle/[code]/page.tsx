@@ -4,7 +4,7 @@ import React from 'react'
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { api, GameSession, GameParticipant } from '../../../../lib/api'
-import { liveSocketUrl } from '../../../../lib/liveSocket'
+import { connectLiveSocket, RECONNECT_DELAY_MS, MAX_BACKOFF_MS, AUTH_REJECTED_CODE } from '../../../../lib/liveSocket'
 import { SkullIcon, TrophyIcon, GamepadIcon, LightningBoltIcon, CheckIcon, XMarkIcon, TargetIcon } from '@/components/icons'
 
 // ── Constants ────────────────────────────────────────────────────────────────
@@ -89,6 +89,10 @@ export default function BattlePage() {
   const [winnerName, setWinnerName] = useState('')
   const [battleError, setBattleError] = useState('')
 
+  // true once the socket has received AUTH_OK; false while connecting/reconnecting.
+  // Drives the "Reconnecting…" overlay shown during the battle phase.
+  const [wsConnected, setWsConnected] = useState(false)
+
   const canvasRef   = useRef<HTMLCanvasElement>(null)
   const gameRef     = useRef<GameEngine | null>(null)
   const wsRef       = useRef<WebSocket | null>(null)
@@ -139,6 +143,7 @@ export default function BattlePage() {
       const { event, data } = JSON.parse(e.data as string)
 
       if (event === 'AUTH_OK') {
+        setWsConnected(true)
         wsRef.current?.send(JSON.stringify({ type: 'BATTLE_READY', code }))
       }
 
@@ -201,19 +206,37 @@ export default function BattlePage() {
   }, [code])
 
   useEffect(() => {
-    const wsUrl = liveSocketUrl()
-    if (!wsUrl) return
-    const wsBase: string = wsUrl
-    let ws: WebSocket, dead = false
-    function connect() {
+    let dead = false
+    let ws: WebSocket | null = null
+    let backoff = RECONNECT_DELAY_MS
+
+    async function connect() {
       if (dead) return
-      ws = new WebSocket(wsBase)
-      wsRef.current = ws
-      ws.onmessage = handleWsMessage
-      ws.onclose = () => { if (!dead) setTimeout(connect, 3000) }
+      const sock = await connectLiveSocket()
+      if (dead) { sock?.close(); return }
+      if (!sock) return
+      ws = sock
+      wsRef.current = sock
+      // Reset the backoff only once the server accepts this socket, so repeated 4001s keep backing off.
+      sock.addEventListener('message', ev => { if (String(ev.data).includes('"AUTH_OK"')) backoff = RECONNECT_DELAY_MS })
+      sock.onmessage = handleWsMessage
+      sock.onclose = (e) => {
+        if (dead) return
+        wsRef.current = null
+        setWsConnected(false)
+        if (e.code === AUTH_REJECTED_CODE) backoff = Math.min(backoff * 2, MAX_BACKOFF_MS)
+        else backoff = RECONNECT_DELAY_MS
+        setTimeout(() => { void connect() }, e.code === AUTH_REJECTED_CODE ? backoff : RECONNECT_DELAY_MS)
+      }
     }
-    connect()
-    return () => { dead = true; ws?.close() }
+
+    void connect()
+    return () => {
+      dead = true
+      ws?.close()
+      wsRef.current = null
+      setWsConnected(false)
+    }
   }, [handleWsMessage])
 
   // ── Zone timer ───────────────────────────────────────────────────────────
@@ -330,6 +353,46 @@ export default function BattlePage() {
   return (
     <div style={{ position: 'fixed', inset: 0, background: '#000', overflow: 'hidden' }}>
       <canvas ref={canvasRef} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} />
+
+      {/* Reconnecting overlay — shown when the live socket is not yet authenticated.
+          Uses design-system CSS variables so contrast is guaranteed (--text #E8EEFF
+          on a near-black backdrop gives > 7:1 contrast ratio). */}
+      {!wsConnected && phase === 'battle' && (
+        <div
+          role="status"
+          aria-live="polite"
+          style={{
+            position: 'absolute',
+            top: 0, left: 0, right: 0,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            gap: 8,
+            padding: '10px 16px',
+            background: 'rgba(0,0,0,0.88)',
+            borderBottom: '1px solid var(--border)',
+            color: 'var(--text)',
+            fontSize: 13,
+            fontWeight: 600,
+            zIndex: 60,
+            pointerEvents: 'none',
+          }}
+        >
+          <svg
+            width="14" height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            style={{ animation: 'spin 1s linear infinite', flexShrink: 0 }}
+          >
+            <polyline points="23 4 23 10 17 10"/>
+            <path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/>
+          </svg>
+          Reconnecting…
+        </div>
+      )}
 
       {/* Crosshair */}
       <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%,-50%)', pointerEvents: 'none' }}>
