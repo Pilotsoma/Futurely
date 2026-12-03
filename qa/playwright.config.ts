@@ -36,6 +36,8 @@ export default defineConfig({
     { name: 'web-pixel7', testDir: './web', use: { ...devices['Pixel 7'], baseURL: process.env.WEB_BASE_URL } },
     { name: 'web-iphone14', testDir: './web', use: { ...iphone14OnChromium, baseURL: process.env.WEB_BASE_URL } },
     { name: 'mobile-web', testDir: './mobile/web', use: { ...devices['Pixel 7'], baseURL: process.env.MOBILE_WEB_BASE_URL || 'http://localhost:19006' } },
+    // N5 live server: API + separate live service + web with NEXT_PUBLIC_WS_URL (see qa/live/*.spec.ts header)
+    { name: 'live', testDir: './live', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, baseURL: process.env.WEB_BASE_URL } },
     { name: 'cleanup', testDir: './cleanup' },
     { name: 'prod-smoke', testDir: './prod', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, baseURL: process.env.PROD_WEB_BASE_URL, ...(egress ? { proxy: { server: egress } } : {}) } },
   ],
