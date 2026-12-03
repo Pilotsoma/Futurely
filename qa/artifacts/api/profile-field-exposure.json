@@ -1,5 +1,5 @@
 {
-  "/feed/user/profile/382": {
+  "/feed/user/profile/487": {
     "status": 200,
     "keys": [
       "id",
@@ -19,11 +19,9 @@
       "totalLikes",
       "isFollowing"
     ],
-    "exposedPrivateFields": [
-      "hacName"
-    ]
+    "exposedPrivateFields": []
   },
-  "/feed/users/382/profile": {
+  "/feed/users/487/profile": {
     "status": 200,
     "keys": [
       "id",
@@ -43,8 +41,6 @@
       "totalLikes",
       "isFollowing"
     ],
-    "exposedPrivateFields": [
-      "hacName"
-    ]
+    "exposedPrivateFields": []
   }
 }

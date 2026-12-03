@@ -2596,5 +2596,82 @@
     "purpose": "live-auth-probe",
     "platform": "live",
     "createdAt": "2026-12-03T04:45:55.616Z"
+  },
+  {
+    "email": "qa+17962733521291@myfuturely.ai",
+    "id": 486,
+    "purpose": "cookie-auth",
+    "platform": "api",
+    "createdAt": "2026-12-03T04:49:12.394Z"
+  },
+  {
+    "email": "qa+17962733521292@myfuturely.ai",
+    "id": 487,
+    "purpose": "idor-A",
+    "platform": "api",
+    "createdAt": "2026-12-03T04:49:12.566Z"
+  },
+  {
+    "email": "qa+17962733521293@myfuturely.ai",
+    "id": 488,
+    "purpose": "idor-B",
+    "platform": "api",
+    "createdAt": "2026-12-03T04:49:12.706Z"
+  },
+  {
+    "email": "qa+17962733531294@myfuturely.ai",
+    "id": 489,
+    "purpose": "counselor-victim",
+    "platform": "api",
+    "createdAt": "2026-12-03T04:49:13.777Z"
+  },
+  {
+    "email": "qa+17962733531295@myfuturely.ai",
+    "id": 490,
+    "purpose": "self-registered-COUNSELOR",
+    "platform": "api",
+    "createdAt": "2026-12-03T04:49:13.930Z"
+  },
+  {
+    "email": "qa+17962733531296@myfuturely.ai",
+    "id": 491,
+    "purpose": "self-registered-TEACHER",
+    "platform": "api",
+    "createdAt": "2026-12-03T04:49:14.065Z"
+  },
+  {
+    "email": "qa+17962733541297@myfuturely.ai",
+    "id": 492,
+    "purpose": "self-registered-PARENT",
+    "platform": "api",
+    "createdAt": "2026-12-03T04:49:14.226Z"
+  },
+  {
+    "email": "qa+17962733541298@myfuturely.ai",
+    "id": 493,
+    "purpose": "parent-victim",
+    "platform": "api",
+    "createdAt": "2026-12-03T04:49:14.363Z"
+  },
+  {
+    "email": "qa+17962733541299@myfuturely.ai",
+    "id": 494,
+    "purpose": "action-item-owner",
+    "platform": "api",
+    "createdAt": "2026-12-03T04:49:14.542Z"
+  },
+  {
+    "email": "qa+179627335412910@myfuturely.ai",
+    "id": 495,
+    "purpose": "action-item-other",
+    "platform": "api",
+    "createdAt": "2026-12-03T04:49:14.672Z"
+  },
+  {
+    "email": "qa+179627335412911@myfuturely.ai",
+    "id": 496,
+    "purpose": "self-registered-COUNSELOR",
+    "platform": "api",
+    "createdAt": "2026-12-03T04:49:14.798Z"
   }
 ]
