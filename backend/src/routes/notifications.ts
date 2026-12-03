@@ -1,6 +1,7 @@
 import { Router, Response } from 'express'
 import { prisma } from '../lib/prisma'
 import { AuthRequest } from '../middleware/auth'
+import { logger } from '../common/logger'
 
 const router = Router()
 
@@ -18,7 +19,8 @@ router.get('/', async (req: AuthRequest, res: Response) => {
     })
     const unreadCount = notifications.filter(n => !n.read).length
     res.json({ data: { notifications, unreadCount } })
-  } catch {
+  } catch (err: unknown) {
+    logger.error('notifications_list_error', { error: err instanceof Error ? err.message : String(err) })
     res.status(500).json({ error: 'Failed to fetch notifications' })
   }
 })
@@ -32,22 +34,35 @@ router.post('/read-all', async (req: AuthRequest, res: Response) => {
       data: { read: true },
     })
     res.json({ data: { ok: true } })
-  } catch {
+  } catch (err: unknown) {
+    logger.error('notifications_read_all_error', { error: err instanceof Error ? err.message : String(err) })
     res.status(500).json({ error: 'Failed to mark notifications read' })
   }
 })
 
 /* POST /api/notifications/:id/read — mark single notification as read */
 router.post('/:id/read', async (req: AuthRequest, res: Response) => {
+  const userId = req.userId!
+  const id = parseInt(req.params.id, 10)
+  if (isNaN(id)) {
+    res.status(400).json({ error: 'Invalid notification id' })
+    return
+  }
   try {
-    const userId = req.userId!
-    const id = parseInt(req.params.id)
-    await prisma.notification.updateMany({
+    const result = await prisma.notification.updateMany({
       where: { id, userId },
       data: { read: true },
     })
+    // A count of 0 means no row matched the (id, userId) pair — either the
+    // notification does not exist or it belongs to a different user.  Return 404
+    // in both cases to avoid leaking whether the id exists at all.
+    if (result.count === 0) {
+      res.status(404).json({ error: 'Notification not found' })
+      return
+    }
     res.json({ data: { ok: true } })
-  } catch {
+  } catch (err: unknown) {
+    logger.error('notifications_read_error', { userId, id, error: err instanceof Error ? err.message : String(err) })
     res.status(500).json({ error: 'Failed to mark notification read' })
   }
 })

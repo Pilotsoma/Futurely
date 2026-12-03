@@ -1,0 +1,157 @@
+{
+  "httpRedirect": {
+    "url": "http://myfuturely.ai/",
+    "status": 308,
+    "location": "https://myfuturely.ai/"
+  },
+  "headers": {
+    "landing": {
+      "url": "https://myfuturely.ai/",
+      "status": 200,
+      "hsts": "max-age=63072000",
+      "csp": null,
+      "cspReportOnly": null,
+      "xfo": null,
+      "xcto": null,
+      "referrerPolicy": null,
+      "permissionsPolicy": null,
+      "xPoweredBy": null,
+      "server": "Vercel"
+    },
+    "login": {
+      "url": "https://myfuturely.ai/login",
+      "status": 200,
+      "hsts": "max-age=63072000",
+      "csp": null,
+      "cspReportOnly": null,
+      "xfo": null,
+      "xcto": null,
+      "referrerPolicy": null,
+      "permissionsPolicy": null,
+      "xPoweredBy": null,
+      "server": "Vercel"
+    },
+    "dashboard": {
+      "url": "https://myfuturely.ai/dashboard",
+      "status": 200,
+      "hsts": "max-age=63072000",
+      "csp": null,
+      "cspReportOnly": null,
+      "xfo": null,
+      "xcto": null,
+      "referrerPolicy": null,
+      "permissionsPolicy": null,
+      "xPoweredBy": null,
+      "server": "Vercel"
+    },
+    "apiUnauth": {
+      "url": "https://myfuturely.ai/api/students/me",
+      "status": 401,
+      "hsts": "max-age=63072000",
+      "csp": "default-src 'self';base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';img-src 'self' data:;object-src 'none';script-src 'self';script-src-attr 'none';style-src 'self' https: 'unsafe-inline';upgrade-insecure-requests",
+      "cspReportOnly": null,
+      "xfo": "SAMEORIGIN",
+      "xcto": "nosniff",
+      "referrerPolicy": "no-referrer",
+      "permissionsPolicy": null,
+      "xPoweredBy": null,
+      "server": "Vercel"
+    }
+  },
+  "errorProbes": [
+    {
+      "name": "api-unknown-route",
+      "method": "GET",
+      "url": "https://myfuturely.ai/api/qa-no-such-route-1796264554218",
+      "status": 404,
+      "contentType": "text/html; charset=utf-8",
+      "leak": null,
+      "bodySample": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot GET /qa-no-such-route-1796264554218</pre>\n</body>\n</html>\n"
+    },
+    {
+      "name": "api-unauth-me",
+      "method": "GET",
+      "url": "https://myfuturely.ai/api/students/me",
+      "status": 401,
+      "contentType": "application/json; charset=utf-8",
+      "leak": null,
+      "bodySample": "{\"data\":null,\"error\":{\"code\":\"UNAUTHORIZED\",\"message\":\"Missing token\"}}"
+    },
+    {
+      "name": "api-bad-bearer",
+      "method": "GET",
+      "url": "https://myfuturely.ai/api/students/me",
+      "status": 401,
+      "contentType": "application/json; charset=utf-8",
+      "leak": null,
+      "bodySample": "{\"data\":null,\"error\":{\"code\":\"UNAUTHORIZED\",\"message\":\"Invalid token\"}}"
+    },
+    {
+      "name": "api-malformed-json-login",
+      "method": "POST",
+      "url": "https://myfuturely.ai/api/auth/login",
+      "status": 400,
+      "contentType": "application/json; charset=utf-8",
+      "leak": null,
+      "bodySample": "{\"data\":null,\"error\":{\"code\":\"VALIDATION_ERROR\",\"message\":\"Malformed request body.\"}}"
+    },
+    {
+      "name": "api-college-search-array-param",
+      "method": "GET",
+      "url": "https://myfuturely.ai/api/colleges/search?q[]=a&q[]=b",
+      "status": 401,
+      "contentType": "application/json; charset=utf-8",
+      "leak": null,
+      "bodySample": "{\"data\":null,\"error\":{\"code\":\"UNAUTHORIZED\",\"message\":\"Missing token\"}}"
+    },
+    {
+      "name": "api-health",
+      "method": "GET",
+      "url": "https://myfuturely.ai/api/health",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "leak": null,
+      "bodySample": "{\"status\":\"ok\",\"db\":\"connected\",\"dbHost\":\"ep-***.neon.tech\"}"
+    },
+    {
+      "name": "web-unknown-page",
+      "method": "GET",
+      "url": "https://myfuturely.ai/qa-no-such-page-1796264554218",
+      "status": 404,
+      "contentType": "text/html; charset=utf-8",
+      "leak": null,
+      "bodySample": "<!DOCTYPE html><html data-dpl-id=\"dpl_AtVtnzAPXmNSPsoTWsQmgjrAU6ZN\" lang=\"en\" data-theme=\"light\" class=\"inter_fd091ad6-module__giF-bG__variable geist_e799d87a-module__u8MhCG__variable geist_mono_592e453b-module__EGX1Hq__variable clashgrotesk_c86ad56f-module__5gfUTa__variable\"><head><meta charSet=\"utf-8\"/><meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\"/><meta"
+    },
+    {
+      "name": "web-dotenv",
+      "method": "GET",
+      "url": "https://myfuturely.ai/.env",
+      "status": 404,
+      "contentType": "text/html; charset=utf-8",
+      "leak": null,
+      "bodySample": "<!DOCTYPE html><html data-dpl-id=\"dpl_AtVtnzAPXmNSPsoTWsQmgjrAU6ZN\" lang=\"en\" data-theme=\"light\" class=\"inter_fd091ad6-module__giF-bG__variable geist_e799d87a-module__u8MhCG__variable geist_mono_592e453b-module__EGX1Hq__variable clashgrotesk_c86ad56f-module__5gfUTa__variable\"><head><meta charSet=\"utf-8\"/><meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\"/><meta"
+    },
+    {
+      "name": "web-backend-dotenv",
+      "method": "GET",
+      "url": "https://myfuturely.ai/backend/.env",
+      "status": 404,
+      "contentType": "text/html; charset=utf-8",
+      "leak": null,
+      "bodySample": "<!DOCTYPE html><html data-dpl-id=\"dpl_AtVtnzAPXmNSPsoTWsQmgjrAU6ZN\" lang=\"en\" data-theme=\"light\" class=\"inter_fd091ad6-module__giF-bG__variable geist_e799d87a-module__u8MhCG__variable geist_mono_592e453b-module__EGX1Hq__variable clashgrotesk_c86ad56f-module__5gfUTa__variable\"><head><meta charSet=\"utf-8\"/><meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\"/><meta"
+    },
+    {
+      "name": "web-git-config",
+      "method": "GET",
+      "url": "https://myfuturely.ai/.git/config",
+      "status": 404,
+      "contentType": "text/html; charset=utf-8",
+      "leak": null,
+      "bodySample": "<!DOCTYPE html><html data-dpl-id=\"dpl_AtVtnzAPXmNSPsoTWsQmgjrAU6ZN\" lang=\"en\" data-theme=\"light\" class=\"inter_fd091ad6-module__giF-bG__variable geist_e799d87a-module__u8MhCG__variable geist_mono_592e453b-module__EGX1Hq__variable clashgrotesk_c86ad56f-module__5gfUTa__variable\"><head><meta charSet=\"utf-8\"/><meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\"/><meta"
+    }
+  ],
+  "sourceMap": {
+    "chunk": "/_next/static/chunks/1ckhybdnqav1-.js",
+    "mapStatus": 403
+  }
+}

@@ -1,0 +1,7 @@
+# app.json sets "orientation": "portrait", so the screen should stay portrait.
+appId: ai.myfuturely.app
+---
+- launchApp
+- setOrientation: LANDSCAPE_LEFT
+- takeScreenshot: ../../artifacts/mobile/maestro-10-landscape
+- setOrientation: PORTRAIT

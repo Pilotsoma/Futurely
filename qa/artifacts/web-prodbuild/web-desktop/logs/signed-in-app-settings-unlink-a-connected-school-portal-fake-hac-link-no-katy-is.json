@@ -1,0 +1,7 @@
+{
+  "test": "settings: unlink a connected school portal (fake HAC link, no Katy ISD traffic)",
+  "status": "passed",
+  "intercepted": [],
+  "consoleErrors": [],
+  "failedRequests": []
+}

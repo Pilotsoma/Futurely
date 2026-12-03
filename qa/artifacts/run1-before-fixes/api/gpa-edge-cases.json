@@ -1,0 +1,29 @@
+{
+  "empty": null,
+  "negativeCredits_gpaAbove5": {
+    "weighted": 10,
+    "unweighted": 8
+  },
+  "zeroCredits": null,
+  "numericGrade_95_ignored": null,
+  "lowercase_a_ignored": {
+    "weighted": 2,
+    "unweighted": 2
+  },
+  "whitespace_A_ignored": {
+    "weighted": 2,
+    "unweighted": 2
+  },
+  "lowercase_ap_type_treated_as_standard": {
+    "weighted": 4,
+    "unweighted": 4
+  },
+  "KAP_type_treated_as_standard": {
+    "weighted": 4,
+    "unweighted": 4
+  },
+  "NaN_credits": {
+    "weighted": null,
+    "unweighted": null
+  }
+}

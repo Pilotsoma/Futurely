@@ -1,0 +1,9 @@
+appId: ai.myfuturely.app
+---
+- launchApp
+- assertVisible: "Today"
+- pressKey: Home
+- waitForAnimationToEnd: { timeout: 30000 }
+- launchApp: { stopApp: false }
+- assertVisible: "Today"
+- takeScreenshot: ../../artifacts/mobile/maestro-09-resume

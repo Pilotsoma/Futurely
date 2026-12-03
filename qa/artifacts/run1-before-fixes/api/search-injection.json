@@ -1,0 +1,66 @@
+{
+  "/feed/search q=' OR 1=1 --": {
+    "status": 200,
+    "count": 0
+  },
+  "/feed/search q=%' OR '1'='1": {
+    "status": 200,
+    "count": 0
+  },
+  "/feed/search q=%": {
+    "status": 200,
+    "count": 20
+  },
+  "/feed/search q=<script>alert(1)</script>": {
+    "status": 200,
+    "count": 0
+  },
+  "/feed/users/search q=' OR 1=1 --": {
+    "status": 200,
+    "count": 0
+  },
+  "/feed/users/search q=%' OR '1'='1": {
+    "status": 200,
+    "count": 0
+  },
+  "/feed/users/search q=%": {
+    "status": 200,
+    "count": 20
+  },
+  "/feed/users/search q=<script>alert(1)</script>": {
+    "status": 200,
+    "count": 0
+  },
+  "/schools/search q=' OR 1=1 --": {
+    "status": 200,
+    "count": 0
+  },
+  "/schools/search q=%' OR '1'='1": {
+    "status": 200,
+    "count": 0
+  },
+  "/schools/search q=%": {
+    "status": 200,
+    "count": 0
+  },
+  "/schools/search q=<script>alert(1)</script>": {
+    "status": 200,
+    "count": 0
+  },
+  "/colleges/search q=' OR 1=1 --": {
+    "status": 500,
+    "count": null
+  },
+  "/colleges/search q=%' OR '1'='1": {
+    "status": 500,
+    "count": null
+  },
+  "/colleges/search q=%": {
+    "status": 200,
+    "count": 7
+  },
+  "/colleges/search q=<script>alert(1)</script>": {
+    "status": 500,
+    "count": null
+  }
+}

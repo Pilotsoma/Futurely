@@ -1,0 +1,65 @@
+{
+  "/feed": {
+    "status": 200,
+    "finalUrl": "/feed",
+    "axeSerious": 0,
+    "axeCritical": 0,
+    "axeIds": [],
+    "brokenText": false,
+    "newConsoleErrors": []
+  },
+  "/sets": {
+    "status": 200,
+    "finalUrl": "/sets",
+    "axeSerious": 1,
+    "axeCritical": 1,
+    "axeIds": [
+      "color-contrast",
+      "select-name"
+    ],
+    "brokenText": false,
+    "newConsoleErrors": []
+  },
+  "/marketplace": {
+    "status": 200,
+    "finalUrl": "/marketplace",
+    "axeSerious": 1,
+    "axeCritical": 0,
+    "axeIds": [
+      "color-contrast"
+    ],
+    "brokenText": false,
+    "newConsoleErrors": []
+  },
+  "/play": {
+    "status": 200,
+    "finalUrl": "/play",
+    "axeSerious": 1,
+    "axeCritical": 0,
+    "axeIds": [
+      "color-contrast"
+    ],
+    "brokenText": false,
+    "newConsoleErrors": []
+  },
+  "/classroom": {
+    "status": 200,
+    "finalUrl": "/classroom",
+    "axeSerious": 1,
+    "axeCritical": 0,
+    "axeIds": [
+      "color-contrast"
+    ],
+    "brokenText": false,
+    "newConsoleErrors": []
+  },
+  "/ai/activity": {
+    "status": 200,
+    "finalUrl": "/ai",
+    "axeSerious": 0,
+    "axeCritical": 0,
+    "axeIds": [],
+    "brokenText": false,
+    "newConsoleErrors": []
+  }
+}

@@ -44,3 +44,11 @@ next-env.d.ts
 .vercel
 .env*
 reference/
+
+# Raw portal pages from backend/src/integrations/classlink/debug-classlink.ts — may contain student PII
+/debug-classlink-output/
+
+# Logs and local Expo state. Dev logs can carry request bodies (a committed backend log once held a real
+# student's HAC login), so no log file is tracked.
+*.log
+/.expo/

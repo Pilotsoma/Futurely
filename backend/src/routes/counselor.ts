@@ -57,26 +57,27 @@ async function verifyLink(counselorId: number, studentId: number): Promise<boole
   return link !== null && link.status === 'ACTIVE'
 }
 
-// ── GET /counselor/students/search?q=hacUsername ── Search students by HAC username
+// ── GET /counselor/students/search?q=hacUsername ── Find a student by their exact school ID.
+// Exact match only, and no email: a counselor must already know the student's ID,
+// and contact details are shared only after the student accepts the link.
 router.get('/students/search', async (req: AuthRequest, res: Response): Promise<void> => {
   const q = String(req.query.q ?? '').trim()
   if (q.length < 2) { res.json({ data: [], error: null }); return }
   try {
     const connections = await prisma.schoolConnection.findMany({
       where: {
-        hacUsername: { contains: q, mode: 'insensitive' },
+        hacUsername: { equals: q, mode: 'insensitive' },
         user: { role: { notIn: ['TEACHER', 'COUNSELOR'] } },
       },
       select: {
         hacUsername: true,
-        user: { select: { id: true, name: true, email: true } },
+        user: { select: { id: true, name: true } },
       },
       take: 10,
     })
     const results = connections.map(c => ({
       id: c.user.id,
       name: c.user.name,
-      email: c.user.email,
       hacUsername: c.hacUsername,
     }))
     res.json({ data: results, error: null })
@@ -104,12 +105,15 @@ router.post('/students', async (req: AuthRequest, res: Response): Promise<void> 
       res.status(404).json({ data: null, error: { code: 'NOT_FOUND', message: 'User not found' } })
       return
     }
+    // The link stays PENDING until the student accepts it
+    // (POST /students/counselor-links/:counselorId/accept); verifyLink() only
+    // lets the counselor read records once it is ACTIVE.
     const link = await prisma.counselorStudentLink.create({
-      data: { counselorId: req.userId!, studentId, status: 'ACTIVE' },
+      data: { counselorId: req.userId!, studentId, status: 'PENDING' },
     })
     try {
       const notif = await prisma.notification.create({
-        data: { userId: studentId, fromUserId: req.userId!, type: 'COUNSELOR_LINKED', preview: null },
+        data: { userId: studentId, fromUserId: req.userId!, type: 'COUNSELOR_LINK_REQUEST', preview: null },
         include: { sender: { select: { id: true, name: true, avatarUrl: true } } },
       })
       sendToUser(studentId, 'NOTIFICATION', notif)

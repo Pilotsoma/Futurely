@@ -1,5 +1,6 @@
 import { Router, Response } from 'express'
 import { z } from 'zod'
+import { Prisma } from '@prisma/client'
 import { prisma } from '../lib/prisma'
 import { requireAuth, AuthRequest } from '../middleware/auth'
 import { logger } from '../common/logger'
@@ -118,7 +119,8 @@ router.put('/:id', requireAuth, async (req: AuthRequest, res: Response): Promise
     const existing = await prisma.questionSet.findUnique({ where: { id }, select: { creatorId: true } })
     if (!existing) { res.status(404).json({ data: null, error: { code: 'NOT_FOUND', message: 'Set not found' } }); return }
     if (existing.creatorId !== req.userId) { res.status(403).json({ data: null, error: { code: 'FORBIDDEN', message: 'Not your set' } }); return }
-    const { questions: _, ...updateData } = parse.data
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { questions: _questions, ...updateData } = parse.data
     const set = await prisma.questionSet.update({
       where: { id },
       data: updateData,
@@ -143,6 +145,19 @@ router.delete('/:id', requireAuth, async (req: AuthRequest, res: Response): Prom
     await prisma.questionSet.delete({ where: { id } })
     res.json({ data: { id }, error: null })
   } catch (err: unknown) {
+    // A foreign-key violation (P2003) means a GameSession still references this
+    // set.  Deleting the set would orphan game history, which we want to preserve,
+    // so we surface a 409 Conflict instead.
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2003') {
+      res.status(409).json({
+        data: null,
+        error: {
+          code: 'SET_IN_USE',
+          message: 'This study set was used in a live game and cannot be deleted while game history exists.',
+        },
+      })
+      return
+    }
     logger.error('set_delete_error', { userId: req.userId, id, error: err instanceof Error ? err.message : String(err) })
     res.status(500).json({ data: null, error: { code: 'INTERNAL_ERROR', message: 'Failed to delete set' } })
   }

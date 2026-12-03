@@ -1,0 +1,10 @@
+node_modules/
+test-results/
+test-results-*/
+playwright-report/
+.env*
+# raw logs may contain request bodies; keep them local
+artifacts/logs/
+.mobile-web-dist/
+# PowerSchool HAC pages/JS and real student data: never commit
+artifacts/private/

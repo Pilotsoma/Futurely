@@ -1,0 +1,10 @@
+{
+  "status": 401,
+  "body": {
+    "data": null,
+    "error": {
+      "code": "NO_SCHOOL_SESSION",
+      "message": "No active school session. Please log in to your school portal first."
+    }
+  }
+}

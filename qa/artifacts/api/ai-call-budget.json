@@ -1,0 +1,6 @@
+{
+  "/colleges/:id/insights": 2,
+  "/roadmap/insights": 1,
+  "/ai/chat": 1,
+  "/ai/study-plan": 1
+}

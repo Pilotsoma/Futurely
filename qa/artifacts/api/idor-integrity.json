@@ -1,0 +1,22 @@
+{
+  "assignment": {
+    "completed": false,
+    "dueDate": "2026-12-06T02:21:46.329"
+  },
+  "set": {
+    "title": "A private set"
+  },
+  "questions": {
+    "n": 1
+  },
+  "notification": {
+    "read": false
+  },
+  "aiSession": {
+    "userId": 382,
+    "title": "A chat"
+  },
+  "college": {
+    "n": 1
+  }
+}

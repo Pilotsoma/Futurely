@@ -1,0 +1,10 @@
+{
+  "status": 500,
+  "body": {
+    "data": null,
+    "error": {
+      "code": "INTERNAL_ERROR",
+      "message": "Failed to delete set"
+    }
+  }
+}

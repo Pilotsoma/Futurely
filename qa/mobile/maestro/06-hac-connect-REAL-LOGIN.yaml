@@ -1,0 +1,15 @@
+# REAL HAC LOGIN — counts against the run-wide budget of 3. See README before running.
+appId: ai.myfuturely.app
+---
+- launchApp
+- tapOn: "e.g. Katy ISD"
+- inputText: "Katy"
+- tapOn: "Katy ISD"
+- tapOn: "Username"
+- inputText: ${HAC_USERNAME}
+- tapOn: "Password"
+- inputText: ${HAC_PASSWORD}
+- tapOn: "Connect securely"
+- extendedWaitUntil: { visible: "Today", timeout: 90000 }
+- tapOn: "Grades"
+- takeScreenshot: ../../artifacts/private/maestro-06-grades   # student data: private folder only

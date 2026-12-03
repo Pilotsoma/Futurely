@@ -1,0 +1,1201 @@
+[
+  {
+    "email": "qa+17962510738291@myfuturely.ai",
+    "id": 3,
+    "purpose": "explore-A",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:37:53.959Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962512831111@myfuturely.ai",
+    "id": 4,
+    "purpose": "register-validation",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:41:23.481Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962512911541@myfuturely.ai",
+    "id": 5,
+    "purpose": "register-validation",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:41:31.175Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962512911542@myfuturely.ai",
+    "id": 6,
+    "purpose": "auth-lifecycle",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:41:31.319Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962513162081@myfuturely.ai",
+    "id": 7,
+    "purpose": "auth-lifecycle",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:41:56.588Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962513162082@myfuturely.ai",
+    "id": 8,
+    "purpose": "register-validation",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:41:56.815Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962513172221@myfuturely.ai",
+    "id": 9,
+    "purpose": "auth-lifecycle",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:41:57.539Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962513182341@myfuturely.ai",
+    "id": 10,
+    "purpose": "auth-lifecycle",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:41:58.620Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962513212451@myfuturely.ai",
+    "id": 11,
+    "purpose": "auth-lifecycle",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:42:01.150Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962513212452@myfuturely.ai",
+    "id": 12,
+    "purpose": "lockout",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:42:01.463Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962513222453@myfuturely.ai",
+    "id": 13,
+    "purpose": "delete-account",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:42:03.361Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962514003561@myfuturely.ai",
+    "id": 14,
+    "purpose": "cookie-auth",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:43:20.221Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962514003562@myfuturely.ai",
+    "id": 15,
+    "purpose": "idor-A",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:43:20.373Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962514003563@myfuturely.ai",
+    "id": 16,
+    "purpose": "idor-B",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:43:20.492Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962514013811@myfuturely.ai",
+    "id": 17,
+    "purpose": "idor-A",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:43:21.767Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962514013812@myfuturely.ai",
+    "id": 18,
+    "purpose": "idor-B",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:43:21.894Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962514023921@myfuturely.ai",
+    "id": 19,
+    "purpose": "idor-A",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:43:22.625Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962514023922@myfuturely.ai",
+    "id": 20,
+    "purpose": "idor-B",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:43:22.763Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962514023923@myfuturely.ai",
+    "id": 21,
+    "purpose": "counselor-victim",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:43:23.063Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962514033924@myfuturely.ai",
+    "id": 22,
+    "purpose": "self-registered-COUNSELOR",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:43:23.204Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962514034031@myfuturely.ai",
+    "id": 23,
+    "purpose": "self-registered-TEACHER",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:43:23.847Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962514044141@myfuturely.ai",
+    "id": 24,
+    "purpose": "self-registered-PARENT",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:43:24.400Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962514044142@myfuturely.ai",
+    "id": 25,
+    "purpose": "parent-victim",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:43:24.534Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962514044143@myfuturely.ai",
+    "id": 26,
+    "purpose": "action-item-owner",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:43:24.728Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962514044144@myfuturely.ai",
+    "id": 27,
+    "purpose": "action-item-other",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:43:24.856Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962514044145@myfuturely.ai",
+    "id": 28,
+    "purpose": "self-registered-COUNSELOR",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:43:24.986Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962515315211@myfuturely.ai",
+    "id": 29,
+    "purpose": "validation",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:45:31.230Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962515315371@myfuturely.ai",
+    "id": 30,
+    "purpose": "validation",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:45:31.960Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962515325481@myfuturely.ai",
+    "id": 31,
+    "purpose": "features",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:45:32.788Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962515335641@myfuturely.ai",
+    "id": 32,
+    "purpose": "features",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:45:33.641Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962515345781@myfuturely.ai",
+    "id": 33,
+    "purpose": "features",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:45:34.424Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962515345891@myfuturely.ai",
+    "id": 34,
+    "purpose": "features",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:45:35.060Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962515356001@myfuturely.ai",
+    "id": 35,
+    "purpose": "features",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:45:35.831Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962515366002@myfuturely.ai",
+    "id": 36,
+    "purpose": "game-player",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:45:36.194Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962515366111@myfuturely.ai",
+    "id": 37,
+    "purpose": "features",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:45:36.883Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962515576941@myfuturely.ai",
+    "id": 38,
+    "purpose": "features",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:45:57.357Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962515606942@myfuturely.ai",
+    "id": 39,
+    "purpose": "game-player",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:46:00.220Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962516548191@myfuturely.ai",
+    "id": 40,
+    "purpose": "hac-linked",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:47:34.750Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962518911811@myfuturely.ai",
+    "id": 42,
+    "purpose": "hac-linked",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:51:31.658Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962519974471@myfuturely.ai",
+    "id": 43,
+    "purpose": "hac-wrong-creds",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:53:17.421Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962521106291@myfuturely.ai",
+    "id": 44,
+    "purpose": "sec-dev-escalation-attacker",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:55:10.629Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962521106292@myfuturely.ai",
+    "id": 45,
+    "purpose": "sec-dev-escalation-victim",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:55:10.767Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962521927841@myfuturely.ai",
+    "id": 46,
+    "purpose": "gpa-consistency",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:56:32.571Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962522048841@myfuturely.ai",
+    "id": 47,
+    "purpose": "gpa-consistency",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:56:44.887Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962522139771@myfuturely.ai",
+    "id": 48,
+    "purpose": "gpa-consistency",
+    "platform": "api",
+    "createdAt": "2026-12-02T22:56:53.333Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962524524001@myfuturely.ai",
+    "purpose": "web-signup-web-desktop",
+    "platform": "web-desktop",
+    "createdAt": "2026-12-02T23:00:58.308Z",
+    "id": 49,
+    "deleted": true
+  },
+  {
+    "email": "qa+17962524584002@myfuturely.ai",
+    "id": 50,
+    "purpose": "web-login-web-desktop",
+    "platform": "web-desktop",
+    "createdAt": "2026-12-02T23:00:58.867Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962525796311@myfuturely.ai",
+    "id": 51,
+    "purpose": "web-forgot-web-desktop",
+    "platform": "web-desktop",
+    "createdAt": "2026-12-02T23:02:59.570Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962525867261@myfuturely.ai",
+    "id": 52,
+    "purpose": "web-hac-ui-web-desktop",
+    "platform": "web-desktop",
+    "createdAt": "2026-12-02T23:03:06.381Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962527229041@myfuturely.ai",
+    "id": 53,
+    "purpose": "web-login-web-desktop",
+    "platform": "web-desktop",
+    "createdAt": "2026-12-02T23:05:22.895Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962527860031@myfuturely.ai",
+    "id": 54,
+    "purpose": "web-hac-ui-web-desktop",
+    "platform": "web-desktop",
+    "createdAt": "2026-12-02T23:06:26.681Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962529301861@myfuturely.ai",
+    "purpose": "web-signup-web-desktop",
+    "platform": "web-desktop",
+    "createdAt": "2026-12-02T23:08:50.209Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962529943531@myfuturely.ai",
+    "id": 55,
+    "purpose": "web-login-web-desktop",
+    "platform": "web-desktop",
+    "createdAt": "2026-12-02T23:09:54.547Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962529994511@myfuturely.ai",
+    "id": 56,
+    "purpose": "web-forgot-web-desktop",
+    "platform": "web-desktop",
+    "createdAt": "2026-12-02T23:09:59.934Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962530065401@myfuturely.ai",
+    "id": 57,
+    "purpose": "web-hac-ui-web-desktop",
+    "platform": "web-desktop",
+    "createdAt": "2026-12-02T23:10:06.193Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962530336831@myfuturely.ai",
+    "purpose": "web-signup-web-desktop",
+    "platform": "web-desktop",
+    "createdAt": "2026-12-02T23:10:39.806Z",
+    "id": 58,
+    "deleted": true
+  },
+  {
+    "email": "qa+17962530396832@myfuturely.ai",
+    "id": 59,
+    "purpose": "web-login-web-desktop",
+    "platform": "web-desktop",
+    "createdAt": "2026-12-02T23:10:40.090Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962530458651@myfuturely.ai",
+    "id": 60,
+    "purpose": "web-forgot-web-desktop",
+    "platform": "web-desktop",
+    "createdAt": "2026-12-02T23:10:45.484Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962530519541@myfuturely.ai",
+    "id": 61,
+    "purpose": "web-hac-ui-web-desktop",
+    "platform": "web-desktop",
+    "createdAt": "2026-12-02T23:10:51.704Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962530730511@myfuturely.ai",
+    "purpose": "web-signup-web-pixel7",
+    "platform": "web-pixel7",
+    "createdAt": "2026-12-02T23:11:18.925Z",
+    "id": 62,
+    "deleted": true
+  },
+  {
+    "email": "qa+17962530790512@myfuturely.ai",
+    "id": 63,
+    "purpose": "web-login-web-pixel7",
+    "platform": "web-pixel7",
+    "createdAt": "2026-12-02T23:11:19.266Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962530832391@myfuturely.ai",
+    "id": 64,
+    "purpose": "web-forgot-web-pixel7",
+    "platform": "web-pixel7",
+    "createdAt": "2026-12-02T23:11:24.107Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962530893301@myfuturely.ai",
+    "id": 65,
+    "purpose": "web-hac-ui-web-pixel7",
+    "platform": "web-pixel7",
+    "createdAt": "2026-12-02T23:11:29.412Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962531134201@myfuturely.ai",
+    "purpose": "web-signup-web-iphone14",
+    "platform": "web-iphone14",
+    "createdAt": "2026-12-02T23:11:58.442Z",
+    "id": 66,
+    "deleted": true
+  },
+  {
+    "email": "qa+17962531184202@myfuturely.ai",
+    "id": 67,
+    "purpose": "web-login-web-iphone14",
+    "platform": "web-iphone14",
+    "createdAt": "2026-12-02T23:11:58.780Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962531235981@myfuturely.ai",
+    "id": 68,
+    "purpose": "web-forgot-web-iphone14",
+    "platform": "web-iphone14",
+    "createdAt": "2026-12-02T23:12:03.487Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962531286841@myfuturely.ai",
+    "id": 69,
+    "purpose": "web-hac-ui-web-iphone14",
+    "platform": "web-iphone14",
+    "createdAt": "2026-12-02T23:12:08.778Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962532188871@myfuturely.ai",
+    "id": 70,
+    "purpose": "web-app-web-desktop",
+    "platform": "web-desktop",
+    "createdAt": "2026-12-02T23:13:38.960Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962532198872@myfuturely.ai",
+    "id": 71,
+    "purpose": "web-gpa-web-desktop",
+    "platform": "web-desktop",
+    "createdAt": "2026-12-02T23:13:39.208Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962532230191@myfuturely.ai",
+    "id": 72,
+    "purpose": "web-app-web-desktop",
+    "platform": "web-desktop",
+    "createdAt": "2026-12-02T23:13:43.368Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962533551981@myfuturely.ai",
+    "id": 73,
+    "purpose": "web-app-web-desktop",
+    "platform": "web-desktop",
+    "createdAt": "2026-12-02T23:15:55.662Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962533731982@myfuturely.ai",
+    "id": 74,
+    "purpose": "web-unlink-web-desktop",
+    "platform": "web-desktop",
+    "createdAt": "2026-12-02T23:16:13.412Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962534175541@myfuturely.ai",
+    "id": 75,
+    "purpose": "web-app-web-desktop",
+    "platform": "web-desktop",
+    "createdAt": "2026-12-02T23:16:57.710Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962534175542@myfuturely.ai",
+    "id": 76,
+    "purpose": "web-gpa-web-desktop",
+    "platform": "web-desktop",
+    "createdAt": "2026-12-02T23:16:57.957Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962534507591@myfuturely.ai",
+    "id": 77,
+    "purpose": "web-app-web-desktop",
+    "platform": "web-desktop",
+    "createdAt": "2026-12-02T23:17:30.841Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962534507592@myfuturely.ai",
+    "id": 78,
+    "purpose": "web-gpa-web-desktop",
+    "platform": "web-desktop",
+    "createdAt": "2026-12-02T23:17:31.108Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962534749811@myfuturely.ai",
+    "id": 79,
+    "purpose": "web-app-web-desktop",
+    "platform": "web-desktop",
+    "createdAt": "2026-12-02T23:17:54.322Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962534919812@myfuturely.ai",
+    "id": 80,
+    "purpose": "web-unlink-web-desktop",
+    "platform": "web-desktop",
+    "createdAt": "2026-12-02T23:18:12.039Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962535152581@myfuturely.ai",
+    "id": 81,
+    "purpose": "web-offline-web-desktop",
+    "platform": "web-desktop",
+    "createdAt": "2026-12-02T23:18:35.722Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962535243661@myfuturely.ai",
+    "id": 82,
+    "purpose": "web-slow3g-web-desktop",
+    "platform": "web-desktop",
+    "createdAt": "2026-12-02T23:18:44.719Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962535533662@myfuturely.ai",
+    "id": 83,
+    "purpose": "web-dblclick-web-desktop",
+    "platform": "web-desktop",
+    "createdAt": "2026-12-02T23:19:13.383Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962535554881@myfuturely.ai",
+    "id": 84,
+    "purpose": "web-app-web-pixel7",
+    "platform": "web-pixel7",
+    "createdAt": "2026-12-02T23:19:15.955Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962535564882@myfuturely.ai",
+    "id": 85,
+    "purpose": "web-gpa-web-pixel7",
+    "platform": "web-pixel7",
+    "createdAt": "2026-12-02T23:19:16.200Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962535807061@myfuturely.ai",
+    "id": 86,
+    "purpose": "web-app-web-pixel7",
+    "platform": "web-pixel7",
+    "createdAt": "2026-12-02T23:19:40.217Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962535987062@myfuturely.ai",
+    "id": 87,
+    "purpose": "web-unlink-web-pixel7",
+    "platform": "web-pixel7",
+    "createdAt": "2026-12-02T23:19:58.394Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962536229901@myfuturely.ai",
+    "id": 88,
+    "purpose": "web-offline-web-pixel7",
+    "platform": "web-pixel7",
+    "createdAt": "2026-12-02T23:20:22.863Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962536321001@myfuturely.ai",
+    "id": 89,
+    "purpose": "web-slow3g-web-pixel7",
+    "platform": "web-pixel7",
+    "createdAt": "2026-12-02T23:20:32.287Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962536611002@myfuturely.ai",
+    "id": 90,
+    "purpose": "web-dblclick-web-pixel7",
+    "platform": "web-pixel7",
+    "createdAt": "2026-12-02T23:21:01.173Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962536632211@myfuturely.ai",
+    "id": 91,
+    "purpose": "web-app-web-iphone14",
+    "platform": "web-iphone14",
+    "createdAt": "2026-12-02T23:21:03.798Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962536632212@myfuturely.ai",
+    "id": 92,
+    "purpose": "web-gpa-web-iphone14",
+    "platform": "web-iphone14",
+    "createdAt": "2026-12-02T23:21:04.042Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962536884371@myfuturely.ai",
+    "id": 93,
+    "purpose": "web-app-web-iphone14",
+    "platform": "web-iphone14",
+    "createdAt": "2026-12-02T23:21:28.237Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962537064372@myfuturely.ai",
+    "id": 94,
+    "purpose": "web-unlink-web-iphone14",
+    "platform": "web-iphone14",
+    "createdAt": "2026-12-02T23:21:46.539Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962537307231@myfuturely.ai",
+    "id": 95,
+    "purpose": "web-offline-web-iphone14",
+    "platform": "web-iphone14",
+    "createdAt": "2026-12-02T23:22:11.126Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962537408321@myfuturely.ai",
+    "id": 96,
+    "purpose": "web-slow3g-web-iphone14",
+    "platform": "web-iphone14",
+    "createdAt": "2026-12-02T23:22:20.479Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962537698322@myfuturely.ai",
+    "id": 97,
+    "purpose": "web-dblclick-web-iphone14",
+    "platform": "web-iphone14",
+    "createdAt": "2026-12-02T23:22:49.351Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962538821301@myfuturely.ai",
+    "purpose": "mobile-web-signup",
+    "platform": "mobile-web",
+    "createdAt": "2026-12-02T23:24:48.752Z",
+    "id": 98,
+    "deleted": true
+  },
+  {
+    "email": "qa+17962539092331@myfuturely.ai",
+    "id": 99,
+    "purpose": "mobile-web-login-errors",
+    "platform": "mobile-web",
+    "createdAt": "2026-12-02T23:25:09.624Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962539203151@myfuturely.ai",
+    "id": 100,
+    "purpose": "mobile-web-tabs",
+    "platform": "mobile-web",
+    "createdAt": "2026-12-02T23:25:20.303Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962540404251@myfuturely.ai",
+    "id": 101,
+    "purpose": "mobile-web-hac-ui",
+    "platform": "mobile-web",
+    "createdAt": "2026-12-02T23:27:20.991Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962540645151@myfuturely.ai",
+    "id": 102,
+    "purpose": "mobile-web-features",
+    "platform": "mobile-web",
+    "createdAt": "2026-12-02T23:27:44.317Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962541846281@myfuturely.ai",
+    "id": 103,
+    "purpose": "mobile-web-relaunch",
+    "platform": "mobile-web",
+    "createdAt": "2026-12-02T23:29:44.952Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962543478401@myfuturely.ai",
+    "purpose": "mobile-web-signup",
+    "platform": "mobile-web",
+    "createdAt": "2026-12-02T23:32:34.178Z",
+    "id": 104,
+    "deleted": true
+  },
+  {
+    "email": "qa+17962543779411@myfuturely.ai",
+    "id": 105,
+    "purpose": "mobile-web-login-errors",
+    "platform": "mobile-web",
+    "createdAt": "2026-12-02T23:32:57.701Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962543880291@myfuturely.ai",
+    "id": 106,
+    "purpose": "mobile-web-tabs",
+    "platform": "mobile-web",
+    "createdAt": "2026-12-02T23:33:08.657Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962544221171@myfuturely.ai",
+    "id": 107,
+    "purpose": "mobile-web-hac-ui",
+    "platform": "mobile-web",
+    "createdAt": "2026-12-02T23:33:42.285Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962544552071@myfuturely.ai",
+    "id": 108,
+    "purpose": "mobile-web-features",
+    "platform": "mobile-web",
+    "createdAt": "2026-12-02T23:34:15.898Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962544892951@myfuturely.ai",
+    "id": 109,
+    "purpose": "mobile-web-relaunch",
+    "platform": "mobile-web",
+    "createdAt": "2026-12-02T23:34:49.571Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962545374541@myfuturely.ai",
+    "id": 110,
+    "purpose": "mobile-web-debug",
+    "platform": "mobile-web",
+    "createdAt": "2026-12-02T23:35:37.701Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962545755901@myfuturely.ai",
+    "purpose": "mobile-web-signup",
+    "platform": "mobile-web",
+    "createdAt": "2026-12-02T23:36:22.589Z",
+    "id": 111,
+    "deleted": true
+  },
+  {
+    "email": "qa+17962545966971@myfuturely.ai",
+    "id": 112,
+    "purpose": "mobile-web-login-errors",
+    "platform": "mobile-web",
+    "createdAt": "2026-12-02T23:36:37.036Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962546077791@myfuturely.ai",
+    "id": 113,
+    "purpose": "mobile-web-tabs",
+    "platform": "mobile-web",
+    "createdAt": "2026-12-02T23:36:48.021Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962546337792@myfuturely.ai",
+    "id": 114,
+    "purpose": "mobile-web-hac-ui",
+    "platform": "mobile-web",
+    "createdAt": "2026-12-02T23:37:13.407Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962546438851@myfuturely.ai",
+    "id": 115,
+    "purpose": "mobile-web-features",
+    "platform": "mobile-web",
+    "createdAt": "2026-12-02T23:37:24.146Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962547649961@myfuturely.ai",
+    "id": 116,
+    "purpose": "mobile-web-relaunch",
+    "platform": "mobile-web",
+    "createdAt": "2026-12-02T23:39:24.797Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962548301971@myfuturely.ai",
+    "id": 117,
+    "purpose": "mobile-web-hac-ui",
+    "platform": "mobile-web",
+    "createdAt": "2026-12-02T23:40:30.662Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962548412801@myfuturely.ai",
+    "id": 118,
+    "purpose": "mobile-web-features",
+    "platform": "mobile-web",
+    "createdAt": "2026-12-02T23:40:41.486Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962555195411@myfuturely.ai",
+    "id": 119,
+    "purpose": "parity-web-mobile",
+    "platform": "mobile-web",
+    "createdAt": "2026-12-02T23:51:59.259Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962555927631@myfuturely.ai",
+    "id": 120,
+    "purpose": "parity-web-mobile",
+    "platform": "mobile-web",
+    "createdAt": "2026-12-02T23:53:12.831Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962556770931@myfuturely.ai",
+    "id": 121,
+    "purpose": "auth-lifecycle",
+    "platform": "api",
+    "createdAt": "2026-12-02T23:54:37.742Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962556770932@myfuturely.ai",
+    "id": 122,
+    "purpose": "register-validation",
+    "platform": "api",
+    "createdAt": "2026-12-02T23:54:37.918Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962556781061@myfuturely.ai",
+    "id": 123,
+    "purpose": "auth-lifecycle",
+    "platform": "api",
+    "createdAt": "2026-12-02T23:54:38.477Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962556791171@myfuturely.ai",
+    "id": 124,
+    "purpose": "auth-lifecycle",
+    "platform": "api",
+    "createdAt": "2026-12-02T23:54:39.463Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962556811291@myfuturely.ai",
+    "id": 125,
+    "purpose": "auth-lifecycle",
+    "platform": "api",
+    "createdAt": "2026-12-02T23:54:41.847Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962556811292@myfuturely.ai",
+    "id": 126,
+    "purpose": "lockout",
+    "platform": "api",
+    "createdAt": "2026-12-02T23:54:42.104Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962556831293@myfuturely.ai",
+    "id": 127,
+    "purpose": "delete-account",
+    "platform": "api",
+    "createdAt": "2026-12-02T23:54:43.880Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962556841294@myfuturely.ai",
+    "id": 128,
+    "purpose": "cookie-auth",
+    "platform": "api",
+    "createdAt": "2026-12-02T23:54:44.549Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962556841295@myfuturely.ai",
+    "id": 129,
+    "purpose": "idor-A",
+    "platform": "api",
+    "createdAt": "2026-12-02T23:54:44.679Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962556841296@myfuturely.ai",
+    "id": 130,
+    "purpose": "idor-B",
+    "platform": "api",
+    "createdAt": "2026-12-02T23:54:44.809Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962556851581@myfuturely.ai",
+    "id": 131,
+    "purpose": "idor-A",
+    "platform": "api",
+    "createdAt": "2026-12-02T23:54:45.887Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962556851582@myfuturely.ai",
+    "id": 132,
+    "purpose": "idor-B",
+    "platform": "api",
+    "createdAt": "2026-12-02T23:54:46.015Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962556861691@myfuturely.ai",
+    "id": 133,
+    "purpose": "idor-A",
+    "platform": "api",
+    "createdAt": "2026-12-02T23:54:46.732Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962556861692@myfuturely.ai",
+    "id": 134,
+    "purpose": "idor-B",
+    "platform": "api",
+    "createdAt": "2026-12-02T23:54:46.855Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962556871693@myfuturely.ai",
+    "id": 135,
+    "purpose": "counselor-victim",
+    "platform": "api",
+    "createdAt": "2026-12-02T23:54:47.157Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962556871694@myfuturely.ai",
+    "id": 136,
+    "purpose": "self-registered-COUNSELOR",
+    "platform": "api",
+    "createdAt": "2026-12-02T23:54:47.304Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962556871801@myfuturely.ai",
+    "id": 137,
+    "purpose": "self-registered-TEACHER",
+    "platform": "api",
+    "createdAt": "2026-12-02T23:54:47.889Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962556881911@myfuturely.ai",
+    "id": 138,
+    "purpose": "self-registered-PARENT",
+    "platform": "api",
+    "createdAt": "2026-12-02T23:54:48.422Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962556881912@myfuturely.ai",
+    "id": 139,
+    "purpose": "parent-victim",
+    "platform": "api",
+    "createdAt": "2026-12-02T23:54:48.544Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962556881913@myfuturely.ai",
+    "id": 140,
+    "purpose": "action-item-owner",
+    "platform": "api",
+    "createdAt": "2026-12-02T23:54:48.713Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962556881914@myfuturely.ai",
+    "id": 141,
+    "purpose": "action-item-other",
+    "platform": "api",
+    "createdAt": "2026-12-02T23:54:48.835Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962556881915@myfuturely.ai",
+    "id": 142,
+    "purpose": "self-registered-COUNSELOR",
+    "platform": "api",
+    "createdAt": "2026-12-02T23:54:48.955Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962556891916@myfuturely.ai",
+    "id": 143,
+    "purpose": "validation",
+    "platform": "api",
+    "createdAt": "2026-12-02T23:54:49.140Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962556892021@myfuturely.ai",
+    "id": 144,
+    "purpose": "validation",
+    "platform": "api",
+    "createdAt": "2026-12-02T23:54:49.817Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962556902131@myfuturely.ai",
+    "id": 145,
+    "purpose": "features",
+    "platform": "api",
+    "createdAt": "2026-12-02T23:54:50.572Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962556912301@myfuturely.ai",
+    "id": 146,
+    "purpose": "features",
+    "platform": "api",
+    "createdAt": "2026-12-02T23:54:51.318Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962556912411@myfuturely.ai",
+    "id": 147,
+    "purpose": "features",
+    "platform": "api",
+    "createdAt": "2026-12-02T23:54:52.019Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962556922412@myfuturely.ai",
+    "id": 148,
+    "purpose": "game-player",
+    "platform": "api",
+    "createdAt": "2026-12-02T23:54:52.827Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962556932521@myfuturely.ai",
+    "id": 149,
+    "purpose": "features",
+    "platform": "api",
+    "createdAt": "2026-12-02T23:54:53.521Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962556932522@myfuturely.ai",
+    "id": 150,
+    "purpose": "sec-dev-escalation-attacker",
+    "platform": "api",
+    "createdAt": "2026-12-02T23:54:54.003Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962556942523@myfuturely.ai",
+    "id": 151,
+    "purpose": "sec-dev-escalation-victim",
+    "platform": "api",
+    "createdAt": "2026-12-02T23:54:54.142Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17962556942931@myfuturely.ai",
+    "id": 152,
+    "purpose": "gpa-consistency",
+    "platform": "api",
+    "createdAt": "2026-12-02T23:54:54.917Z",
+    "deleted": true
+  }
+]

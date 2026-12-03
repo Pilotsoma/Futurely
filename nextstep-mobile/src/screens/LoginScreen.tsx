@@ -397,7 +397,7 @@ export default function LoginScreen(): React.JSX.Element {
     setOtpLoading(true)
 
     try {
-      await authApi.sendOtp({ email: normalizedEmail })
+      await authApi.sendOtp({ email: normalizedEmail, name: name.trim() || undefined })
       setOtpSent(true)
     } catch (error) {
       setRegisterError(

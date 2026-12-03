@@ -1,0 +1,2771 @@
+{
+  "config": {
+    "argv": [
+      "/opt/node22/bin/node",
+      "/home/user/Futurely/qa/node_modules/.bin/playwright",
+      "test",
+      "--project=api",
+      "--grep-invert",
+      "F18 college insights|F19 roadmap|F20 AI chat|HAC link \\+ grades \\+ GPA"
+    ],
+    "configFile": "/home/user/Futurely/qa/playwright.config.ts",
+    "rootDir": "/home/user/Futurely/qa",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/home/user/Futurely/qa/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "api",
+        "name": "api",
+        "testDir": "/home/user/Futurely/qa/api",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 120000
+      },
+      {
+        "outputDir": "/home/user/Futurely/qa/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "web-desktop",
+        "name": "web-desktop",
+        "testDir": "/home/user/Futurely/qa/web",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 120000
+      },
+      {
+        "outputDir": "/home/user/Futurely/qa/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "web-pixel7",
+        "name": "web-pixel7",
+        "testDir": "/home/user/Futurely/qa/web",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 120000
+      },
+      {
+        "outputDir": "/home/user/Futurely/qa/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "web-iphone14",
+        "name": "web-iphone14",
+        "testDir": "/home/user/Futurely/qa/web",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 120000
+      },
+      {
+        "outputDir": "/home/user/Futurely/qa/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "mobile-web",
+        "name": "mobile-web",
+        "testDir": "/home/user/Futurely/qa/mobile/web",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 120000
+      },
+      {
+        "outputDir": "/home/user/Futurely/qa/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "prod-smoke",
+        "name": "prod-smoke",
+        "testDir": "/home/user/Futurely/qa/prod",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 120000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "artifacts/results.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.63.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "api/01-platform.spec.ts",
+      "file": "api/01-platform.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "platform",
+          "file": "api/01-platform.spec.ts",
+          "line": 10,
+          "column": 6,
+          "specs": [
+            {
+              "title": "F35 GET /health returns ok and does not leak infrastructure details",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 34,
+                      "error": {
+                        "message": "Error: unauthenticated /health should not expose the database host\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeUndefined\u001b[2m()\u001b[22m\n\nReceived: \u001b[31m\"localhost:5432\"\u001b[39m",
+                        "stack": "Error: unauthenticated /health should not expose the database host\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeUndefined\u001b[2m()\u001b[22m\n\nReceived: \u001b[31m\"localhost:5432\"\u001b[39m\n    at /home/user/Futurely/qa/api/01-platform.spec.ts:17:95",
+                        "location": {
+                          "file": "/home/user/Futurely/qa/api/01-platform.spec.ts",
+                          "column": 95,
+                          "line": 17
+                        },
+                        "snippet": "  15 |     evidence('health', r.body)\n  16 |     // Finding API-HEALTH-LEAK: the unauthenticated health check returns the DB host, and on failure the raw driver error message.\n> 17 |     expect.soft(r.body.dbHost, 'unauthenticated /health should not expose the database host').toBeUndefined()\n     |                                                                                               ^\n  18 |   })\n  19 |\n  20 |   test('F35 GET /version', async () => {"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/home/user/Futurely/qa/api/01-platform.spec.ts",
+                            "column": 95,
+                            "line": 17
+                          },
+                          "message": "Error: unauthenticated /health should not expose the database host\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeUndefined\u001b[2m()\u001b[22m\n\nReceived: \u001b[31m\"localhost:5432\"\u001b[39m\n\n  15 |     evidence('health', r.body)\n  16 |     // Finding API-HEALTH-LEAK: the unauthenticated health check returns the DB host, and on failure the raw driver error message.\n> 17 |     expect.soft(r.body.dbHost, 'unauthenticated /health should not expose the database host').toBeUndefined()\n     |                                                                                               ^\n  18 |   })\n  19 |\n  20 |   test('F35 GET /version', async () => {\n    at /home/user/Futurely/qa/api/01-platform.spec.ts:17:95"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:36.989Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/home/user/Futurely/qa/test-results/01-platform-platform-F35-G-79903-leak-infrastructure-details-api/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/home/user/Futurely/qa/api/01-platform.spec.ts",
+                        "column": 95,
+                        "line": 17
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "fb08efefc31a006afac8-fe4397e0c5fa4a60829e",
+              "file": "api/01-platform.spec.ts",
+              "line": 11,
+              "column": 7
+            },
+            {
+              "title": "F35 GET /version",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 27,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:37.401Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "fb08efefc31a006afac8-76161c80555063ff0940",
+              "file": "api/01-platform.spec.ts",
+              "line": 20,
+              "column": 7
+            },
+            {
+              "title": "API sets core security headers (helmet)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 6,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:37.455Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "fb08efefc31a006afac8-b043e60c9a0c9e386161",
+              "file": "api/01-platform.spec.ts",
+              "line": 26,
+              "column": 7
+            },
+            {
+              "title": "CORS: disallowed origin gets a clean 403, allowed origin is echoed with credentials",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 11,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:37.476Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "fb08efefc31a006afac8-99d7dc3789edd9ecccd5",
+              "file": "api/01-platform.spec.ts",
+              "line": 36,
+              "column": 7
+            },
+            {
+              "title": "malformed JSON -> 400, oversized body -> 413, neither leaks a stack trace",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 9,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:37.494Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "fb08efefc31a006afac8-c717e04379c33eaee01e",
+              "file": "api/01-platform.spec.ts",
+              "line": 46,
+              "column": 7
+            },
+            {
+              "title": "unknown route returns 404 without a stack trace",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 5,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:37.512Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "fb08efefc31a006afac8-0529b67c2a97ae850435",
+              "file": "api/01-platform.spec.ts",
+              "line": 55,
+              "column": 7
+            },
+            {
+              "title": "F34 cron endpoints require the shared secret",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 50,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:37.526Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "fb08efefc31a006afac8-1dab9faf32d76bc44b4c",
+              "file": "api/01-platform.spec.ts",
+              "line": 61,
+              "column": 7
+            },
+            {
+              "title": "F07 OAuth endpoints fail cleanly when the provider is not configured",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 5,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:37.582Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "fb08efefc31a006afac8-00a48abfaa9336145b9b",
+              "file": "api/01-platform.spec.ts",
+              "line": 73,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "api/02-auth-lifecycle.spec.ts",
+      "file": "api/02-auth-lifecycle.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "auth lifecycle",
+          "file": "api/02-auth-lifecycle.spec.ts",
+          "line": 15,
+          "column": 6,
+          "specs": [
+            {
+              "title": "F02 send-otp rejects bad input",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 10,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:37.606Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "0a4c2c853aa34bfd16f1-1f7abbc301925b5f0b75",
+              "file": "api/02-auth-lifecycle.spec.ts",
+              "line": 20,
+              "column": 7
+            },
+            {
+              "title": "F02 register validation: missing/invalid fields, weak password, consent, OTP, COPPA",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 151,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:37.765Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "0a4c2c853aa34bfd16f1-4029f9e6db4fbc7d0acb",
+              "file": "api/02-auth-lifecycle.spec.ts",
+              "line": 29,
+              "column": 7
+            },
+            {
+              "title": "F02 happy-path signup returns tokens for mobile, cookies-only for web",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 8,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:37.922Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "0a4c2c853aa34bfd16f1-9b1c1807ac7448ba39ce",
+              "file": "api/02-auth-lifecycle.spec.ts",
+              "line": 63,
+              "column": 7
+            },
+            {
+              "title": "F02 duplicate signup with the same email is rejected",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 31,
+                      "error": {
+                        "message": "Error: upper-cased duplicate email should be rejected (409), not allowed to sign up again\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m409\u001b[39m\nReceived: \u001b[31m200\u001b[39m",
+                        "stack": "Error: upper-cased duplicate email should be rejected (409), not allowed to sign up again\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m409\u001b[39m\nReceived: \u001b[31m200\u001b[39m\n    at /home/user/Futurely/qa/api/02-auth-lifecycle.spec.ts:81:119",
+                        "location": {
+                          "file": "/home/user/Futurely/qa/api/02-auth-lifecycle.spec.ts",
+                          "column": 119,
+                          "line": 81
+                        },
+                        "snippet": "  79 |     const dupCase = await call('POST', '/auth/send-otp', { body: { email: upper }, headers: ip() })\n  80 |     evidence('duplicate-email-case', { status: dupCase.status, body: dupCase.body })\n> 81 |     expect.soft(dupCase.status, 'upper-cased duplicate email should be rejected (409), not allowed to sign up again').toBe(409)\n     |                                                                                                                       ^\n  82 |   })\n  83 |\n  84 |   test('F03 login: correct, wrong password, empty fields, unknown email, no enumeration', async () => {"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/home/user/Futurely/qa/api/02-auth-lifecycle.spec.ts",
+                            "column": 119,
+                            "line": 81
+                          },
+                          "message": "Error: upper-cased duplicate email should be rejected (409), not allowed to sign up again\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m409\u001b[39m\nReceived: \u001b[31m200\u001b[39m\n\n  79 |     const dupCase = await call('POST', '/auth/send-otp', { body: { email: upper }, headers: ip() })\n  80 |     evidence('duplicate-email-case', { status: dupCase.status, body: dupCase.body })\n> 81 |     expect.soft(dupCase.status, 'upper-cased duplicate email should be rejected (409), not allowed to sign up again').toBe(409)\n     |                                                                                                                       ^\n  82 |   })\n  83 |\n  84 |   test('F03 login: correct, wrong password, empty fields, unknown email, no enumeration', async () => {\n    at /home/user/Futurely/qa/api/02-auth-lifecycle.spec.ts:81:119"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:37.936Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/home/user/Futurely/qa/test-results/02-auth-lifecycle-auth-lif-ce970--the-same-email-is-rejected-api/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/home/user/Futurely/qa/api/02-auth-lifecycle.spec.ts",
+                        "column": 119,
+                        "line": 81
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "0a4c2c853aa34bfd16f1-22416dc88bec0944d33f",
+              "file": "api/02-auth-lifecycle.spec.ts",
+              "line": 72,
+              "column": 7
+            },
+            {
+              "title": "F03 login: correct, wrong password, empty fields, unknown email, no enumeration",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 482,
+                      "error": {
+                        "message": "Error: wrong-password and unknown-email messages should be identical (no account enumeration)\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m\"Invalid email or password\"\u001b[39m\nReceived: \u001b[31m\"Invalid email or password\u001b[7m. 4 attempts remaining before lockout.\u001b[27m\"\u001b[39m",
+                        "stack": "Error: wrong-password and unknown-email messages should be identical (no account enumeration)\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m\"Invalid email or password\"\u001b[39m\nReceived: \u001b[31m\"Invalid email or password\u001b[7m. 4 attempts remaining before lockout.\u001b[27m\"\u001b[39m\n    at /home/user/Futurely/qa/api/02-auth-lifecycle.spec.ts:105:133",
+                        "location": {
+                          "file": "/home/user/Futurely/qa/api/02-auth-lifecycle.spec.ts",
+                          "column": 133,
+                          "line": 105
+                        },
+                        "snippet": "  103 |     expect(unknown.status).toBe(401)\n  104 |     evidence('login-enumeration', { existing: wrong.body, unknown: unknown.body })\n> 105 |     expect.soft(wrong.body.error.message, 'wrong-password and unknown-email messages should be identical (no account enumeration)').toBe(unknown.body.error.message)\n      |                                                                                                                                     ^\n  106 |     // Reset the failed-attempt counter\n  107 |     expect((await call('POST', '/auth/login', { body: { email: s.email, password: env.qaPassword }, headers: ip() })).status).toBe(200)\n  108 |   })"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/home/user/Futurely/qa/api/02-auth-lifecycle.spec.ts",
+                            "column": 133,
+                            "line": 105
+                          },
+                          "message": "Error: wrong-password and unknown-email messages should be identical (no account enumeration)\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m\"Invalid email or password\"\u001b[39m\nReceived: \u001b[31m\"Invalid email or password\u001b[7m. 4 attempts remaining before lockout.\u001b[27m\"\u001b[39m\n\n  103 |     expect(unknown.status).toBe(401)\n  104 |     evidence('login-enumeration', { existing: wrong.body, unknown: unknown.body })\n> 105 |     expect.soft(wrong.body.error.message, 'wrong-password and unknown-email messages should be identical (no account enumeration)').toBe(unknown.body.error.message)\n      |                                                                                                                                     ^\n  106 |     // Reset the failed-attempt counter\n  107 |     expect((await call('POST', '/auth/login', { body: { email: s.email, password: env.qaPassword }, headers: ip() })).status).toBe(200)\n  108 |   })\n    at /home/user/Futurely/qa/api/02-auth-lifecycle.spec.ts:105:133"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:38.309Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/home/user/Futurely/qa/test-results/02-auth-lifecycle-auth-lif-4d9da-nknown-email-no-enumeration-api/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/home/user/Futurely/qa/api/02-auth-lifecycle.spec.ts",
+                        "column": 133,
+                        "line": 105
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "0a4c2c853aa34bfd16f1-04d34071a44c058c3f5e",
+              "file": "api/02-auth-lifecycle.spec.ts",
+              "line": 84,
+              "column": 7
+            },
+            {
+              "title": "F03 refresh rotates tokens and rejects reuse / garbage",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 116,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:39.300Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "0a4c2c853aa34bfd16f1-fb236a50bb75f2810c97",
+              "file": "api/02-auth-lifecycle.spec.ts",
+              "line": 110,
+              "column": 7
+            },
+            {
+              "title": "F03 logout revokes the refresh token (mobile body + web cookie)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 213,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:39.598Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "0a4c2c853aa34bfd16f1-0b79583561fcced85e0b",
+              "file": "api/02-auth-lifecycle.spec.ts",
+              "line": 123,
+              "column": 7
+            },
+            {
+              "title": "F04 password reset end to end",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 1530,
+                      "error": {
+                        "message": "Error: forgot-password should not reveal whether an account exists (expect a uniform 200)\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m200\u001b[39m\nReceived: \u001b[31m404\u001b[39m",
+                        "stack": "Error: forgot-password should not reveal whether an account exists (expect a uniform 200)\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m200\u001b[39m\nReceived: \u001b[31m404\u001b[39m\n    at /home/user/Futurely/qa/api/02-auth-lifecycle.spec.ts:147:119",
+                        "location": {
+                          "file": "/home/user/Futurely/qa/api/02-auth-lifecycle.spec.ts",
+                          "column": 119,
+                          "line": 147
+                        },
+                        "snippet": "  145 |     const unknown = await call('POST', '/auth/forgot-password', { body: { email: `nobody-${Date.now()}@myfuturely.ai` }, headers: ip() })\n  146 |     evidence('forgot-password-unknown', { status: unknown.status, body: unknown.body })\n> 147 |     expect.soft(unknown.status, 'forgot-password should not reveal whether an account exists (expect a uniform 200)').toBe(200)\n      |                                                                                                                       ^\n  148 |     expect((await call('POST', '/auth/forgot-password', { body: {}, headers: ip() })).status).toBe(400)\n  149 |\n  150 |     const fp = await call('POST', '/auth/forgot-password', { body: { email: s.email }, headers: ip() })"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/home/user/Futurely/qa/api/02-auth-lifecycle.spec.ts",
+                            "column": 119,
+                            "line": 147
+                          },
+                          "message": "Error: forgot-password should not reveal whether an account exists (expect a uniform 200)\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m200\u001b[39m\nReceived: \u001b[31m404\u001b[39m\n\n  145 |     const unknown = await call('POST', '/auth/forgot-password', { body: { email: `nobody-${Date.now()}@myfuturely.ai` }, headers: ip() })\n  146 |     evidence('forgot-password-unknown', { status: unknown.status, body: unknown.body })\n> 147 |     expect.soft(unknown.status, 'forgot-password should not reveal whether an account exists (expect a uniform 200)').toBe(200)\n      |                                                                                                                       ^\n  148 |     expect((await call('POST', '/auth/forgot-password', { body: {}, headers: ip() })).status).toBe(400)\n  149 |\n  150 |     const fp = await call('POST', '/auth/forgot-password', { body: { email: s.email }, headers: ip() })\n    at /home/user/Futurely/qa/api/02-auth-lifecycle.spec.ts:147:119"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:39.821Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/home/user/Futurely/qa/test-results/02-auth-lifecycle-auth-lif-98858-4-password-reset-end-to-end-api/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/home/user/Futurely/qa/api/02-auth-lifecycle.spec.ts",
+                        "column": 119,
+                        "line": 147
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "0a4c2c853aa34bfd16f1-cf2b68eb205cfc8fefa6",
+              "file": "api/02-auth-lifecycle.spec.ts",
+              "line": 142,
+              "column": 7
+            },
+            {
+              "title": "F05 email verification endpoints reject junk",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 4,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 116,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:41.675Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "0a4c2c853aa34bfd16f1-754660cf1b097b50577b",
+              "file": "api/02-auth-lifecycle.spec.ts",
+              "line": 172,
+              "column": 7
+            },
+            {
+              "title": "per-account lockout after 5 failed logins",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 4,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 682,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:41.980Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "0a4c2c853aa34bfd16f1-bb0b0868e91b10aad2e7",
+              "file": "api/02-auth-lifecycle.spec.ts",
+              "line": 181,
+              "column": 7
+            },
+            {
+              "title": "IP rate limits trigger on /auth/login and /auth/register",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 4,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 854,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:42.679Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "0a4c2c853aa34bfd16f1-dd9a6117902642576047",
+              "file": "api/02-auth-lifecycle.spec.ts",
+              "line": 193,
+              "column": 7
+            },
+            {
+              "title": "F08 account deletion requires the password and really removes the data",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 4,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 463,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:43.541Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "0a4c2c853aa34bfd16f1-d709ccdcfcd9438d1cae",
+              "file": "api/02-auth-lifecycle.spec.ts",
+              "line": 213,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "api/03-authz-idor.spec.ts",
+      "file": "api/03-authz-idor.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "authentication on every protected router",
+          "file": "api/03-authz-idor.spec.ts",
+          "line": 25,
+          "column": 6,
+          "specs": [
+            {
+              "title": "no token / garbage / expired / wrong-secret / alg=none / deleted-user tokens are all 401",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 4,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 395,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:44.023Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "65c34b8c32178dee97c6-fef59ffb8622e5005221",
+              "file": "api/03-authz-idor.spec.ts",
+              "line": 26,
+              "column": 7
+            },
+            {
+              "title": "access_token cookie is accepted the same way as a Bearer token",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 4,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 124,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:44.428Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "65c34b8c32178dee97c6-36c0200bb9753dbd7519",
+              "file": "api/03-authz-idor.spec.ts",
+              "line": 48,
+              "column": 7
+            }
+          ]
+        },
+        {
+          "title": "IDOR: user B against user A",
+          "file": "api/03-authz-idor.spec.ts",
+          "line": 55,
+          "column": 6,
+          "specs": [
+            {
+              "title": "B cannot read, change or delete A's resources",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 4,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 424,
+                      "error": {
+                        "message": "Error: cross-user requests should be refused with 403/404, not answered with a fake success\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"delete A college: DELETE /colleges/16 -> 200\",\u001b[39m\n\u001b[31m+   \"mark A notification read: POST /notifications/31/read -> 200\",\u001b[39m\n\u001b[31m+ ]\u001b[39m",
+                        "stack": "Error: cross-user requests should be refused with 403/404, not answered with a fake success\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"delete A college: DELETE /colleges/16 -> 200\",\u001b[39m\n\u001b[31m+   \"mark A notification read: POST /notifications/31/read -> 200\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n    at /home/user/Futurely/qa/api/03-authz-idor.spec.ts:137:115",
+                        "location": {
+                          "file": "/home/user/Futurely/qa/api/03-authz-idor.spec.ts",
+                          "column": 115,
+                          "line": 137
+                        },
+                        "snippet": "  135 |     expect(ai[0]?.userId).toBe(A.id)\n  136 |     expect(col[0].n).toBe(1)\n> 137 |     expect.soft(failures, 'cross-user requests should be refused with 403/404, not answered with a fake success').toEqual([])\n      |                                                                                                                   ^\n  138 |   })\n  139 |\n  140 |   test('B sees only B\\'s own data on list endpoints', async () => {"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/home/user/Futurely/qa/api/03-authz-idor.spec.ts",
+                            "column": 115,
+                            "line": 137
+                          },
+                          "message": "Error: cross-user requests should be refused with 403/404, not answered with a fake success\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"delete A college: DELETE /colleges/16 -> 200\",\u001b[39m\n\u001b[31m+   \"mark A notification read: POST /notifications/31/read -> 200\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n  135 |     expect(ai[0]?.userId).toBe(A.id)\n  136 |     expect(col[0].n).toBe(1)\n> 137 |     expect.soft(failures, 'cross-user requests should be refused with 403/404, not answered with a fake success').toEqual([])\n      |                                                                                                                   ^\n  138 |   })\n  139 |\n  140 |   test('B sees only B\\'s own data on list endpoints', async () => {\n    at /home/user/Futurely/qa/api/03-authz-idor.spec.ts:137:115"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:44.558Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/home/user/Futurely/qa/test-results/03-authz-idor-IDOR-user-B--fe874-nge-or-delete-A-s-resources-api/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/home/user/Futurely/qa/api/03-authz-idor.spec.ts",
+                        "column": 115,
+                        "line": 137
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "65c34b8c32178dee97c6-496e9c7db95be9e543d6",
+              "file": "api/03-authz-idor.spec.ts",
+              "line": 78,
+              "column": 7
+            },
+            {
+              "title": "B sees only B's own data on list endpoints",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 5,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 60,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:45.694Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "65c34b8c32178dee97c6-af8cc599d681bde401c0",
+              "file": "api/03-authz-idor.spec.ts",
+              "line": 140,
+              "column": 7
+            },
+            {
+              "title": "public profile endpoints do not leak private fields of another user",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 5,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 38,
+                      "error": {
+                        "message": "Error: /feed/user/profile/131 exposes: dateOfBirth, hacName, coppaConsentStatus, tosAcceptedAt, privacyAcceptedAt, ageConfirmedAt, dobCorrectionAttempts, accountStatus, lastSeenAt, deletedAt, autonomousConsentAcceptedAt\n/feed/users/131/profile exposes: dateOfBirth, hacName, emailVerificationToken, coppaConsentStatus, tosAcceptedAt, privacyAcceptedAt, ageConfirmedAt, dobCorrectionAttempts, accountStatus, deletedAt, autonomousConsentAcceptedAt\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/feed/user/profile/131 exposes: dateOfBirth, hacName, coppaConsentStatus, tosAcceptedAt, privacyAcceptedAt, ageConfirmedAt, dobCorrectionAttempts, accountStatus, lastSeenAt, deletedAt, autonomousConsentAcceptedAt\",\u001b[39m\n\u001b[31m+   \"/feed/users/131/profile exposes: dateOfBirth, hacName, emailVerificationToken, coppaConsentStatus, tosAcceptedAt, privacyAcceptedAt, ageConfirmedAt, dobCorrectionAttempts, accountStatus, deletedAt, autonomousConsentAcceptedAt\",\u001b[39m\n\u001b[31m+ ]\u001b[39m",
+                        "stack": "Error: /feed/user/profile/131 exposes: dateOfBirth, hacName, coppaConsentStatus, tosAcceptedAt, privacyAcceptedAt, ageConfirmedAt, dobCorrectionAttempts, accountStatus, lastSeenAt, deletedAt, autonomousConsentAcceptedAt\n/feed/users/131/profile exposes: dateOfBirth, hacName, emailVerificationToken, coppaConsentStatus, tosAcceptedAt, privacyAcceptedAt, ageConfirmedAt, dobCorrectionAttempts, accountStatus, deletedAt, autonomousConsentAcceptedAt\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/feed/user/profile/131 exposes: dateOfBirth, hacName, coppaConsentStatus, tosAcceptedAt, privacyAcceptedAt, ageConfirmedAt, dobCorrectionAttempts, accountStatus, lastSeenAt, deletedAt, autonomousConsentAcceptedAt\",\u001b[39m\n\u001b[31m+   \"/feed/users/131/profile exposes: dateOfBirth, hacName, emailVerificationToken, coppaConsentStatus, tosAcceptedAt, privacyAcceptedAt, ageConfirmedAt, dobCorrectionAttempts, accountStatus, deletedAt, autonomousConsentAcceptedAt\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n    at /home/user/Futurely/qa/api/03-authz-idor.spec.ts:163:43",
+                        "location": {
+                          "file": "/home/user/Futurely/qa/api/03-authz-idor.spec.ts",
+                          "column": 43,
+                          "line": 163
+                        },
+                        "snippet": "  161 |     }\n  162 |     evidence('profile-field-exposure', report)\n> 163 |     expect(problems, problems.join('\\n')).toEqual([])\n      |                                           ^\n  164 |   })\n  165 |\n  166 |   test('mass assignment: body fields cannot change owner or role', async () => {"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/home/user/Futurely/qa/api/03-authz-idor.spec.ts",
+                            "column": 43,
+                            "line": 163
+                          },
+                          "message": "Error: /feed/user/profile/131 exposes: dateOfBirth, hacName, coppaConsentStatus, tosAcceptedAt, privacyAcceptedAt, ageConfirmedAt, dobCorrectionAttempts, accountStatus, lastSeenAt, deletedAt, autonomousConsentAcceptedAt\n/feed/users/131/profile exposes: dateOfBirth, hacName, emailVerificationToken, coppaConsentStatus, tosAcceptedAt, privacyAcceptedAt, ageConfirmedAt, dobCorrectionAttempts, accountStatus, deletedAt, autonomousConsentAcceptedAt\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/feed/user/profile/131 exposes: dateOfBirth, hacName, coppaConsentStatus, tosAcceptedAt, privacyAcceptedAt, ageConfirmedAt, dobCorrectionAttempts, accountStatus, lastSeenAt, deletedAt, autonomousConsentAcceptedAt\",\u001b[39m\n\u001b[31m+   \"/feed/users/131/profile exposes: dateOfBirth, hacName, emailVerificationToken, coppaConsentStatus, tosAcceptedAt, privacyAcceptedAt, ageConfirmedAt, dobCorrectionAttempts, accountStatus, deletedAt, autonomousConsentAcceptedAt\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n  161 |     }\n  162 |     evidence('profile-field-exposure', report)\n> 163 |     expect(problems, problems.join('\\n')).toEqual([])\n      |                                           ^\n  164 |   })\n  165 |\n  166 |   test('mass assignment: body fields cannot change owner or role', async () => {\n    at /home/user/Futurely/qa/api/03-authz-idor.spec.ts:163:43"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:46.182Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/home/user/Futurely/qa/test-results/03-authz-idor-IDOR-user-B--7034f-vate-fields-of-another-user-api/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/home/user/Futurely/qa/api/03-authz-idor.spec.ts",
+                        "column": 43,
+                        "line": 163
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "65c34b8c32178dee97c6-d08b57ad958953e55872",
+              "file": "api/03-authz-idor.spec.ts",
+              "line": 149,
+              "column": 7
+            },
+            {
+              "title": "mass assignment: body fields cannot change owner or role",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 58,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:46.560Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "65c34b8c32178dee97c6-35e676cdad183322ed6f",
+              "file": "api/03-authz-idor.spec.ts",
+              "line": 166,
+              "column": 7
+            }
+          ]
+        },
+        {
+          "title": "privileged roles via self-registration",
+          "file": "api/03-authz-idor.spec.ts",
+          "line": 180,
+          "column": 6,
+          "specs": [
+            {
+              "title": "a self-registered COUNSELOR cannot attach to an arbitrary student and read their records",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 372,
+                      "error": {
+                        "message": "Error: self-registered counselor read another student's record without any approval or student consent\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mfalse\u001b[39m\nReceived: \u001b[31mtrue\u001b[39m",
+                        "stack": "Error: self-registered counselor read another student's record without any approval or student consent\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mfalse\u001b[39m\nReceived: \u001b[31mtrue\u001b[39m\n    at /home/user/Futurely/qa/api/03-authz-idor.spec.ts:212:146",
+                        "location": {
+                          "file": "/home/user/Futurely/qa/api/03-authz-idor.spec.ts",
+                          "column": 146,
+                          "line": 212
+                        },
+                        "snippet": "  210 |     }\n  211 |     evidence('self-registered-counselor', steps)\n> 212 |     expect(c.role === 'COUNSELOR' && leaked, 'self-registered counselor read another student\\'s record without any approval or student consent').toBe(false)\n      |                                                                                                                                                  ^\n  213 |   })\n  214 |\n  215 |   test('a self-registered TEACHER gets educator powers without approval', async () => {"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/home/user/Futurely/qa/api/03-authz-idor.spec.ts",
+                            "column": 146,
+                            "line": 212
+                          },
+                          "message": "Error: self-registered counselor read another student's record without any approval or student consent\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mfalse\u001b[39m\nReceived: \u001b[31mtrue\u001b[39m\n\n  210 |     }\n  211 |     evidence('self-registered-counselor', steps)\n> 212 |     expect(c.role === 'COUNSELOR' && leaked, 'self-registered counselor read another student\\'s record without any approval or student consent').toBe(false)\n      |                                                                                                                                                  ^\n  213 |   })\n  214 |\n  215 |   test('a self-registered TEACHER gets educator powers without approval', async () => {\n    at /home/user/Futurely/qa/api/03-authz-idor.spec.ts:212:146"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:47.029Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/home/user/Futurely/qa/test-results/03-authz-idor-privileged-r-79072-dent-and-read-their-records-api/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/home/user/Futurely/qa/api/03-authz-idor.spec.ts",
+                        "column": 146,
+                        "line": 212
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "65c34b8c32178dee97c6-e8a5bae6fce768f81e75",
+              "file": "api/03-authz-idor.spec.ts",
+              "line": 191,
+              "column": 7
+            },
+            {
+              "title": "a self-registered TEACHER gets educator powers without approval",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 7,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 167,
+                      "error": {
+                        "message": "Error: TEACHER role should require admin approval (EducatorRoleRequest), not be granted at signup\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mnot\u001b[2m.\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: not \u001b[32m\"TEACHER\"\u001b[39m",
+                        "stack": "Error: TEACHER role should require admin approval (EducatorRoleRequest), not be granted at signup\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mnot\u001b[2m.\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: not \u001b[32m\"TEACHER\"\u001b[39m\n    at /home/user/Futurely/qa/api/03-authz-idor.spec.ts:220:123",
+                        "location": {
+                          "file": "/home/user/Futurely/qa/api/03-authz-idor.spec.ts",
+                          "column": 123,
+                          "line": 220
+                        },
+                        "snippet": "  218 |     const cls = t.token ? await call('POST', '/educator/classrooms', { token: t.token, body: { name: 'QA Class' } }) : null\n  219 |     evidence('self-registered-teacher', { register: t.status, role: t.role, educatorMe: me?.status, createClassroom: cls?.status })\n> 220 |     expect.soft(t.role, 'TEACHER role should require admin approval (EducatorRoleRequest), not be granted at signup').not.toBe('TEACHER')\n      |                                                                                                                           ^\n  221 |   })\n  222 |\n  223 |   test('a PARENT cannot read a student without a verified link', async () => {"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/home/user/Futurely/qa/api/03-authz-idor.spec.ts",
+                            "column": 123,
+                            "line": 220
+                          },
+                          "message": "Error: TEACHER role should require admin approval (EducatorRoleRequest), not be granted at signup\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mnot\u001b[2m.\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: not \u001b[32m\"TEACHER\"\u001b[39m\n\n  218 |     const cls = t.token ? await call('POST', '/educator/classrooms', { token: t.token, body: { name: 'QA Class' } }) : null\n  219 |     evidence('self-registered-teacher', { register: t.status, role: t.role, educatorMe: me?.status, createClassroom: cls?.status })\n> 220 |     expect.soft(t.role, 'TEACHER role should require admin approval (EducatorRoleRequest), not be granted at signup').not.toBe('TEACHER')\n      |                                                                                                                           ^\n  221 |   })\n  222 |\n  223 |   test('a PARENT cannot read a student without a verified link', async () => {\n    at /home/user/Futurely/qa/api/03-authz-idor.spec.ts:220:123"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:47.728Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/home/user/Futurely/qa/test-results/03-authz-idor-privileged-r-af803-tor-powers-without-approval-api/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/home/user/Futurely/qa/api/03-authz-idor.spec.ts",
+                        "column": 123,
+                        "line": 220
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "65c34b8c32178dee97c6-c33b0e825be969707dbe",
+              "file": "api/03-authz-idor.spec.ts",
+              "line": 215,
+              "column": 7
+            },
+            {
+              "title": "a PARENT cannot read a student without a verified link",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 8,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 297,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:48.259Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "65c34b8c32178dee97c6-e28c2a4c971022fd9b3f",
+              "file": "api/03-authz-idor.spec.ts",
+              "line": 223,
+              "column": 7
+            },
+            {
+              "title": "a student cannot act on someone else's counselor action item",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 8,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 412,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:48.589Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "65c34b8c32178dee97c6-77504f3fe96bd3a17409",
+              "file": "api/03-authz-idor.spec.ts",
+              "line": 235,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "api/04-validation.spec.ts",
+      "file": "api/04-validation.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "validation & injection",
+          "file": "api/04-validation.spec.ts",
+          "line": 10,
+          "column": 6,
+          "specs": [
+            {
+              "title": "oversized (10k) and wrong-type fields are rejected with 4xx, never 500",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 8,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 185,
+                      "error": {
+                        "message": "Error: assignment estimatedMinutes string -> 201 (accepted invalid input)\nassignment huge id -> 500 (server error)\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"assignment estimatedMinutes string -> 201 (accepted invalid input)\",\u001b[39m\n\u001b[31m+   \"assignment huge id -> 500 (server error)\",\u001b[39m\n\u001b[31m+ ]\u001b[39m",
+                        "stack": "Error: assignment estimatedMinutes string -> 201 (accepted invalid input)\nassignment huge id -> 500 (server error)\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"assignment estimatedMinutes string -> 201 (accepted invalid input)\",\u001b[39m\n\u001b[31m+   \"assignment huge id -> 500 (server error)\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n    at /home/user/Futurely/qa/api/04-validation.spec.ts:61:48",
+                        "location": {
+                          "file": "/home/user/Futurely/qa/api/04-validation.spec.ts",
+                          "column": 48,
+                          "line": 61
+                        },
+                        "snippet": "  59 |     }\n  60 |     evidence('validation-matrix', results)\n> 61 |     expect.soft(problems, problems.join('\\n')).toEqual([])\n     |                                                ^\n  62 |   })\n  63 |\n  64 |   test('injection strings are stored verbatim and come back as inert JSON', async () => {"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/home/user/Futurely/qa/api/04-validation.spec.ts",
+                            "column": 48,
+                            "line": 61
+                          },
+                          "message": "Error: assignment estimatedMinutes string -> 201 (accepted invalid input)\nassignment huge id -> 500 (server error)\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"assignment estimatedMinutes string -> 201 (accepted invalid input)\",\u001b[39m\n\u001b[31m+   \"assignment huge id -> 500 (server error)\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n  59 |     }\n  60 |     evidence('validation-matrix', results)\n> 61 |     expect.soft(problems, problems.join('\\n')).toEqual([])\n     |                                                ^\n  62 |   })\n  63 |\n  64 |   test('injection strings are stored verbatim and come back as inert JSON', async () => {\n    at /home/user/Futurely/qa/api/04-validation.spec.ts:61:48"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:49.016Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/home/user/Futurely/qa/test-results/04-validation-validation-i-4be05-rejected-with-4xx-never-500-api/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/home/user/Futurely/qa/api/04-validation.spec.ts",
+                        "column": 48,
+                        "line": 61
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "9f95f5ac53be364ee0fa-bd8a62f5b0600f8f9f4a",
+              "file": "api/04-validation.spec.ts",
+              "line": 15,
+              "column": 7
+            },
+            {
+              "title": "injection strings are stored verbatim and come back as inert JSON",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 9,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 102,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:49.655Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9f95f5ac53be364ee0fa-77f0a6a7b6747a3b1fdb",
+              "file": "api/04-validation.spec.ts",
+              "line": 64,
+              "column": 7
+            },
+            {
+              "title": "SQL-injection strings in search query params do not error or widen results",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 9,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 123,
+                      "error": {
+                        "message": "Error: /colleges/search q=' OR 1=1 --\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeLessThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: < \u001b[32m500\u001b[39m\nReceived:   \u001b[31m500\u001b[39m",
+                        "stack": "Error: /colleges/search q=' OR 1=1 --\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeLessThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: < \u001b[32m500\u001b[39m\nReceived:   \u001b[31m500\u001b[39m\n    at /home/user/Futurely/qa/api/04-validation.spec.ts:101:46",
+                        "location": {
+                          "file": "/home/user/Futurely/qa/api/04-validation.spec.ts",
+                          "column": 46,
+                          "line": 101
+                        },
+                        "snippet": "   99 |         const n = Array.isArray(r.body?.data) ? r.body.data.length : (r.body?.data?.posts?.length ?? r.body?.data?.users?.length ?? null)\n  100 |         results[`${p} q=${q}`] = { status: r.status, count: n }\n> 101 |         expect.soft(r.status, `${p} q=${q}`).toBeLessThan(500)\n      |                                              ^\n  102 |       }\n  103 |     }\n  104 |     evidence('search-injection', results)"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/home/user/Futurely/qa/api/04-validation.spec.ts",
+                            "column": 46,
+                            "line": 101
+                          },
+                          "message": "Error: /colleges/search q=' OR 1=1 --\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeLessThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: < \u001b[32m500\u001b[39m\nReceived:   \u001b[31m500\u001b[39m\n\n   99 |         const n = Array.isArray(r.body?.data) ? r.body.data.length : (r.body?.data?.posts?.length ?? r.body?.data?.users?.length ?? null)\n  100 |         results[`${p} q=${q}`] = { status: r.status, count: n }\n> 101 |         expect.soft(r.status, `${p} q=${q}`).toBeLessThan(500)\n      |                                              ^\n  102 |       }\n  103 |     }\n  104 |     evidence('search-injection', results)\n    at /home/user/Futurely/qa/api/04-validation.spec.ts:101:46"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/user/Futurely/qa/api/04-validation.spec.ts",
+                            "column": 46,
+                            "line": 101
+                          },
+                          "message": "Error: /colleges/search q=%' OR '1'='1\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeLessThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: < \u001b[32m500\u001b[39m\nReceived:   \u001b[31m500\u001b[39m\n\n   99 |         const n = Array.isArray(r.body?.data) ? r.body.data.length : (r.body?.data?.posts?.length ?? r.body?.data?.users?.length ?? null)\n  100 |         results[`${p} q=${q}`] = { status: r.status, count: n }\n> 101 |         expect.soft(r.status, `${p} q=${q}`).toBeLessThan(500)\n      |                                              ^\n  102 |       }\n  103 |     }\n  104 |     evidence('search-injection', results)\n    at /home/user/Futurely/qa/api/04-validation.spec.ts:101:46"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/user/Futurely/qa/api/04-validation.spec.ts",
+                            "column": 46,
+                            "line": 101
+                          },
+                          "message": "Error: /colleges/search q=<script>alert(1)</script>\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeLessThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: < \u001b[32m500\u001b[39m\nReceived:   \u001b[31m500\u001b[39m\n\n   99 |         const n = Array.isArray(r.body?.data) ? r.body.data.length : (r.body?.data?.posts?.length ?? r.body?.data?.users?.length ?? null)\n  100 |         results[`${p} q=${q}`] = { status: r.status, count: n }\n> 101 |         expect.soft(r.status, `${p} q=${q}`).toBeLessThan(500)\n      |                                              ^\n  102 |       }\n  103 |     }\n  104 |     evidence('search-injection', results)\n    at /home/user/Futurely/qa/api/04-validation.spec.ts:101:46"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:49.937Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/home/user/Futurely/qa/test-results/04-validation-validation-i-88b3e--not-error-or-widen-results-api/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/home/user/Futurely/qa/api/04-validation.spec.ts",
+                        "column": 46,
+                        "line": 101
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "9f95f5ac53be364ee0fa-b3afb79da9082f62a18c",
+              "file": "api/04-validation.spec.ts",
+              "line": 94,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "api/05-features.spec.ts",
+      "file": "api/05-features.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "student features (API)",
+          "file": "api/05-features.spec.ts",
+          "line": 23,
+          "column": 6,
+          "specs": [
+            {
+              "title": "F06 account status, consent, schools search",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 10,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 34,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:50.411Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "6607cc7cd1c5de84e4b1-e909991e7811d52d0fdd",
+              "file": "api/05-features.spec.ts",
+              "line": 28,
+              "column": 7
+            },
+            {
+              "title": "F15 planner: create, list, complete, reschedule, prioritise, delete, no duplicates on double submit",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 10,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 154,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:50.621Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "6607cc7cd1c5de84e4b1-939d616a2cc92d7416ec",
+              "file": "api/05-features.spec.ts",
+              "line": 39,
+              "column": 7
+            },
+            {
+              "title": "F16 dashboard data: /students/me aggregates",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 10,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 40,
+                      "error": {
+                        "message": "Error: no school connected should not reuse HTTP 401 (session expired) semantics\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mnot\u001b[2m.\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: not \u001b[32m401\u001b[39m",
+                        "stack": "Error: no school connected should not reuse HTTP 401 (session expired) semantics\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mnot\u001b[2m.\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: not \u001b[32m401\u001b[39m\n    at /home/user/Futurely/qa/api/05-features.spec.ts:78:110",
+                        "location": {
+                          "file": "/home/user/Futurely/qa/api/05-features.spec.ts",
+                          "column": 110,
+                          "line": 78
+                        },
+                        "snippet": "  76 |     evidence('no-hac-grades-status', { status: cur.status, body: cur.body })\n  77 |     // 401 here is ambiguous for clients: it is the same status as an expired session (see report)\n> 78 |     expect.soft(cur.status, 'no school connected should not reuse HTTP 401 (session expired) semantics').not.toBe(401)\n     |                                                                                                              ^\n  79 |   })\n  80 |\n  81 |   test('F17/F18 colleges: search, add, score+label, duplicate, delete', async () => {"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/home/user/Futurely/qa/api/05-features.spec.ts",
+                            "column": 110,
+                            "line": 78
+                          },
+                          "message": "Error: no school connected should not reuse HTTP 401 (session expired) semantics\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mnot\u001b[2m.\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: not \u001b[32m401\u001b[39m\n\n  76 |     evidence('no-hac-grades-status', { status: cur.status, body: cur.body })\n  77 |     // 401 here is ambiguous for clients: it is the same status as an expired session (see report)\n> 78 |     expect.soft(cur.status, 'no school connected should not reuse HTTP 401 (session expired) semantics').not.toBe(401)\n     |                                                                                                              ^\n  79 |   })\n  80 |\n  81 |   test('F17/F18 colleges: search, add, score+label, duplicate, delete', async () => {\n    at /home/user/Futurely/qa/api/05-features.spec.ts:78:110"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:50.782Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/home/user/Futurely/qa/test-results/05-features-student-featur-05485-data-students-me-aggregates-api/error-context.md"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/home/user/Futurely/qa/test-results/05-features-student-featur-05485-data-students-me-aggregates-api/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/home/user/Futurely/qa/api/05-features.spec.ts",
+                        "column": 110,
+                        "line": 78
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "6607cc7cd1c5de84e4b1-f7b2cc6ea28e25e4ab0b",
+              "file": "api/05-features.spec.ts",
+              "line": 67,
+              "column": 7
+            },
+            {
+              "title": "F17/F18 colleges: search, add, score+label, duplicate, delete",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 11,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 198,
+                      "error": {
+                        "message": "Error: a Scorecard API failure should fall back to cached matches (Rice is cached), not 500\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeLessThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: < \u001b[32m500\u001b[39m\nReceived:   \u001b[31m500\u001b[39m",
+                        "stack": "Error: a Scorecard API failure should fall back to cached matches (Rice is cached), not 500\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeLessThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: < \u001b[32m500\u001b[39m\nReceived:   \u001b[31m500\u001b[39m\n    at /home/user/Futurely/qa/api/05-features.spec.ts:86:118",
+                        "location": {
+                          "file": "/home/user/Futurely/qa/api/05-features.spec.ts",
+                          "column": 118,
+                          "line": 86
+                        },
+                        "snippet": "  84 |     const miss = await call('GET', '/colleges/search?q=Rice', { token: s.token })\n  85 |     evidence('college-search', { cacheHitQuery: { status: hit.status, n: hit.body?.data?.length }, cacheMissQuery: { status: miss.status, body: miss.body } })\n> 86 |     expect.soft(miss.status, 'a Scorecard API failure should fall back to cached matches (Rice is cached), not 500').toBeLessThan(500)\n     |                                                                                                                      ^\n  87 |\n  88 |     await call('PATCH', '/students/me/profile', { token: s.token, body: { satScore: 1400 } })\n  89 |     const added: Record<string, unknown> = {}"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/home/user/Futurely/qa/api/05-features.spec.ts",
+                            "column": 118,
+                            "line": 86
+                          },
+                          "message": "Error: a Scorecard API failure should fall back to cached matches (Rice is cached), not 500\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeLessThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: < \u001b[32m500\u001b[39m\nReceived:   \u001b[31m500\u001b[39m\n\n  84 |     const miss = await call('GET', '/colleges/search?q=Rice', { token: s.token })\n  85 |     evidence('college-search', { cacheHitQuery: { status: hit.status, n: hit.body?.data?.length }, cacheMissQuery: { status: miss.status, body: miss.body } })\n> 86 |     expect.soft(miss.status, 'a Scorecard API failure should fall back to cached matches (Rice is cached), not 500').toBeLessThan(500)\n     |                                                                                                                      ^\n  87 |\n  88 |     await call('PATCH', '/students/me/profile', { token: s.token, body: { satScore: 1400 } })\n  89 |     const added: Record<string, unknown> = {}\n    at /home/user/Futurely/qa/api/05-features.spec.ts:86:118"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:51.156Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/home/user/Futurely/qa/test-results/05-features-student-featur-08fb2-core-label-duplicate-delete-api/error-context.md"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/home/user/Futurely/qa/test-results/05-features-student-featur-08fb2-core-label-duplicate-delete-api/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/home/user/Futurely/qa/api/05-features.spec.ts",
+                        "column": 118,
+                        "line": 86
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "6607cc7cd1c5de84e4b1-ecc4a7b6700e7c1129a2",
+              "file": "api/05-features.spec.ts",
+              "line": 81,
+              "column": 7
+            },
+            {
+              "title": "F21 autonomous-consent toggle + agent sessions gated",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 12,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 53,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:51.857Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "6607cc7cd1c5de84e4b1-13e5d71376f5719f9c4d",
+              "file": "api/05-features.spec.ts",
+              "line": 152,
+              "column": 7
+            },
+            {
+              "title": "F22 profile edit persists",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 12,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 54,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:52.088Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "6607cc7cd1c5de84e4b1-bdef5001a03f8d88d3df",
+              "file": "api/05-features.spec.ts",
+              "line": 161,
+              "column": 7
+            },
+            {
+              "title": "F23 notifications: list, read one, read all",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 12,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 316,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:52.153Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "6607cc7cd1c5de84e4b1-532f82f9f659fee7d466",
+              "file": "api/05-features.spec.ts",
+              "line": 173,
+              "column": 7
+            },
+            {
+              "title": "F24 feed: post, read, like, comment, search, delete",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 12,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 100,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:52.476Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "6607cc7cd1c5de84e4b1-1869c1c48bb54898cbdb",
+              "file": "api/05-features.spec.ts",
+              "line": 186,
+              "column": 7
+            },
+            {
+              "title": "F25/F26 study sets + live game",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 12,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 366,
+                      "error": {
+                        "message": "Error: deleting a set that was used in a game should not 500\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeLessThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: < \u001b[32m400\u001b[39m\nReceived:   \u001b[31m500\u001b[39m",
+                        "stack": "Error: deleting a set that was used in a game should not 500\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeLessThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: < \u001b[32m400\u001b[39m\nReceived:   \u001b[31m500\u001b[39m\n    at /home/user/Futurely/qa/api/05-features.spec.ts:222:86",
+                        "location": {
+                          "file": "/home/user/Futurely/qa/api/05-features.spec.ts",
+                          "column": 86,
+                          "line": 222
+                        },
+                        "snippet": "  220 |     const del = await call('DELETE', `/sets/${id}`, { token: s.token })\n  221 |     evidence('set-delete-after-game', { status: del.status, body: del.body })\n> 222 |     expect.soft(del.status, 'deleting a set that was used in a game should not 500').toBeLessThan(400)\n      |                                                                                      ^\n  223 |   })\n  224 |\n  225 |   test('F27 classrooms: teacher creates, student joins with code', async () => {"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/home/user/Futurely/qa/api/05-features.spec.ts",
+                            "column": 86,
+                            "line": 222
+                          },
+                          "message": "Error: deleting a set that was used in a game should not 500\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeLessThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: < \u001b[32m400\u001b[39m\nReceived:   \u001b[31m500\u001b[39m\n\n  220 |     const del = await call('DELETE', `/sets/${id}`, { token: s.token })\n  221 |     evidence('set-delete-after-game', { status: del.status, body: del.body })\n> 222 |     expect.soft(del.status, 'deleting a set that was used in a game should not 500').toBeLessThan(400)\n      |                                                                                      ^\n  223 |   })\n  224 |\n  225 |   test('F27 classrooms: teacher creates, student joins with code', async () => {\n    at /home/user/Futurely/qa/api/05-features.spec.ts:222:86"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:52.586Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/home/user/Futurely/qa/test-results/05-features-student-featur-b2b51-25-F26-study-sets-live-game-api/error-context.md"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/home/user/Futurely/qa/test-results/05-features-student-featur-b2b51-25-F26-study-sets-live-game-api/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/home/user/Futurely/qa/api/05-features.spec.ts",
+                        "column": 86,
+                        "line": 222
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "6607cc7cd1c5de84e4b1-3b535738b5ba9726f758",
+              "file": "api/05-features.spec.ts",
+              "line": 199,
+              "column": 7
+            },
+            {
+              "title": "F27 classrooms: teacher creates, student joins with code",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 13,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 24,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:53.332Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "6607cc7cd1c5de84e4b1-ab615f856d8b230f6907",
+              "file": "api/05-features.spec.ts",
+              "line": 225,
+              "column": 7
+            },
+            {
+              "title": "F28 counselor links (student side) endpoints respond",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 13,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 28,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:53.563Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "6607cc7cd1c5de84e4b1-8a2104716633f81c1b26",
+              "file": "api/05-features.spec.ts",
+              "line": 232,
+              "column": 7
+            },
+            {
+              "title": "F29 marketplace endpoints do not 500 after the cosmetics tables were removed",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 13,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 177,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:53.602Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "6607cc7cd1c5de84e4b1-87d94ddf754aa1880eb7",
+              "file": "api/05-features.spec.ts",
+              "line": 239,
+              "column": 7
+            },
+            {
+              "title": "F14/F15 PowerSchool + Canvas-in-Planner validation (no external calls)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 13,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 15,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:53.789Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "6607cc7cd1c5de84e4b1-b48240b65a9fa1869889",
+              "file": "api/05-features.spec.ts",
+              "line": 248,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "api/07-security-hac-dev-role.spec.ts",
+      "file": "api/07-security-hac-dev-role.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "SECURITY: fake HAC -> DEV role escalation",
+          "file": "api/07-security-hac-dev-role.spec.ts",
+          "line": 38,
+          "column": 15,
+          "specs": [
+            {
+              "title": "ordinary student is denied /admin before the attack",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/home/user/Futurely/qa/api/07-security-hac-dev-role.spec.ts",
+                        "line": 38,
+                        "column": 15
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 13,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 10,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:53.830Z",
+                      "annotations": [
+                        {
+                          "type": "serial",
+                          "location": {
+                            "file": "/home/user/Futurely/qa/api/07-security-hac-dev-role.spec.ts",
+                            "line": 38,
+                            "column": 15
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "472d5a0346d2eed1c03e-6c59f5c061f39bea8c85",
+              "file": "api/07-security-hac-dev-role.spec.ts",
+              "line": 58,
+              "column": 7
+            },
+            {
+              "title": "P0: linking a fake HAC with a hardcoded student ID promotes the account to DEV",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/home/user/Futurely/qa/api/07-security-hac-dev-role.spec.ts",
+                        "line": 38,
+                        "column": 15
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 13,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 70,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:54.164Z",
+                      "annotations": [
+                        {
+                          "type": "serial",
+                          "location": {
+                            "file": "/home/user/Futurely/qa/api/07-security-hac-dev-role.spec.ts",
+                            "line": 38,
+                            "column": 15
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "472d5a0346d2eed1c03e-a632968f91032099dce0",
+              "file": "api/07-security-hac-dev-role.spec.ts",
+              "line": 63,
+              "column": 7
+            },
+            {
+              "title": "P0: the escalated account can use admin endpoints and read any user (email, real name)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/home/user/Futurely/qa/api/07-security-hac-dev-role.spec.ts",
+                        "line": 38,
+                        "column": 15
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 13,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 40,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:54.242Z",
+                      "annotations": [
+                        {
+                          "type": "serial",
+                          "location": {
+                            "file": "/home/user/Futurely/qa/api/07-security-hac-dev-role.spec.ts",
+                            "line": 38,
+                            "column": 15
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "472d5a0346d2eed1c03e-9956c12ad2574b909022",
+              "file": "api/07-security-hac-dev-role.spec.ts",
+              "line": 74,
+              "column": 7
+            },
+            {
+              "title": "no request reached the real Katy ISD HAC during this PoC",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/home/user/Futurely/qa/api/07-security-hac-dev-role.spec.ts",
+                        "line": 38,
+                        "column": 15
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 13,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:54.290Z",
+                      "annotations": [
+                        {
+                          "type": "serial",
+                          "location": {
+                            "file": "/home/user/Futurely/qa/api/07-security-hac-dev-role.spec.ts",
+                            "line": 38,
+                            "column": 15
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "472d5a0346d2eed1c03e-046779f1881980bbc013",
+              "file": "api/07-security-hac-dev-role.spec.ts",
+              "line": 91,
+              "column": 7
+            },
+            {
+              "title": "F09 stored HAC password is encrypted at rest (checked on the fake link, fake password)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/home/user/Futurely/qa/api/07-security-hac-dev-role.spec.ts",
+                        "line": 38,
+                        "column": 15
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 13,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 34,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:54.296Z",
+                      "annotations": [
+                        {
+                          "type": "serial",
+                          "location": {
+                            "file": "/home/user/Futurely/qa/api/07-security-hac-dev-role.spec.ts",
+                            "line": 38,
+                            "column": 15
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "472d5a0346d2eed1c03e-d1cd091a3ff212a13eb7",
+              "file": "api/07-security-hac-dev-role.spec.ts",
+              "line": 95,
+              "column": 7
+            },
+            {
+              "title": "F09 unlink removes the stored credentials, but the DEV role stays",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/home/user/Futurely/qa/api/07-security-hac-dev-role.spec.ts",
+                        "line": 38,
+                        "column": 15
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 13,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 87,
+                      "error": {
+                        "message": "Error: DEV role persists after the fake HAC is unlinked\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mnot\u001b[2m.\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: not \u001b[32m\"DEV\"\u001b[39m",
+                        "stack": "Error: DEV role persists after the fake HAC is unlinked\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mnot\u001b[2m.\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: not \u001b[32m\"DEV\"\u001b[39m\n    at /home/user/Futurely/qa/api/07-security-hac-dev-role.spec.ts:123:79",
+                        "location": {
+                          "file": "/home/user/Futurely/qa/api/07-security-hac-dev-role.spec.ts",
+                          "column": 79,
+                          "line": 123
+                        },
+                        "snippet": "  121 |     expect(rows).toBe(0)\n  122 |     expect(st.body?.data?.connected).toBe(false)\n> 123 |     expect.soft(role, 'DEV role persists after the fake HAC is unlinked').not.toBe('DEV')\n      |                                                                               ^\n  124 |   })\n  125 | })\n  126 |"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/home/user/Futurely/qa/api/07-security-hac-dev-role.spec.ts",
+                            "column": 79,
+                            "line": 123
+                          },
+                          "message": "Error: DEV role persists after the fake HAC is unlinked\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mnot\u001b[2m.\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: not \u001b[32m\"DEV\"\u001b[39m\n\n  121 |     expect(rows).toBe(0)\n  122 |     expect(st.body?.data?.connected).toBe(false)\n> 123 |     expect.soft(role, 'DEV role persists after the fake HAC is unlinked').not.toBe('DEV')\n      |                                                                               ^\n  124 |   })\n  125 | })\n  126 |\n    at /home/user/Futurely/qa/api/07-security-hac-dev-role.spec.ts:123:79"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:54.336Z",
+                      "annotations": [
+                        {
+                          "type": "serial",
+                          "location": {
+                            "file": "/home/user/Futurely/qa/api/07-security-hac-dev-role.spec.ts",
+                            "line": 38,
+                            "column": 15
+                          }
+                        }
+                      ],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/home/user/Futurely/qa/test-results/07-security-hac-dev-role-S-3f963-ials-but-the-DEV-role-stays-api/error-context.md"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/home/user/Futurely/qa/test-results/07-security-hac-dev-role-S-3f963-ials-but-the-DEV-role-stays-api/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/home/user/Futurely/qa/api/07-security-hac-dev-role.spec.ts",
+                        "column": 79,
+                        "line": 123
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "472d5a0346d2eed1c03e-a7077010adbd7aeba2db",
+              "file": "api/07-security-hac-dev-role.spec.ts",
+              "line": 113,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "api/08-gpa-consistency.spec.ts",
+      "file": "api/08-gpa-consistency.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "GPA consistency (fabricated transcript)",
+          "file": "api/08-gpa-consistency.spec.ts",
+          "line": 34,
+          "column": 6,
+          "specs": [
+            {
+              "title": "same transcript, every implementation: record and compare",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 14,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 562,
+                      "error": {
+                        "message": "Error: dashboard (students/me) vs GET /grades weighted GPA\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m3.6\u001b[39m\nReceived: \u001b[31m3.667\u001b[39m",
+                        "stack": "Error: dashboard (students/me) vs GET /grades weighted GPA\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m3.6\u001b[39m\nReceived: \u001b[31m3.667\u001b[39m\n    at /home/user/Futurely/qa/api/08-gpa-consistency.spec.ts:75:88",
+                        "location": {
+                          "file": "/home/user/Futurely/qa/api/08-gpa-consistency.spec.ts",
+                          "column": 88,
+                          "line": 75
+                        },
+                        "snippet": "  73 |     expect(apiGrades.body.data.gpa).toEqual(libA)\n  74 |     // Consistency: the same student should see the same weighted GPA everywhere (soft = logged as bug, run continues)\n> 75 |     expect.soft(meGpa.weighted, 'dashboard (students/me) vs GET /grades weighted GPA').toBe(libA?.weighted)\n     |                                                                                        ^\n  76 |     expect.soft(sim.weighted, 'what-if simulator vs GET /grades weighted GPA').toBe(libA?.weighted)\n  77 |     expect.soft(result.perCourseWeightedPoints.find(p => p.course.startsWith('KAP'))?.lib, 'KAP/Honors A: lib gives 4.5, Katy ISD scale (simulator) gives 5.0').toBe(5)\n  78 |   })"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/home/user/Futurely/qa/api/08-gpa-consistency.spec.ts",
+                            "column": 88,
+                            "line": 75
+                          },
+                          "message": "Error: dashboard (students/me) vs GET /grades weighted GPA\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m3.6\u001b[39m\nReceived: \u001b[31m3.667\u001b[39m\n\n  73 |     expect(apiGrades.body.data.gpa).toEqual(libA)\n  74 |     // Consistency: the same student should see the same weighted GPA everywhere (soft = logged as bug, run continues)\n> 75 |     expect.soft(meGpa.weighted, 'dashboard (students/me) vs GET /grades weighted GPA').toBe(libA?.weighted)\n     |                                                                                        ^\n  76 |     expect.soft(sim.weighted, 'what-if simulator vs GET /grades weighted GPA').toBe(libA?.weighted)\n  77 |     expect.soft(result.perCourseWeightedPoints.find(p => p.course.startsWith('KAP'))?.lib, 'KAP/Honors A: lib gives 4.5, Katy ISD scale (simulator) gives 5.0').toBe(5)\n  78 |   })\n    at /home/user/Futurely/qa/api/08-gpa-consistency.spec.ts:75:88"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/user/Futurely/qa/api/08-gpa-consistency.spec.ts",
+                            "column": 80,
+                            "line": 76
+                          },
+                          "message": "Error: what-if simulator vs GET /grades weighted GPA\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m3.6\u001b[39m\nReceived: \u001b[31m3.75\u001b[39m\n\n  74 |     // Consistency: the same student should see the same weighted GPA everywhere (soft = logged as bug, run continues)\n  75 |     expect.soft(meGpa.weighted, 'dashboard (students/me) vs GET /grades weighted GPA').toBe(libA?.weighted)\n> 76 |     expect.soft(sim.weighted, 'what-if simulator vs GET /grades weighted GPA').toBe(libA?.weighted)\n     |                                                                                ^\n  77 |     expect.soft(result.perCourseWeightedPoints.find(p => p.course.startsWith('KAP'))?.lib, 'KAP/Honors A: lib gives 4.5, Katy ISD scale (simulator) gives 5.0').toBe(5)\n  78 |   })\n  79 |\n    at /home/user/Futurely/qa/api/08-gpa-consistency.spec.ts:76:80"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/user/Futurely/qa/api/08-gpa-consistency.spec.ts",
+                            "column": 161,
+                            "line": 77
+                          },
+                          "message": "Error: KAP/Honors A: lib gives 4.5, Katy ISD scale (simulator) gives 5.0\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m5\u001b[39m\nReceived: \u001b[31m4.5\u001b[39m\n\n  75 |     expect.soft(meGpa.weighted, 'dashboard (students/me) vs GET /grades weighted GPA').toBe(libA?.weighted)\n  76 |     expect.soft(sim.weighted, 'what-if simulator vs GET /grades weighted GPA').toBe(libA?.weighted)\n> 77 |     expect.soft(result.perCourseWeightedPoints.find(p => p.course.startsWith('KAP'))?.lib, 'KAP/Honors A: lib gives 4.5, Katy ISD scale (simulator) gives 5.0').toBe(5)\n     |                                                                                                                                                                 ^\n  78 |   })\n  79 |\n  80 |   test('lib/gpa.ts calculateGpa with impossible / malformed inputs', async () => {\n    at /home/user/Futurely/qa/api/08-gpa-consistency.spec.ts:77:161"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:54.757Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/home/user/Futurely/qa/test-results/08-gpa-consistency-GPA-con-caf2b-entation-record-and-compare-api/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/home/user/Futurely/qa/api/08-gpa-consistency.spec.ts",
+                        "column": 88,
+                        "line": 75
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "ec56ffe80a9b04ba5951-851a4259fdf9763229d2",
+              "file": "api/08-gpa-consistency.spec.ts",
+              "line": 35,
+              "column": 7
+            },
+            {
+              "title": "lib/gpa.ts calculateGpa with impossible / malformed inputs",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 15,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 8,
+                      "error": {
+                        "message": "Error: impossible GPA outputs: negativeCredits_gpaAbove5, NaN_credits\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"negativeCredits_gpaAbove5\",\u001b[39m\n\u001b[31m+   \"NaN_credits\",\u001b[39m\n\u001b[31m+ ]\u001b[39m",
+                        "stack": "Error: impossible GPA outputs: negativeCredits_gpaAbove5, NaN_credits\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"negativeCredits_gpaAbove5\",\u001b[39m\n\u001b[31m+   \"NaN_credits\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n    at /home/user/Futurely/qa/api/08-gpa-consistency.spec.ts:97:81",
+                        "location": {
+                          "file": "/home/user/Futurely/qa/api/08-gpa-consistency.spec.ts",
+                          "column": 81,
+                          "line": 97
+                        },
+                        "snippet": "   95 |       return r !== null && (!(Number.isFinite(r.weighted)) || r.weighted! > 5 || r.weighted! < 0 || r.unweighted! > 4 || r.unweighted! < 0)\n   96 |     }).map(([k]) => k)\n>  97 |     expect.soft(impossible, `impossible GPA outputs: ${impossible.join(', ')}`).toEqual([])\n      |                                                                                 ^\n   98 |   })\n   99 | })\n  100 |"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/home/user/Futurely/qa/api/08-gpa-consistency.spec.ts",
+                            "column": 81,
+                            "line": 97
+                          },
+                          "message": "Error: impossible GPA outputs: negativeCredits_gpaAbove5, NaN_credits\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"negativeCredits_gpaAbove5\",\u001b[39m\n\u001b[31m+   \"NaN_credits\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n   95 |       return r !== null && (!(Number.isFinite(r.weighted)) || r.weighted! > 5 || r.weighted! < 0 || r.unweighted! > 4 || r.unweighted! < 0)\n   96 |     }).map(([k]) => k)\n>  97 |     expect.soft(impossible, `impossible GPA outputs: ${impossible.join(', ')}`).toEqual([])\n      |                                                                                 ^\n   98 |   })\n   99 | })\n  100 |\n    at /home/user/Futurely/qa/api/08-gpa-consistency.spec.ts:97:81"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-02T23:54:55.699Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/home/user/Futurely/qa/test-results/08-gpa-consistency-GPA-con-8fadb-impossible-malformed-inputs-api/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/home/user/Futurely/qa/api/08-gpa-consistency.spec.ts",
+                        "column": 81,
+                        "line": 97
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "ec56ffe80a9b04ba5951-2e5929e1142acef70901",
+              "file": "api/08-gpa-consistency.spec.ts",
+              "line": 80,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-02T23:54:36.631Z",
+    "duration": 19116.637,
+    "expected": 38,
+    "skipped": 0,
+    "unexpected": 16,
+    "flaky": 0
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "loginPostStatus": 500,
+  "finalPath": "/HomeAccess/Account/LogOn",
+  "title": "Error",
+  "stillOnLogOn": true,
+  "lockoutSignal": false,
+  "invalidCredsText": false
+}

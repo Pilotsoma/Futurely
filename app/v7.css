@@ -379,7 +379,7 @@ html[data-theme="dark"] .t7-tabs > .on { color: #fff; border-bottom-color: #8AB6
 .t7-sec-h h2 { font: 500 17px/1.3 var(--font-h); }
 /* Surfaces that stay white in both themes (calendars, what-if tables, KPI cards). */
 .t7-white, .t7-k {
-  --surface: #fff; --band: #F5F6F3; --text: #1C211C; --text-secondary: #566057; --text-muted: #6B746C;
+  --surface: #fff; --band: #F5F6F3; --text: #1C211C; --text-secondary: #566057; --text-muted: #626A63;
   --border: #D9DDD7; --border-2: #E5E8E3; --link: #1D5BDC; --primary: #1D5BDC; --blue-deep: #143A9E;
   --b50: #F2F6FF; --b100: #E4EDFF; --b200: #C8DBFF; --attn: #8A5A00; --attn-tint: #FBF1D9; --good: #2D6A3E; --in: #fff;
   --c-eng: #9A6B00; --c-calc: #1F7A78; --c-hist: #2F6F9F; --c-span: #B5472F; --c-chem: #4F7D2C; --c-pe: #5D6B7A;

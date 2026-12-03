@@ -26,6 +26,7 @@ const REFRESH_TOKEN_EXPIRY_DAYS = 7
 const RESET_TOKEN_EXPIRY_MINUTES = 15
 const VERIFY_TOKEN_EXPIRY_HOURS = 24
 const MAX_FAILED_ATTEMPTS = 5
+const FORGOT_PASSWORD_RESPONSE = "If an account exists for that email, we've sent a link to reset the password."
 const LOCKOUT_DURATION_MS = 2 * 60 * 60 * 1000 // 2 hours
 
 // Stable dummy hash used to normalise timing when user doesn't exist.
@@ -110,8 +111,31 @@ const resendVerifyLimiter = rateLimit({
 // frontend UI) — it is never trusted as the source of truth for access
 // control. requireActiveAccount always re-reads accountStatus from the DB,
 // since it can change mid-session, well within this token's 15-minute life.
-function issueAccessToken(userId: number, role = 'STUDENT', accountStatus: AccountStatus = AccountStatus.ACTIVE): string {
-  return jwt.sign({ sub: userId, role, accountStatus }, process.env.JWT_SECRET!, { algorithm: 'HS256', expiresIn: ACCESS_TOKEN_EXPIRY })
+/** Lower-cased, trimmed email: the form every new account is stored in. */
+function normalizeEmail(email: string): string {
+  return email.trim().toLowerCase()
+}
+
+/**
+ * Case-insensitive lookup. Accounts created before emails were normalized can
+ * be stored mixed-case, so an exact match would miss them.
+ */
+function findUserByEmail(email: string) {
+  return prisma.user.findFirst({ where: { email: { equals: normalizeEmail(email), mode: 'insensitive' } } })
+}
+
+/**
+ * `sid` ties the access token to the refresh-token row it was issued with, so
+ * requireAuth can reject it as soon as that session is revoked (logout,
+ * rotation, password reset) instead of honouring it until it expires.
+ */
+function issueAccessToken(
+  userId: number,
+  sessionId: number,
+  role = 'STUDENT',
+  accountStatus: AccountStatus = AccountStatus.ACTIVE,
+): string {
+  return jwt.sign({ sub: userId, sid: sessionId, role, accountStatus }, process.env.JWT_SECRET!, { algorithm: 'HS256', expiresIn: ACCESS_TOKEN_EXPIRY })
 }
 
 // Web sends this header (see lib/api.ts) and relies entirely on the httpOnly
@@ -135,13 +159,13 @@ function clearAuthCookies(res: Response): void {
   res.clearCookie('refresh_token', base)
 }
 
-async function issueRefreshToken(userId: number): Promise<string> {
+async function issueRefreshToken(userId: number): Promise<{ token: string; sessionId: number }> {
   const token = crypto.randomBytes(40).toString('hex')
   const tokenHash = crypto.createHash('sha256').update(token).digest('hex')
   const expiresAt = new Date()
   expiresAt.setDate(expiresAt.getDate() + REFRESH_TOKEN_EXPIRY_DAYS)
-  await prisma.refreshToken.create({ data: { userId, tokenHash, expiresAt } })
-  return token
+  const row = await prisma.refreshToken.create({ data: { userId, tokenHash, expiresAt }, select: { id: true } })
+  return { token, sessionId: row.id }
 }
 
 async function sendVerificationEmail(email: string, token: string): Promise<void> {
@@ -289,7 +313,7 @@ router.post('/register', registerLimiter, async (req: Request, res: Response): P
 
   try {
     const [emailTaken, nameTaken] = await Promise.all([
-      prisma.user.findUnique({ where: { email } }),
+      findUserByEmail(email),
       displayName ? prisma.user.findFirst({ where: { name: displayName } }) : Promise.resolve(null),
     ])
     if (emailTaken) {
@@ -324,7 +348,11 @@ router.post('/register', registerLimiter, async (req: Request, res: Response): P
     await prisma.emailOTP.update({ where: { id: otpRecord.id }, data: { usedAt: new Date() } })
 
     const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS)
-    const userRole = roleInput === 'PARENT' ? 'PARENT' : roleInput === 'TEACHER' ? 'TEACHER' : roleInput === 'COUNSELOR' ? 'COUNSELOR' : 'STUDENT'
+    // Teacher and counselor sign-ups start as a pending educator (TEACHER label,
+    // no educator powers) until an admin approves their EducatorRoleRequest;
+    // see hasApprovedEducatorRole in middleware/requireAdmin.ts.
+    const isEducatorSignup = roleInput === 'TEACHER' || roleInput === 'COUNSELOR'
+    const userRole = roleInput === 'PARENT' ? 'PARENT' : isEducatorSignup ? 'TEACHER' : 'STUDENT'
 
     const consentTimestamp = new Date()
     const user = await prisma.$transaction(async (tx) => {
@@ -369,8 +397,8 @@ router.post('/register', registerLimiter, async (req: Request, res: Response): P
       return created
     })
 
-    const token = issueAccessToken(user.id, user.role)
-    const refreshToken = await issueRefreshToken(user.id)
+    const { token: refreshToken, sessionId } = await issueRefreshToken(user.id)
+    const token = issueAccessToken(user.id, sessionId, user.role, user.accountStatus)
     setAuthCookies(res, token, refreshToken)
 
     logger.info('auth.registered', { userId: user.id })
@@ -378,7 +406,7 @@ router.post('/register', registerLimiter, async (req: Request, res: Response): P
     res.status(201).json({
       data: {
         ...(isWebClient(req) ? {} : { token, refreshToken }),
-        user: { id: user.id, email: user.email, name: user.name, role: user.role, emailVerified: false },
+        user: { id: user.id, email: user.email, name: user.name, role: user.role, accountStatus: user.accountStatus, emailVerified: false },
       },
     })
   } catch (e) {
@@ -393,9 +421,9 @@ router.post('/register', registerLimiter, async (req: Request, res: Response): P
 // ── POST /auth/login ──────────────────────────────────────────────────────────
 
 router.post('/login', loginLimiter, async (req: Request, res: Response): Promise<void> => {
-  const { email, password } = req.body as { email?: string; password?: string }
+  const { email, password } = req.body as { email?: unknown; password?: unknown }
 
-  if (!email || !password) {
+  if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
     res.status(400).json({
       data: null,
       error: { code: 'VALIDATION_ERROR', message: 'email and password required' },
@@ -404,7 +432,7 @@ router.post('/login', loginLimiter, async (req: Request, res: Response): Promise
   }
 
   try {
-    const user = await prisma.user.findUnique({ where: { email } })
+    const user = await findUserByEmail(email)
 
     // Always run bcrypt regardless of whether user exists — prevents timing-based
     // user enumeration (attacker can't tell if email is registered from response time)
@@ -458,13 +486,10 @@ router.post('/login', loginLimiter, async (req: Request, res: Response): Promise
       }
 
       logger.warn('auth.login_failed', { userId: user.id, ip: req.ip, attempts: newAttempts })
-      const attemptsLeft = MAX_FAILED_ATTEMPTS - newAttempts
+      // Same response as an unknown email, so it doesn't confirm the account exists.
       res.status(401).json({
         data: null,
-        error: {
-          code: 'INVALID_CREDENTIALS',
-          message: `Invalid email or password. ${attemptsLeft} attempt${attemptsLeft === 1 ? '' : 's'} remaining before lockout.`,
-        },
+        error: { code: 'INVALID_CREDENTIALS', message: 'Invalid email or password' },
       })
       return
     }
@@ -475,8 +500,8 @@ router.post('/login', loginLimiter, async (req: Request, res: Response): Promise
       data: { failedLoginAttempts: 0, lockedUntil: null },
     })
 
-    const token = issueAccessToken(user.id, user.role, user.accountStatus)
-    const refreshToken = await issueRefreshToken(user.id)
+    const { token: refreshToken, sessionId } = await issueRefreshToken(user.id)
+    const token = issueAccessToken(user.id, sessionId, user.role, user.accountStatus)
     setAuthCookies(res, token, refreshToken)
 
     logger.info('auth.login_success', { userId: user.id })
@@ -533,13 +558,13 @@ router.post('/refresh', refreshTokenLimiter, async (req: Request, res: Response)
     }
 
     // Rotate: revoke old and create new in parallel (both depend only on stored, not each other)
-    const [newRefreshToken,, refreshedUser] = await Promise.all([
+    const [{ token: newRefreshToken, sessionId },, refreshedUser] = await Promise.all([
       issueRefreshToken(stored.userId),
       prisma.refreshToken.update({ where: { id: stored.id }, data: { revokedAt: new Date() } }),
       prisma.user.findUnique({ where: { id: stored.userId }, select: { role: true, accountStatus: true } }),
     ])
 
-    const newAccessToken = issueAccessToken(stored.userId, refreshedUser?.role ?? 'STUDENT', refreshedUser?.accountStatus)
+    const newAccessToken = issueAccessToken(stored.userId, sessionId, refreshedUser?.role ?? 'STUDENT', refreshedUser?.accountStatus)
     setAuthCookies(res, newAccessToken, newRefreshToken)
 
     logger.info('auth.token_refreshed', { userId: stored.userId })
@@ -588,9 +613,9 @@ router.post('/logout', async (req: Request, res: Response): Promise<void> => {
 // ── POST /auth/forgot-password ────────────────────────────────────────────────
 
 router.post('/forgot-password', passwordResetLimiter, async (req: Request, res: Response): Promise<void> => {
-  const { email } = req.body as { email?: string }
+  const { email } = req.body as { email?: unknown }
 
-  if (!email) {
+  if (typeof email !== 'string' || !email) {
     res.status(400).json({
       data: null,
       error: { code: 'VALIDATION_ERROR', message: 'email required' },
@@ -622,10 +647,13 @@ router.post('/forgot-password', passwordResetLimiter, async (req: Request, res: 
   // killed immediately after res.json(), so fire-and-forget after the response
   // is unreliable. Always return the same generic message to prevent enumeration.
   try {
-    const user = await prisma.user.findUnique({ where: { email } })
+    const user = await findUserByEmail(email)
 
+    // Unknown emails get the same answer as known ones (see the response below),
+    // so this endpoint can't be used to find out who has an account.
     if (!user) {
-      res.status(404).json({ data: null, error: { code: 'NOT_FOUND', message: 'No account found with that email address.' } })
+      logger.info('auth.password_reset_unknown_email')
+      res.json({ data: { message: FORGOT_PASSWORD_RESPONSE } })
       return
     }
 
@@ -643,14 +671,14 @@ router.post('/forgot-password', passwordResetLimiter, async (req: Request, res: 
     await prisma.passwordResetToken.create({ data: { userId: user.id, tokenHash, expiresAt } })
     logger.info('auth.password_reset_requested', { userId: user.id })
 
-    await sendPasswordResetEmail(email, rawToken)
+    await sendPasswordResetEmail(user.email, rawToken)
   } catch (e) {
     logger.error('auth.error', { event: 'forgot_password', error: e instanceof Error ? e.message : String(e) })
     res.status(500).json({ data: null, error: { code: 'INTERNAL_ERROR', message: 'Something went wrong. Please try again.' } })
     return
   }
 
-  res.json({ data: { message: 'Reset link sent.' } })
+  res.json({ data: { message: FORGOT_PASSWORD_RESPONSE } })
 })
 
 // ── POST /auth/reset-password ─────────────────────────────────────────────────
@@ -1063,7 +1091,7 @@ async function finishOAuth(
     userId = existing.userId
   } else {
     // Check if a user with this email already exists — link accounts
-    let user = await prisma.user.findUnique({ where: { email } })
+    let user = await findUserByEmail(email)
     if (!user) {
       // No existing account found for this identity. If the user initiated
       // OAuth from the login tab (intent === 'login'), do NOT auto-create an
@@ -1125,12 +1153,12 @@ async function finishOAuth(
     userId = user.id
   }
 
-  const [oauthUser, refreshToken, hasSchool] = await Promise.all([
+  const [oauthUser, { token: refreshToken, sessionId }, hasSchool] = await Promise.all([
     prisma.user.findUnique({ where: { id: userId }, select: { role: true, accountStatus: true } }),
     issueRefreshToken(userId),
     prisma.schoolConnection.findUnique({ where: { userId } }),
   ])
-  const accessToken = issueAccessToken(userId, oauthUser?.role ?? 'STUDENT', oauthUser?.accountStatus)
+  const accessToken = issueAccessToken(userId, sessionId, oauthUser?.role ?? 'STUDENT', oauthUser?.accountStatus)
   setAuthCookies(res, accessToken, refreshToken)
   if (isNew) {
     res.redirect(`${appUrl}/login?oauth=new`)
@@ -1257,6 +1285,15 @@ router.post('/send-otp', otpLimiter, async (req: Request, res: Response): Promis
     return
   }
   const { email } = otpBodyParse.data
+  const displayName = otpBodyParse.data.name || null
+
+  if (displayName) {
+    const nameCheck = filterUsername(displayName)
+    if (!nameCheck.ok) {
+      res.status(400).json({ data: null, error: { code: 'INAPPROPRIATE_NAME', message: nameCheck.reason } })
+      return
+    }
+  }
 
   const domainValid = await hasValidMailDomain(email)
   if (!domainValid) {
@@ -1264,13 +1301,19 @@ router.post('/send-otp', otpLimiter, async (req: Request, res: Response): Promis
     return
   }
 
-  const existing = await prisma.user.findUnique({ where: { email } })
+  const existing = await findUserByEmail(email)
   if (existing) {
     res.status(409).json({ data: null, error: { code: 'CONFLICT', message: 'An account with this email already exists.' } })
     return
   }
 
-  const code = String(Math.floor(100000 + Math.random() * 900000))
+  // Same check register runs; register still re-checks in case the name is taken in between.
+  if (displayName && await prisma.user.findFirst({ where: { name: displayName }, select: { id: true } })) {
+    res.status(409).json({ data: null, error: { code: 'NAME_TAKEN', message: 'That display name is already taken. Please choose another.' } })
+    return
+  }
+
+  const code = String(crypto.randomInt(100000, 1000000))
   const codeHash = crypto.createHash('sha256').update(code).digest('hex')
   const expiresAt = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000)
 

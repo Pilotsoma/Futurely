@@ -9,9 +9,9 @@ dotenv.config()
 
 import app from './app'
 import { logger } from './common/logger'
-import { WebSocketServer } from 'ws'
+import { WebSocket, WebSocketServer } from 'ws'
 import http from 'http'
-import jwt from 'jsonwebtoken'
+import { verifyAccessToken } from './middleware/auth'
 import { clients, userClients, playerSessions, sessionPlayers, sessionAlive, sessionHealth, sessionAmmo, sessionStartTime, registerBattlePlayers, sendToUser, sendToSessionExcept, sendToAllInSession, BATTLE_START_HP, BATTLE_START_AMMO, BATTLE_MAX_AMMO, BATTLE_AMMO_REWARD } from './lib/websocket'
 import { prisma } from './lib/prisma'
 import { startScheduler, enqueueJobsForToday } from './services/agent/autonomousJobScheduler.service'
@@ -54,16 +54,18 @@ wss.on('connection', (ws, req) => {
   // transmits the raw JWT for this connection.
   const cookies = parseCookieHeader(req.headers.cookie)
   if (cookies.access_token && JWT_SECRET) {
-    try {
-      const payload = jwt.verify(cookies.access_token, JWT_SECRET, { algorithms: ['HS256'] }) as { sub?: string | number }
-      const userId = typeof payload.sub === 'number' ? payload.sub : parseInt(String(payload.sub ?? ''), 10)
-      if (!isNaN(userId)) {
+    // Same check as requireAuth, including the session lookup, so a logged-out
+    // token can't open a socket either. Clients wait for AUTH_OK before sending.
+    verifyAccessToken(cookies.access_token, JWT_SECRET)
+      .then((result) => {
+        if (!result.ok || ws.readyState !== WebSocket.OPEN) return
+        const { userId } = result
         authedUserId = userId
         if (!userClients.has(userId)) userClients.set(userId, new Set())
         userClients.get(userId)!.add(ws)
         ws.send(JSON.stringify({ event: 'AUTH_OK', data: { userId } }))
-      }
-    } catch { /* invalid/expired cookie — connection stays unauthenticated */ }
+      })
+      .catch(() => { /* session lookup failed — connection stays unauthenticated */ })
   }
 
   async function ensureRegistered(code: string) {

@@ -1,0 +1,11 @@
+{
+  "GET /marketplace/prices": 200,
+  "GET /marketplace/inventory": 200,
+  "GET /marketplace/spin-stats": 200,
+  "GET /marketplace/catalog": 200,
+  "GET /marketplace/listings": 200,
+  "GET /marketplace/trader/status": 200,
+  "GET /marketplace/trades/incoming": 200,
+  "GET /marketplace/leaderboard": 200,
+  "POST /marketplace/daily-coins": 200
+}

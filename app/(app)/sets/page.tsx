@@ -38,14 +38,14 @@ function QuestionEditor({ q, index, onChange, onDelete }: { q: QDraft; index: nu
     <div className="ns-card" style={{ padding: '16px 18px', position: 'relative' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
         <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--primary)', background: 'var(--primary-dim)', border: '1px solid var(--primary-glow)', borderRadius: 20, padding: '2px 10px' }}>Q{index + 1}</span>
-        <select value={q.questionType} onChange={e => {
+        <select aria-label="Question type" value={q.questionType} onChange={e => {
           const t = e.target.value as 'MULTIPLE_CHOICE' | 'TRUE_FALSE'
           onChange({ ...q, questionType: t, options: t === 'TRUE_FALSE' ? ['True', 'False'] : ['', '', '', ''], correctAnswer: t === 'TRUE_FALSE' ? '0' : '0' })
         }} style={S.select}>
           <option value="MULTIPLE_CHOICE">Multiple Choice</option>
           <option value="TRUE_FALSE">True / False</option>
         </select>
-        <select value={q.timeLimit} onChange={e => onChange({ ...q, timeLimit: Number(e.target.value) })} style={{ ...S.select, width: 100 }}>
+        <select aria-label="Time limit" value={q.timeLimit} onChange={e => onChange({ ...q, timeLimit: Number(e.target.value) })} style={{ ...S.select, width: 100 }}>
           {[5,10,15,20,30,45,60,90,120].map(t => <option key={t} value={t}>{t}s</option>)}
         </select>
         <button onClick={onDelete} style={{ marginLeft: 'auto', background: 'none', border: 'none', color: 'var(--error)', cursor: 'pointer', lineHeight: 1, padding: '0 4px', display: 'flex' }} aria-label="Delete question"><XMarkIcon size={16} /></button>
@@ -254,7 +254,7 @@ export default function SetsPage() {
         <>
           <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
             <input value={query} onChange={e => setQuery(e.target.value)} onKeyDown={e => e.key === 'Enter' && void loadSets()} placeholder="Search sets…" style={{ ...S.input, flex: 1, minWidth: 180, maxWidth: 340 }} />
-            <select value={subject} onChange={e => { setSubject(e.target.value); void loadSets() }} style={{ ...S.select, minWidth: 140 }}>
+            <select aria-label="Filter by subject" value={subject} onChange={e => { setSubject(e.target.value); void loadSets() }} style={{ ...S.select, minWidth: 140 }}>
               <option value="">All subjects</option>
               {SUBJECTS.map(s => <option key={s} value={s}>{s}</option>)}
             </select>
@@ -295,11 +295,11 @@ export default function SetsPage() {
               <input value={title} onChange={e => setTitle(e.target.value)} placeholder="Set title (required)" maxLength={120} style={S.input} />
               <input value={desc} onChange={e => setDesc(e.target.value)} placeholder="Description (optional)" maxLength={400} style={S.input} />
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                <select value={subjectNew} onChange={e => setSubjectNew(e.target.value)} style={{ ...S.select, flex: 1 }}>
+                <select aria-label="Subject" value={subjectNew} onChange={e => setSubjectNew(e.target.value)} style={{ ...S.select, flex: 1 }}>
                   <option value="">No subject</option>
                   {SUBJECTS.map(s => <option key={s} value={s}>{s}</option>)}
                 </select>
-                <select value={visibility} onChange={e => setVisibility(e.target.value as 'PUBLIC' | 'PRIVATE')} style={{ ...S.select, flex: 1 }}>
+                <select aria-label="Visibility" value={visibility} onChange={e => setVisibility(e.target.value as 'PUBLIC' | 'PRIVATE')} style={{ ...S.select, flex: 1 }}>
                   <option value="PRIVATE">Private (only you)</option>
                   <option value="PUBLIC">Public (everyone)</option>
                 </select>

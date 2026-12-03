@@ -1,0 +1,21 @@
+{
+  "check": "BUG-030: per-IP register limit vs a changing X-Forwarded-For",
+  "defaultConfigBackend": {
+    "port": 3011,
+    "config": "QA env minus TRUST_PROXY_HOPS => direct => 0 trusted hops",
+    "statuses": [
+      400,
+      400,
+      400,
+      400,
+      400,
+      429,
+      429,
+      429,
+      429,
+      429
+    ],
+    "firstLimitedAt": 6
+  },
+  "note": "Each request carries a different X-Forwarded-For and a body that fails validation, so no account is created."
+}

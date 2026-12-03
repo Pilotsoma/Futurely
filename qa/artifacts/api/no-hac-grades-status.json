@@ -1,0 +1,10 @@
+{
+  "status": 409,
+  "body": {
+    "data": null,
+    "error": {
+      "code": "NOT_CONNECTED",
+      "message": "No school portal connected yet. Connect your school in Settings to see your grades."
+    }
+  }
+}

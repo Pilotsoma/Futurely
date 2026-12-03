@@ -1,0 +1,50 @@
+{
+  "/feed/user/profile/382": {
+    "status": 200,
+    "keys": [
+      "id",
+      "name",
+      "hacName",
+      "tag",
+      "tagColor",
+      "allTags",
+      "nameColor",
+      "avatarEffect",
+      "badge",
+      "avatarUrl",
+      "role",
+      "chatBanned",
+      "chatMutedUntil",
+      "_count",
+      "totalLikes",
+      "isFollowing"
+    ],
+    "exposedPrivateFields": [
+      "hacName"
+    ]
+  },
+  "/feed/users/382/profile": {
+    "status": 200,
+    "keys": [
+      "id",
+      "name",
+      "hacName",
+      "tag",
+      "tagColor",
+      "allTags",
+      "nameColor",
+      "avatarEffect",
+      "badge",
+      "avatarUrl",
+      "role",
+      "chatBanned",
+      "chatMutedUntil",
+      "_count",
+      "totalLikes",
+      "isFollowing"
+    ],
+    "exposedPrivateFields": [
+      "hacName"
+    ]
+  }
+}

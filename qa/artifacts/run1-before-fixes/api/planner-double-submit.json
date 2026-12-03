@@ -1,0 +1,14 @@
+{
+  "statuses": [
+    201,
+    409
+  ],
+  "rowsCreated": 1,
+  "secondBody": {
+    "data": null,
+    "error": {
+      "code": "DUPLICATE_ASSIGNMENT",
+      "message": "You already have an assignment named \"QA Lab report\" for Chemistry. Try a different title or subject."
+    }
+  }
+}

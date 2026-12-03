@@ -1,0 +1,27 @@
+{
+  "Today": {
+    "redBox": false,
+    "brokenText": false,
+    "chars": 471
+  },
+  "Grades": {
+    "redBox": false,
+    "brokenText": false,
+    "chars": 1296
+  },
+  "Planner": {
+    "redBox": false,
+    "brokenText": false,
+    "chars": 1354
+  },
+  "Study": {
+    "redBox": false,
+    "brokenText": false,
+    "chars": 1564
+  },
+  "Future": {
+    "redBox": false,
+    "brokenText": false,
+    "chars": 1704
+  }
+}

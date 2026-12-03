@@ -228,16 +228,31 @@ router.post('/chat', requireAuth, async (req: AuthRequest, res: Response): Promi
     const tier = resolveTierForScore(analysis.complexityScore)
 
     let reply: string
-    if (analysis.intent === 'personalized') {
-      await writeAuditLog({
-        userId,
-        resourceType: 'student_academic_data',
-        action: 'ai_chat_read',
-        ipAddress: req.ip ?? 'unknown',
+    try {
+      if (analysis.intent === 'personalized') {
+        await writeAuditLog({
+          userId,
+          resourceType: 'student_academic_data',
+          action: 'ai_chat_read',
+          ipAddress: req.ip ?? 'unknown',
+        })
+        reply = await handlePersonalizedChat(userId, userMessage, recentHistory, allowMarkdown, tier)
+      } else {
+        reply = await handleSurfaceChat(userMessage, recentHistory, allowMarkdown, tier)
+      }
+    } catch (aiErr) {
+      // AI provider is down (bad key, network failure, all tiers exhausted).
+      // Return 503 so clients can display a friendly "unavailable" state
+      // rather than treating this as an unexpected server bug.
+      logger.warn('ai_chat_provider_unavailable', {
+        userId: req.userId,
+        error: aiErr instanceof Error ? aiErr.message : String(aiErr),
       })
-      reply = await handlePersonalizedChat(userId, userMessage, recentHistory, allowMarkdown, tier)
-    } else {
-      reply = await handleSurfaceChat(userMessage, recentHistory, allowMarkdown, tier)
+      res.status(503).json({
+        data: null,
+        error: { code: 'AI_UNAVAILABLE', message: 'AI assistant is temporarily unavailable. Please try again later.' },
+      })
+      return
     }
 
     const taggedReply = process.env.AI_CHAT_DEBUG_TIER_TAG === 'true' && tier

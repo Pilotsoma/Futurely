@@ -1,0 +1,8 @@
+{
+  "rowExists": true,
+  "encryptedPasswordPresent": true,
+  "notPlaintext": true,
+  "gcmFormat_iv12_tag16": true,
+  "ciphertextLengthMatchesPassword": true,
+  "hacUsernameStoredInClear": true
+}

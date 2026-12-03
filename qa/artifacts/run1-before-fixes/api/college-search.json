@@ -1,0 +1,15 @@
+{
+  "cacheHitQuery": {
+    "status": 200,
+    "n": 6
+  },
+  "cacheMissQuery": {
+    "status": 500,
+    "body": {
+      "data": null,
+      "error": {
+        "message": "Internal server error"
+      }
+    }
+  }
+}

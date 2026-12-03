@@ -1,0 +1,5 @@
+{
+  "loginLimitedAtRequest": 11,
+  "registerLimitedAtRequest": 6,
+  "afterChangingXff": 400
+}

@@ -1,0 +1,178 @@
+{
+  "rows": [
+    {
+      "path": "/",
+      "docStatus": 200,
+      "finalPath": "/",
+      "protected": false,
+      "errorUi": null,
+      "consoleErrors": [],
+      "screenshot": "artifacts/prod/signed-out-landing.png"
+    },
+    {
+      "path": "/login",
+      "docStatus": 200,
+      "finalPath": "/login",
+      "protected": false,
+      "errorUi": null,
+      "consoleErrors": [],
+      "screenshot": "artifacts/prod/signed-out-login.png"
+    },
+    {
+      "path": "/reset-password",
+      "docStatus": 200,
+      "finalPath": "/reset-password",
+      "protected": false,
+      "errorUi": null,
+      "consoleErrors": [],
+      "screenshot": "artifacts/prod/signed-out-reset-password.png"
+    },
+    {
+      "path": "/dashboard",
+      "docStatus": 200,
+      "finalPath": "/login",
+      "protected": true,
+      "errorUi": null,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "screenshot": null
+    },
+    {
+      "path": "/grades",
+      "docStatus": 200,
+      "finalPath": "/login",
+      "protected": true,
+      "errorUi": null,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "screenshot": null
+    },
+    {
+      "path": "/planner",
+      "docStatus": 200,
+      "finalPath": "/login",
+      "protected": true,
+      "errorUi": null,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "screenshot": null
+    },
+    {
+      "path": "/colleges",
+      "docStatus": 200,
+      "finalPath": "/login",
+      "protected": true,
+      "errorUi": null,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "screenshot": null
+    },
+    {
+      "path": "/roadmap",
+      "docStatus": 200,
+      "finalPath": "/login",
+      "protected": true,
+      "errorUi": null,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "screenshot": null
+    },
+    {
+      "path": "/ai",
+      "docStatus": 200,
+      "finalPath": "/login",
+      "protected": true,
+      "errorUi": null,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "screenshot": null
+    },
+    {
+      "path": "/settings",
+      "docStatus": 200,
+      "finalPath": "/login",
+      "protected": true,
+      "errorUi": null,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "screenshot": null
+    },
+    {
+      "path": "/feed",
+      "docStatus": 200,
+      "finalPath": "/login",
+      "protected": true,
+      "errorUi": null,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "screenshot": null
+    },
+    {
+      "path": "/sets",
+      "docStatus": 200,
+      "finalPath": "/login",
+      "protected": true,
+      "errorUi": null,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "screenshot": null
+    },
+    {
+      "path": "/marketplace",
+      "docStatus": 200,
+      "finalPath": "/login",
+      "protected": true,
+      "errorUi": null,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "screenshot": null
+    },
+    {
+      "path": "/play",
+      "docStatus": 200,
+      "finalPath": "/login",
+      "protected": true,
+      "errorUi": null,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "screenshot": null
+    },
+    {
+      "path": "/classroom",
+      "docStatus": 200,
+      "finalPath": "/login",
+      "protected": true,
+      "errorUi": null,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "screenshot": null
+    }
+  ],
+  "guarded": [],
+  "refreshStatuses": [
+    "401",
+    "401",
+    "401",
+    "401",
+    "401",
+    "401",
+    "401",
+    "401",
+    "401",
+    "401",
+    "401",
+    "401"
+  ]
+}

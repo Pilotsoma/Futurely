@@ -1,0 +1,17 @@
+{
+  "adminStats": 200,
+  "adminUserLookup": 200,
+  "lookupReturnsVictimEmail": true,
+  "lookupFields": [
+    "id",
+    "name",
+    "hacName",
+    "email",
+    "role",
+    "chatBanned",
+    "deletedAt",
+    "createdAt",
+    "lastSeenAt"
+  ],
+  "educatorRequestQueue": 200
+}

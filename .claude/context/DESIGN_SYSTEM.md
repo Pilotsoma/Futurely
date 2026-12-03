@@ -27,7 +27,7 @@ border:         #273D5E   --border
 borderHover:    #2F4970   --border-hover
 textPrimary:    #E8EEFF   --text
 textSecondary:  #96AACC   --text-secondary
-textMuted:      #52698A   --text-muted
+textMuted:      #8497B8   --text-muted   (web dark; light theme #626A63; mobile #7E8199 — all ≥4.5:1 on their surfaces)
 success:        #10B981
 warning:        #F59E0B
 error:          #EF4444

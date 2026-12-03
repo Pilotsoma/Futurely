@@ -1,4 +1,4 @@
-import { DeviceEventEmitter, Platform } from 'react-native'
+import { DeviceEventEmitter } from 'react-native'
 import { API_BASE_URL, CRUD_TIMEOUT_MS, isLongRunningEndpoint, LONG_RUNNING_TIMEOUT_MS } from '../constants/api'
 import { clearTokens, loadTokens, storeTokens } from '../utils/storage'
 
@@ -83,7 +83,10 @@ async function rawFetch(
       method: opts.method ?? 'GET',
       headers: {
         'Content-Type': 'application/json',
-        'X-Client-Platform': Platform.OS === 'web' ? 'web' : 'mobile',
+        // Always "mobile", including the Expo web build: this client keeps its own
+        // bearer tokens and never sends cookies (no credentials: 'include'), so the
+        // backend's cookie-only "web" mode would leave it with no token to store.
+        'X-Client-Platform': 'mobile',
         ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
       },
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
@@ -152,6 +155,17 @@ async function refreshTokens(): Promise<{ token: string; refreshToken: string }>
 const AUTH_ENDPOINTS_SKIPPING_REFRESH = new Set(['/auth/login', '/auth/register', '/auth/refresh'])
 
 /**
+ * 401s that mean our own access token is missing or expired. Any other 401
+ * (for example a school-portal password the portal rejected) must not trigger
+ * a refresh-and-replay, which would send that request a second time.
+ */
+function isSessionTokenRejection(status: number, body: unknown): boolean {
+  if (status !== 401) return false
+  const { code } = extractError(body)
+  return code === undefined || code === 'UNAUTHORIZED'
+}
+
+/**
  * Returns the full response envelope. Most endpoints only need `.data` (see
  * `request()` below), but a few — like GET /assignments — also carry a `meta`
  * (cursor pagination) that callers need direct access to.
@@ -171,7 +185,7 @@ export async function requestEnvelope<T, M = undefined>(
     return { data: (envelope?.data ?? (body as unknown as T)) as T, meta: envelope?.meta }
   }
 
-  if (res.status === 401 && !_isRetry && !opts.skipAuth && !AUTH_ENDPOINTS_SKIPPING_REFRESH.has(path)) {
+  if (isSessionTokenRejection(res.status, body) && !_isRetry && !opts.skipAuth && !AUTH_ENDPOINTS_SKIPPING_REFRESH.has(path)) {
     await refreshTokens() // throws SessionExpiredError if it fails
     return requestEnvelope<T, M>(path, opts, true)
   }

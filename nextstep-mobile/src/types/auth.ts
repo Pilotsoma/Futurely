@@ -38,6 +38,8 @@ export interface RegisterRequest {
 
 export interface SendOtpRequest {
   email: string
+  /** Display name to check up front (taken / not allowed) before a code is sent. */
+  name?: string
 }
 
 export interface MeResponse extends AuthUser {

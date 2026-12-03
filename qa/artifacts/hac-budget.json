@@ -1,0 +1,23 @@
+{
+  "attempts": [
+    {
+      "at": "2026-12-03T01:34:04.881Z",
+      "phase": "api",
+      "kind": "valid-credentials",
+      "outcome": "HTTP 502"
+    },
+    {
+      "at": "2026-12-03T01:36:44.039Z",
+      "phase": "api",
+      "kind": "valid-credentials",
+      "outcome": "HTTP 502"
+    },
+    {
+      "at": "2026-12-03T01:37:45.045Z",
+      "phase": "diagnostic-browser",
+      "kind": "valid-credentials via real Chromium (same egress proxy)",
+      "outcome": "browser POST 500, final /HomeAccess/Account/LogOn"
+    }
+  ],
+  "stopped": false
+}

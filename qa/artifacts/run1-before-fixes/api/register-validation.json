@@ -1,0 +1,67 @@
+{
+  "missing email": {
+    "status": 400,
+    "code": "VALIDATION_ERROR",
+    "message": "Required"
+  },
+  "email wrong type": {
+    "status": 400,
+    "code": "VALIDATION_ERROR",
+    "message": "Expected string, received number"
+  },
+  "weak password (7 chars)": {
+    "status": 400,
+    "code": "VALIDATION_ERROR",
+    "message": "Password must be at least 8 characters"
+  },
+  "password wrong type": {
+    "status": 400,
+    "code": "VALIDATION_ERROR",
+    "message": "Expected string, received number"
+  },
+  "missing otp": {
+    "status": 400,
+    "code": "VALIDATION_ERROR",
+    "message": "Required"
+  },
+  "malformed otp": {
+    "status": 400,
+    "code": "VALIDATION_ERROR",
+    "message": "Verification code must be exactly 6 digits"
+  },
+  "wrong otp": {
+    "status": 400,
+    "code": "INVALID_OTP",
+    "message": "Invalid or expired verification code."
+  },
+  "ToS not accepted": {
+    "status": 400,
+    "code": "VALIDATION_ERROR",
+    "message": "You must agree to the Terms of Service, Privacy Policy, and confirm your age to register."
+  },
+  "missing DOB (student)": {
+    "status": 400,
+    "code": "VALIDATION_ERROR",
+    "message": "Date of birth is required."
+  },
+  "future DOB": {
+    "status": 400,
+    "code": "VALIDATION_ERROR",
+    "message": "Date of birth cannot be in the future."
+  },
+  "under-13 DOB (COPPA)": {
+    "status": 400,
+    "code": "COPPA_AGE_GATE",
+    "message": "You must be at least 13 to create an account."
+  },
+  "garbage DOB": {
+    "status": 400,
+    "code": "VALIDATION_ERROR",
+    "message": "Date of birth must be in YYYY-MM-DD format."
+  },
+  "10k-char display name": {
+    "status": 400,
+    "code": "INAPPROPRIATE_NAME",
+    "message": "Name must be 30 characters or fewer"
+  }
+}

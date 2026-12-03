@@ -60,6 +60,19 @@ export async function listActiveCounselorLinks(): Promise<CounselorLink[]> {
   return api.get('/students/counselor-links/active')
 }
 
+/** Counselor requests the student hasn't answered yet. The counselor sees no records until one is accepted. */
+export async function listPendingCounselorLinks(): Promise<CounselorLink[]> {
+  return api.get('/students/counselor-links/pending')
+}
+
+export async function acceptCounselorLink(counselorId: number): Promise<CounselorLink> {
+  return api.post(`/students/counselor-links/${counselorId}/accept`)
+}
+
+export async function declineCounselorLink(counselorId: number): Promise<{ deleted: boolean }> {
+  return api.delete(`/students/counselor-links/${counselorId}/decline`)
+}
+
 /** Newest-first page of messages (server order). Pass `cursor` for older pages. */
 export async function getCounselorChat(counselorId: number, cursor?: number): Promise<CounselorChatPage> {
   return api.get(`/students/counselor-chat/${counselorId}`, cursor !== undefined ? { cursor } : undefined)

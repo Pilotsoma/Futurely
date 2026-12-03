@@ -1,0 +1,12 @@
+{
+  "test": "offline: navigating while offline does not white-screen; recovers when back online",
+  "status": "skipped",
+  "intercepted": [],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 409 (Conflict)",
+    "Failed to load resource: the server responded with a status of 409 (Conflict)",
+    "Failed to load resource: the server responded with a status of 409 (Conflict)",
+    "Failed to load resource: the server responded with a status of 409 (Conflict)"
+  ],
+  "failedRequests": []
+}

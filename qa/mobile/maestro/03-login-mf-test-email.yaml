@@ -1,0 +1,10 @@
+appId: ai.myfuturely.app
+---
+- launchApp: { clearState: true }
+- tapOn: "you@example.com"
+- inputText: ${MF_TEST_EMAIL}
+- tapOn: "Enter your password"
+- inputText: ${MF_TEST_PASSWORD}
+- tapOn: "Sign in"
+- extendedWaitUntil: { visible: "Today", timeout: 30000 }
+- takeScreenshot: ../../artifacts/mobile/maestro-03-mf-test-email

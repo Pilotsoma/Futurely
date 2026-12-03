@@ -1,0 +1,322 @@
+{
+  "complete A assignment": {
+    "req": "PATCH /assignments/166/complete",
+    "status": 404,
+    "body": {
+      "data": null,
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Assignment not found"
+      }
+    }
+  },
+  "reschedule A assignment": {
+    "req": "PATCH /assignments/166/reschedule",
+    "status": 404,
+    "body": {
+      "data": null,
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Assignment not found"
+      }
+    }
+  },
+  "delete A assignment": {
+    "req": "DELETE /assignments/166",
+    "status": 404,
+    "body": {
+      "data": null,
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Assignment not found"
+      }
+    }
+  },
+  "delete A college": {
+    "req": "DELETE /colleges/71",
+    "status": 404,
+    "body": {
+      "data": null,
+      "error": {
+        "message": "College not found"
+      }
+    }
+  },
+  "read A college insights": {
+    "req": "GET /colleges/71/insights",
+    "status": 404,
+    "body": {
+      "data": null,
+      "error": {
+        "message": "College not found"
+      }
+    }
+  },
+  "read A private set": {
+    "req": "GET /sets/28",
+    "status": 403,
+    "body": {
+      "data": null,
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "This set is private"
+      }
+    }
+  },
+  "edit A set": {
+    "req": "PUT /sets/28",
+    "status": 403,
+    "body": {
+      "data": null,
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Not your set"
+      }
+    }
+  },
+  "add question to A set": {
+    "req": "POST /sets/28/questions",
+    "status": 403,
+    "body": {
+      "data": null,
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Not your set"
+      }
+    }
+  },
+  "edit A question": {
+    "req": "PUT /sets/28/questions/37",
+    "status": 403,
+    "body": {
+      "data": null,
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Not your set"
+      }
+    }
+  },
+  "delete A question": {
+    "req": "DELETE /sets/28/questions/37",
+    "status": 403,
+    "body": {
+      "data": null,
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Not your set"
+      }
+    }
+  },
+  "host game from A private set": {
+    "req": "POST /games",
+    "status": 403,
+    "body": {
+      "data": null,
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Cannot host a private set you do not own"
+      }
+    }
+  },
+  "delete A set": {
+    "req": "DELETE /sets/28",
+    "status": 403,
+    "body": {
+      "data": null,
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Not your set"
+      }
+    }
+  },
+  "delete A post": {
+    "req": "DELETE /feed/posts/30",
+    "status": 403,
+    "body": {
+      "error": "Unauthorized"
+    }
+  },
+  "pin A post": {
+    "req": "PUT /feed/posts/30/pin",
+    "status": 403,
+    "body": {
+      "data": null,
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Admin access required"
+      }
+    }
+  },
+  "overwrite A AI session": {
+    "req": "PUT /ai/sessions/qa-session-1796264506436",
+    "status": 403,
+    "body": {
+      "data": null,
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Session does not belong to this account"
+      }
+    }
+  },
+  "mark A notification read": {
+    "req": "POST /notifications/93/read",
+    "status": 404,
+    "body": {
+      "error": "Notification not found"
+    }
+  },
+  "read A counselor chat (A is not a counselor)": {
+    "req": "GET /students/counselor-chat/382",
+    "status": 403,
+    "body": {
+      "data": null,
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "No active counselor link found"
+      }
+    }
+  },
+  "A counselor portal": {
+    "req": "GET /students/counselor-portal/382",
+    "status": 403,
+    "body": {
+      "data": null,
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "No active counselor link found"
+      }
+    }
+  },
+  "admin view of A": {
+    "req": "GET /admin/users/382",
+    "status": 403,
+    "body": {
+      "data": null,
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Admin access required"
+      }
+    }
+  },
+  "admin DOB status of A": {
+    "req": "GET /admin/users/382/dob-status",
+    "status": 403,
+    "body": {
+      "data": null,
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Admin access required"
+      }
+    }
+  },
+  "parent view of A grades": {
+    "req": "GET /parent/students/382/grades",
+    "status": 403,
+    "body": {
+      "data": null,
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Parent account required"
+      }
+    }
+  },
+  "counselor view of A": {
+    "req": "GET /counselor/students/382",
+    "status": 403,
+    "body": {
+      "data": null,
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Counselor account required"
+      }
+    }
+  },
+  "ban A": {
+    "req": "PUT /feed/users/382/ban",
+    "status": 403,
+    "body": {
+      "data": null,
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Admin access required"
+      }
+    }
+  },
+  "mute A": {
+    "req": "PUT /feed/users/382/mute",
+    "status": 403,
+    "body": {
+      "data": null,
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Moderator access required"
+      }
+    }
+  },
+  "change A role": {
+    "req": "PUT /feed/users/382/role",
+    "status": 403,
+    "body": {
+      "data": null,
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Admin access required"
+      }
+    }
+  },
+  "delete A user": {
+    "req": "DELETE /feed/users/382",
+    "status": 403,
+    "body": {
+      "data": null,
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Admin access required"
+      }
+    }
+  },
+  "grant coins to self (admin)": {
+    "req": "POST /marketplace/admin/grant",
+    "status": 403,
+    "body": {
+      "data": null,
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Admin access required"
+      }
+    }
+  },
+  "reset A DOB attempts (admin)": {
+    "req": "POST /admin/reset-dob-attempts",
+    "status": 403,
+    "body": {
+      "data": null,
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Admin access required"
+      }
+    }
+  },
+  "force-activate A (admin)": {
+    "req": "POST /admin/force-activate-account",
+    "status": 403,
+    "body": {
+      "data": null,
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Admin access required"
+      }
+    }
+  },
+  "premium agent session": {
+    "req": "POST /ai/agent/session",
+    "status": 403,
+    "body": {
+      "data": null,
+      "error": {
+        "code": "PREMIUM_REQUIRED",
+        "message": "This AI feature is not available yet — it will be part of a future premium tier."
+      }
+    }
+  }
+}

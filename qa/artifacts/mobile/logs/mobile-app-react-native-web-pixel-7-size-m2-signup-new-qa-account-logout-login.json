@@ -1,0 +1,12 @@
+{
+  "test": "M2 signup (new qa+ account) -> logout -> login",
+  "status": "passed",
+  "intercepted": [],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 409 (Conflict)",
+    "Failed to load resource: the server responded with a status of 409 (Conflict)",
+    "Failed to load resource: the server responded with a status of 409 (Conflict)",
+    "Failed to load resource: the server responded with a status of 409 (Conflict)"
+  ],
+  "failedRequests": []
+}

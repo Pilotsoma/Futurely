@@ -1,0 +1,30 @@
+{
+  "status": 200,
+  "ms": 13,
+  "body": {
+    "data": {
+      "milestones": [
+        {
+          "grade": 9,
+          "label": "Explore interests, build strong foundations",
+          "done": false
+        },
+        {
+          "grade": 10,
+          "label": "Challenge yourself — consider AP or Honors courses",
+          "done": false
+        },
+        {
+          "grade": 11,
+          "label": "SAT/ACT prep, start college research",
+          "done": false
+        },
+        {
+          "grade": 12,
+          "label": "Apply to colleges, finalize your plans",
+          "done": false
+        }
+      ]
+    }
+  }
+}

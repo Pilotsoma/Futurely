@@ -1,0 +1,8 @@
+{
+  "attempts": [
+    { "at": "2026-12-02T22:47:34.752Z", "phase": "api", "kind": "valid-credentials", "outcome": "HTTP 502" },
+    { "at": "2026-12-02T22:51:31.661Z", "phase": "api", "kind": "valid-credentials", "outcome": "HTTP 502" },
+    { "at": "2026-12-02T22:53:17.422Z", "phase": "api", "kind": "invalid-credentials (non-existent username)", "outcome": "HTTP 401" }
+  ],
+  "stopped": false
+}

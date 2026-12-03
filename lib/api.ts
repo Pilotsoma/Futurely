@@ -83,6 +83,18 @@ function markAiFallbackSeen(): void {
   sessionStorage.setItem(AI_SKIP_PRIMARY_KEY, '1')
 }
 
+/**
+ * 401s that mean our own session token is missing or expired. Only these are
+ * worth a silent refresh and replay; any other 401 (for example a school-portal
+ * password the portal rejected) must not be sent a second time.
+ */
+async function isSessionTokenRejection(res: Response): Promise<boolean> {
+  if (res.status !== 401) return false
+  const body = await res.clone().json().catch(() => null) as { error?: { code?: string } | string } | null
+  const code = body && typeof body.error === 'object' ? body.error?.code : undefined
+  return code === undefined || code === 'UNAUTHORIZED'
+}
+
 async function request<T>(path: string, options?: RequestInit, _retried = false, timeoutMs = 30000): Promise<T> {
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), timeoutMs)
@@ -103,8 +115,8 @@ async function request<T>(path: string, options?: RequestInit, _retried = false,
     clearTimeout(timeout)
   }
   if (res.headers.get('X-AI-Used-Fallback') === '1') markAiFallbackSeen()
-  // On 401, attempt a silent token refresh and retry once.
-  if (res.status === 401 && !_retried) {
+  // On a session-token 401, attempt a silent token refresh and retry once.
+  if (!_retried && await isSessionTokenRejection(res)) {
     const refreshed = await silentRefresh()
     if (refreshed) return request<T>(path, options, true, timeoutMs)
   }
@@ -146,7 +158,7 @@ async function requestWithMeta<T>(path: string, options?: RequestInit, _retried 
     clearTimeout(timeout)
   }
   if (res.headers.get('X-AI-Used-Fallback') === '1') markAiFallbackSeen()
-  if (res.status === 401 && !_retried) {
+  if (!_retried && await isSessionTokenRejection(res)) {
     const refreshed = await silentRefresh()
     if (refreshed) return requestWithMeta<T>(path, options, true, timeoutMs)
   }
@@ -270,10 +282,10 @@ export const api = {
 
   searchSchools: (q: string) =>
     request<Array<{ name: string; city: string; state: string }>>(`/api/schools/search?q=${encodeURIComponent(q)}`),
-  sendOtp: (email: string) =>
+  sendOtp: (email: string, name?: string) =>
     request<{ sent: boolean }>('/api/auth/send-otp', {
       method: 'POST',
-      body: JSON.stringify({ email }),
+      body: JSON.stringify(name ? { email, name } : { email }),
     }),
   forgotPassword: (email: string) =>
     request<{ message: string }>('/api/auth/forgot-password', {
@@ -1070,7 +1082,7 @@ export const api = {
     request<CounselorStudentSummary[]>('/api/counselor/students'),
 
   counselorSearchStudents: (q: string) =>
-    request<Array<{ id: number; name: string | null; email: string; hacUsername: string | null }>>(`/api/counselor/students/search?q=${encodeURIComponent(q)}`),
+    request<Array<{ id: number; name: string | null; hacUsername: string | null }>>(`/api/counselor/students/search?q=${encodeURIComponent(q)}`),
 
   counselorRemoveStudent: (studentId: number) =>
     request<{ removed: boolean }>(`/api/counselor/students/${studentId}`, { method: 'DELETE' }),
@@ -1921,7 +1933,7 @@ export interface AppNotification {
   id: number
   userId: number
   fromUserId: number
-  type: 'FOLLOW' | 'LIKE' | 'COMMENT' | 'GIVEAWAY_WIN' | 'TRADE_OFFER' | 'TRADE_ACCEPTED' | 'TRADE_DECLINED' | 'LISTING_SOLD' | 'ASSIGNMENT_CREATED' | 'ASSIGNMENT_DUE_SOON' | 'TEACHER_ASSIGNMENT' | 'CLASSROOM_JOINED' | 'COUNSELOR_LINKED' | 'COUNSELOR_NOTE_ADDED' | 'COUNSELOR_RECOMMENDATION_ADDED' | 'ACTION_ITEM_CREATED' | 'COIN_RECEIVED' | 'GPA_CHECKIN'
+  type: 'FOLLOW' | 'LIKE' | 'COMMENT' | 'GIVEAWAY_WIN' | 'TRADE_OFFER' | 'TRADE_ACCEPTED' | 'TRADE_DECLINED' | 'LISTING_SOLD' | 'ASSIGNMENT_CREATED' | 'ASSIGNMENT_DUE_SOON' | 'TEACHER_ASSIGNMENT' | 'CLASSROOM_JOINED' | 'COUNSELOR_LINKED' | 'COUNSELOR_LINK_REQUEST' | 'COUNSELOR_NOTE_ADDED' | 'COUNSELOR_RECOMMENDATION_ADDED' | 'ACTION_ITEM_CREATED' | 'COIN_RECEIVED' | 'GPA_CHECKIN'
   postId: number | null
   preview: string | null
   read: boolean

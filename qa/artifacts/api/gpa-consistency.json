@@ -1,0 +1,111 @@
+{
+  "transcript": [
+    {
+      "course": "AP Calculus BC",
+      "pct": 95,
+      "letter": "A",
+      "simLetter": "A",
+      "credits": 1,
+      "dbType": "AP",
+      "simLevel": "AP"
+    },
+    {
+      "course": "KAP English 10",
+      "pct": 92,
+      "letter": "A",
+      "simLetter": "A",
+      "credits": 1,
+      "dbType": "HONORS",
+      "simLevel": "KAP"
+    },
+    {
+      "course": "Chemistry",
+      "pct": 85,
+      "letter": "B",
+      "simLetter": "B",
+      "credits": 1,
+      "dbType": "STANDARD",
+      "simLevel": "Regular"
+    },
+    {
+      "course": "Dual Credit Government",
+      "pct": 88,
+      "letter": "B",
+      "simLetter": "B",
+      "credits": 0.5,
+      "dbType": "DUAL_CREDIT",
+      "simLevel": "Dual Credit"
+    },
+    {
+      "course": "Spanish III",
+      "pct": 75,
+      "letter": "C",
+      "simLetter": "C",
+      "credits": 1,
+      "dbType": "STANDARD",
+      "simLevel": "Regular"
+    },
+    {
+      "course": "Athletics",
+      "pct": 98,
+      "letter": "A",
+      "simLetter": "A",
+      "credits": 0.5,
+      "dbType": "STANDARD",
+      "simLevel": "Regular"
+    }
+  ],
+  "A_lib_gpa_calculateGpa": {
+    "weighted": 3.6,
+    "unweighted": 3.3
+  },
+  "A_via_GET_grades": {
+    "weighted": 3.6,
+    "unweighted": 3.3
+  },
+  "B_students_me_computeGpa": {
+    "weighted": 3.667,
+    "unweighted": 3.333,
+    "note": "students.ts computeGpa: equal weight per course, ignores creditHours, bonus +1.0 AP/IB, +0.5 HONORS/DUAL, cap 5.0; only returned when a profile exists"
+  },
+  "C_simulator_web_and_mobile": {
+    "weighted": 3.75,
+    "unweighted": 3.333
+  },
+  "D_hac_transcript_gpa": {
+    "status": 409,
+    "note": "needs a live HAC session; not testable in this run"
+  },
+  "perCourseWeightedPoints": [
+    {
+      "course": "AP Calculus BC",
+      "lib": 5,
+      "simulator": 5
+    },
+    {
+      "course": "KAP English 10",
+      "lib": 4.5,
+      "simulator": 5
+    },
+    {
+      "course": "Chemistry",
+      "lib": 3,
+      "simulator": 3
+    },
+    {
+      "course": "Dual Credit Government",
+      "lib": 3,
+      "simulator": 3.5
+    },
+    {
+      "course": "Spanish III",
+      "lib": 2,
+      "simulator": 2
+    },
+    {
+      "course": "Athletics",
+      "lib": 4,
+      "simulator": 4
+    }
+  ]
+}

@@ -122,6 +122,7 @@ export default function AIChatScreen(): React.JSX.Element {
   const [input, setInput] = useState('')
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [isSending, setIsSending] = useState(false)
+  const [lastSendFailed, setLastSendFailed] = useState(false)
   const [showChat, setShowChat] = useState(false)
   const [historyVisible, setHistoryVisible] = useState(false)
   const [history, setHistory] = useState<ChatSession[]>([])
@@ -222,12 +223,14 @@ export default function AIChatScreen(): React.JSX.Element {
         text: result.reply,
       }
 
+      setLastSendFailed(false)
       setMessages((current) => {
         const next = [...current, assistantMessage]
         saveSession(sessionId, next)
         return next
       })
     } catch {
+      setLastSendFailed(true)
       const errorMessage: ChatMessage = {
         id: `${Date.now()}-error`,
         role: 'ai',
@@ -286,6 +289,7 @@ export default function AIChatScreen(): React.JSX.Element {
         <Header
           showChat={showChat}
           historyCount={history.length}
+          hasRequestError={lastSendFailed}
           onBack={() => setShowChat(false)}
           onOpenHistory={() => setHistoryVisible(true)}
         />
@@ -398,6 +402,7 @@ export default function AIChatScreen(): React.JSX.Element {
 interface HeaderProps {
   showChat: boolean
   historyCount: number
+  hasRequestError: boolean
   onBack: () => void
   onOpenHistory: () => void
 }
@@ -405,6 +410,7 @@ interface HeaderProps {
 function Header({
   showChat,
   historyCount,
+  hasRequestError,
   onBack,
   onOpenHistory,
 }: HeaderProps): React.JSX.Element {
@@ -429,8 +435,15 @@ function Header({
         <View style={styles.headerCopy}>
           <Text style={styles.headerTitle}>myFuturely AI</Text>
           <View style={styles.onlineRow}>
-            <View style={styles.onlineDot} />
-            <Text style={styles.onlineText}>Online and ready</Text>
+            <View
+              style={[
+                styles.onlineDot,
+                hasRequestError && { backgroundColor: '#FF5252' },
+              ]}
+            />
+            <Text style={[styles.onlineText, hasRequestError && { color: '#FF8A80' }]}>
+              {hasRequestError ? 'Connection issue' : 'Online and ready'}
+            </Text>
           </View>
         </View>
       </View>

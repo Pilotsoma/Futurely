@@ -1,0 +1,15 @@
+{
+  "url": "http://localhost:3000/marketplace",
+  "violations": [
+    {
+      "id": "color-contrast",
+      "impact": "serious",
+      "help": "Elements must meet minimum color contrast ratio thresholds",
+      "nodes": 2,
+      "sample": [
+        "strong",
+        "div:nth-child(4) > span"
+      ]
+    }
+  ]
+}

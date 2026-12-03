@@ -31,6 +31,24 @@ export async function hasModOrDevPowers(userId: number): Promise<boolean> {
   return user.role === 'ADMIN' || user.role === 'DEV' || user.role === 'MODERATOR'
 }
 
+const EDUCATOR_REQUEST_APPROVED = 'APPROVED'
+
+/**
+ * Teacher and counselor powers need an admin-approved EducatorRoleRequest.
+ * Signing up as an educator only labels the account; until approval the
+ * educator routes answer 403, which the web teacher portal shows as
+ * "Awaiting Approval".
+ */
+async function hasApprovedEducatorRole(userId: number, allowedRoles: readonly string[]): Promise<boolean> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { role: true, educatorRoleRequest: { select: { status: true } } },
+  })
+  if (!user || !allowedRoles.includes(user.role)) return false
+  return user.educatorRoleRequest?.status === EDUCATOR_REQUEST_APPROVED
+}
+
+
 export async function requireAdmin(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
   if (!req.userId) {
     res.status(401).json({ data: null, error: { code: 'UNAUTHORIZED', message: 'Missing authentication' } })
@@ -75,8 +93,7 @@ export async function requireTeacher(req: AuthRequest, res: Response, next: Next
     res.status(401).json({ data: null, error: { code: 'UNAUTHORIZED', message: 'Missing authentication' } })
     return
   }
-  const user = await prisma.user.findUnique({ where: { id: req.userId }, select: { role: true } })
-  if (!user || user.role !== 'TEACHER') {
+  if (!(await hasApprovedEducatorRole(req.userId, ['TEACHER']))) {
     res.status(403).json({ data: null, error: { code: 'FORBIDDEN', message: 'Teacher account required' } })
     return
   }
@@ -88,8 +105,7 @@ export async function requireCounselor(req: AuthRequest, res: Response, next: Ne
     res.status(401).json({ data: null, error: { code: 'UNAUTHORIZED', message: 'Missing authentication' } })
     return
   }
-  const user = await prisma.user.findUnique({ where: { id: req.userId }, select: { role: true } })
-  if (!user || user.role !== 'COUNSELOR') {
+  if (!(await hasApprovedEducatorRole(req.userId, ['COUNSELOR']))) {
     res.status(403).json({ data: null, error: { code: 'FORBIDDEN', message: 'Counselor account required' } })
     return
   }
@@ -127,8 +143,7 @@ export async function requireEducator(req: AuthRequest, res: Response, next: Nex
     res.status(401).json({ data: null, error: { code: 'UNAUTHORIZED', message: 'Missing authentication' } })
     return
   }
-  const user = await prisma.user.findUnique({ where: { id: req.userId }, select: { role: true } })
-  if (!user || (user.role !== 'TEACHER' && user.role !== 'COUNSELOR')) {
+  if (!(await hasApprovedEducatorRole(req.userId, ['TEACHER', 'COUNSELOR']))) {
     res.status(403).json({ data: null, error: { code: 'FORBIDDEN', message: 'Educator account required' } })
     return
   }

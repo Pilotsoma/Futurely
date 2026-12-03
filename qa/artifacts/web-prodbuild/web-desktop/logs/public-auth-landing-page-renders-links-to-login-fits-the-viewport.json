@@ -1,0 +1,7 @@
+{
+  "test": "landing page renders, links to login, fits the viewport",
+  "status": "passed",
+  "intercepted": [],
+  "consoleErrors": [],
+  "failedRequests": []
+}

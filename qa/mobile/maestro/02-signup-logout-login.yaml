@@ -1,0 +1,40 @@
+appId: ai.myfuturely.app
+---
+- launchApp: { clearState: true }
+- tapOn: "Create account"
+- tapOn: "YYYY-MM-DD"
+- inputText: "2008-05-14"
+- tapOn: "Continue"
+- tapOn: "What should we call you?"
+- inputText: "QA Maestro"
+- tapOn: { text: "you@example.com", index: 0 }
+- inputText: ${QA_EMAIL}
+- tapOn: "At least 8 characters"
+- inputText: ${QA_PASSWORD}
+- tapOn: "Send verification code"
+- takeScreenshot: ../../artifacts/mobile/maestro-02-otp
+- tapOn: "6-digit code"
+- inputText: ${OTP}
+- tapOn: "Continue"
+- tapOn: "Terms of Service"
+- tapOn: "Privacy Policy"
+- tapOn: "Create my account"
+- takeScreenshot: ../../artifacts/mobile/maestro-02-after-signup
+# Known bug (REPORT M-DOB-GATE): new accounts land on "Confirm your date of birth"
+- runFlow:
+    when: { visible: "Confirm your date of birth" }
+    commands:
+      - takeScreenshot: ../../artifacts/mobile/maestro-02-dob-gate-bug
+      - tapOn: "YYYY-MM-DD"
+      - inputText: "2008-05-14"
+      - tapOn: "Confirm date of birth"
+- tapOn: "Skip for now"
+- tapOn: "Sign out"
+- extendedWaitUntil: { visible: "Enter your password", timeout: 15000 }
+- tapOn: "you@example.com"
+- inputText: ${QA_EMAIL}
+- tapOn: "Enter your password"
+- inputText: ${QA_PASSWORD}
+- tapOn: "Sign in"
+- assertVisible: "Today"
+- takeScreenshot: ../../artifacts/mobile/maestro-02-relogin

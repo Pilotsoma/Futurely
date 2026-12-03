@@ -1,0 +1,4 @@
+{
+  "accessTokenStatusAfterLogout": 401,
+  "note": "access JWT is stateless, valid until 15-minute expiry"
+}

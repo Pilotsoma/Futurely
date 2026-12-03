@@ -1,0 +1,2608 @@
+{
+  "config": {
+    "argv": [
+      "/opt/node22/bin/node",
+      "/home/user/Futurely/qa/node_modules/.bin/playwright",
+      "test",
+      "-c",
+      "playwright.config.ts",
+      "--project=api",
+      "api/01-platform.spec.ts",
+      "api/02-auth-lifecycle.spec.ts",
+      "api/03-authz-idor.spec.ts",
+      "api/04-validation.spec.ts",
+      "api/05-features.spec.ts",
+      "api/07-security-hac-dev-role.spec.ts",
+      "api/08-gpa-consistency.spec.ts",
+      "api/09-demo-account.spec.ts",
+      "--output=test-results-api",
+      "--reporter=list,json",
+      "--trace",
+      "off"
+    ],
+    "configFile": "/home/user/Futurely/qa/playwright.config.ts",
+    "rootDir": "/home/user/Futurely/qa",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/home/user/Futurely/qa/test-results-api",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "api",
+        "name": "api",
+        "testDir": "/home/user/Futurely/qa/api",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 120000
+      },
+      {
+        "outputDir": "/home/user/Futurely/qa/test-results-api",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "web-desktop",
+        "name": "web-desktop",
+        "testDir": "/home/user/Futurely/qa/web",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 120000
+      },
+      {
+        "outputDir": "/home/user/Futurely/qa/test-results-api",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "web-pixel7",
+        "name": "web-pixel7",
+        "testDir": "/home/user/Futurely/qa/web",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 120000
+      },
+      {
+        "outputDir": "/home/user/Futurely/qa/test-results-api",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "web-iphone14",
+        "name": "web-iphone14",
+        "testDir": "/home/user/Futurely/qa/web",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 120000
+      },
+      {
+        "outputDir": "/home/user/Futurely/qa/test-results-api",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "mobile-web",
+        "name": "mobile-web",
+        "testDir": "/home/user/Futurely/qa/mobile/web",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 120000
+      },
+      {
+        "outputDir": "/home/user/Futurely/qa/test-results-api",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "cleanup",
+        "name": "cleanup",
+        "testDir": "/home/user/Futurely/qa/cleanup",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 120000
+      },
+      {
+        "outputDir": "/home/user/Futurely/qa/test-results-api",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "prod-smoke",
+        "name": "prod-smoke",
+        "testDir": "/home/user/Futurely/qa/prod",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 120000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list"
+      ],
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.63.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "api/01-platform.spec.ts",
+      "file": "api/01-platform.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "platform",
+          "file": "api/01-platform.spec.ts",
+          "line": 10,
+          "column": 6,
+          "specs": [
+            {
+              "title": "F35 GET /health returns ok and does not leak infrastructure details",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 33,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:40.174Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "fb08efefc31a006afac8-fe4397e0c5fa4a60829e",
+              "file": "api/01-platform.spec.ts",
+              "line": 11,
+              "column": 7
+            },
+            {
+              "title": "F35 GET /version",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 10,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:40.238Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "fb08efefc31a006afac8-76161c80555063ff0940",
+              "file": "api/01-platform.spec.ts",
+              "line": 20,
+              "column": 7
+            },
+            {
+              "title": "API sets core security headers (helmet)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 10,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:40.267Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "fb08efefc31a006afac8-b043e60c9a0c9e386161",
+              "file": "api/01-platform.spec.ts",
+              "line": 26,
+              "column": 7
+            },
+            {
+              "title": "CORS: disallowed origin gets a clean 403, allowed origin is echoed with credentials",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 8,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:40.285Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "fb08efefc31a006afac8-99d7dc3789edd9ecccd5",
+              "file": "api/01-platform.spec.ts",
+              "line": 36,
+              "column": 7
+            },
+            {
+              "title": "malformed JSON -> 400, oversized body -> 413, neither leaks a stack trace",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 17,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:40.307Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "fb08efefc31a006afac8-c717e04379c33eaee01e",
+              "file": "api/01-platform.spec.ts",
+              "line": 46,
+              "column": 7
+            },
+            {
+              "title": "unknown route returns 404 without a stack trace",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:40.334Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "fb08efefc31a006afac8-0529b67c2a97ae850435",
+              "file": "api/01-platform.spec.ts",
+              "line": 55,
+              "column": 7
+            },
+            {
+              "title": "F34 cron endpoints require the shared secret",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 19,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:40.348Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "fb08efefc31a006afac8-1dab9faf32d76bc44b4c",
+              "file": "api/01-platform.spec.ts",
+              "line": 61,
+              "column": 7
+            },
+            {
+              "title": "F07 OAuth endpoints fail cleanly when the provider is not configured",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 5,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:40.373Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "fb08efefc31a006afac8-00a48abfaa9336145b9b",
+              "file": "api/01-platform.spec.ts",
+              "line": 73,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "api/02-auth-lifecycle.spec.ts",
+      "file": "api/02-auth-lifecycle.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "auth lifecycle",
+          "file": "api/02-auth-lifecycle.spec.ts",
+          "line": 15,
+          "column": 6,
+          "specs": [
+            {
+              "title": "F02 send-otp rejects bad input",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 14,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:40.394Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "0a4c2c853aa34bfd16f1-1f7abbc301925b5f0b75",
+              "file": "api/02-auth-lifecycle.spec.ts",
+              "line": 20,
+              "column": 7
+            },
+            {
+              "title": "F02 register validation: missing/invalid fields, weak password, consent, OTP, COPPA",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 188,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:40.566Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "0a4c2c853aa34bfd16f1-4029f9e6db4fbc7d0acb",
+              "file": "api/02-auth-lifecycle.spec.ts",
+              "line": 29,
+              "column": 7
+            },
+            {
+              "title": "F02 happy-path signup returns tokens for mobile, cookies-only for web",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 18,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:40.761Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "0a4c2c853aa34bfd16f1-9b1c1807ac7448ba39ce",
+              "file": "api/02-auth-lifecycle.spec.ts",
+              "line": 63,
+              "column": 7
+            },
+            {
+              "title": "F02 duplicate signup with the same email is rejected",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 23,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:40.785Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "0a4c2c853aa34bfd16f1-22416dc88bec0944d33f",
+              "file": "api/02-auth-lifecycle.spec.ts",
+              "line": 72,
+              "column": 7
+            },
+            {
+              "title": "F03 login: correct, wrong password, empty fields, unknown email, no enumeration",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 480,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:40.816Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "0a4c2c853aa34bfd16f1-04d34071a44c058c3f5e",
+              "file": "api/02-auth-lifecycle.spec.ts",
+              "line": 84,
+              "column": 7
+            },
+            {
+              "title": "F03 refresh rotates tokens and rejects reuse / garbage",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 116,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:41.301Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "0a4c2c853aa34bfd16f1-fb236a50bb75f2810c97",
+              "file": "api/02-auth-lifecycle.spec.ts",
+              "line": 110,
+              "column": 7
+            },
+            {
+              "title": "F03 logout revokes the refresh token (mobile body + web cookie)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 246,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:41.425Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "0a4c2c853aa34bfd16f1-0b79583561fcced85e0b",
+              "file": "api/02-auth-lifecycle.spec.ts",
+              "line": 123,
+              "column": 7
+            },
+            {
+              "title": "F04 password reset end to end",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1536,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:41.677Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "0a4c2c853aa34bfd16f1-cf2b68eb205cfc8fefa6",
+              "file": "api/02-auth-lifecycle.spec.ts",
+              "line": 142,
+              "column": 7
+            },
+            {
+              "title": "F05 email verification endpoints reject junk",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 108,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:43.220Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "0a4c2c853aa34bfd16f1-754660cf1b097b50577b",
+              "file": "api/02-auth-lifecycle.spec.ts",
+              "line": 172,
+              "column": 7
+            },
+            {
+              "title": "per-account lockout after 5 failed logins",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 662,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:43.335Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "0a4c2c853aa34bfd16f1-bb0b0868e91b10aad2e7",
+              "file": "api/02-auth-lifecycle.spec.ts",
+              "line": 181,
+              "column": 7
+            },
+            {
+              "title": "IP rate limits trigger on /auth/login and /auth/register",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 872,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:44.005Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "0a4c2c853aa34bfd16f1-dd9a6117902642576047",
+              "file": "api/02-auth-lifecycle.spec.ts",
+              "line": 193,
+              "column": 7
+            },
+            {
+              "title": "F08 account deletion requires the password and really removes the data",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 482,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:44.882Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "0a4c2c853aa34bfd16f1-d709ccdcfcd9438d1cae",
+              "file": "api/02-auth-lifecycle.spec.ts",
+              "line": 213,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "api/03-authz-idor.spec.ts",
+      "file": "api/03-authz-idor.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "authentication on every protected router",
+          "file": "api/03-authz-idor.spec.ts",
+          "line": 25,
+          "column": 6,
+          "specs": [
+            {
+              "title": "no token / garbage / expired / wrong-secret / alg=none / deleted-user tokens are all 401",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 476,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:45.378Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "65c34b8c32178dee97c6-fef59ffb8622e5005221",
+              "file": "api/03-authz-idor.spec.ts",
+              "line": 26,
+              "column": 7
+            },
+            {
+              "title": "access_token cookie is accepted the same way as a Bearer token",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 138,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:45.864Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "65c34b8c32178dee97c6-36c0200bb9753dbd7519",
+              "file": "api/03-authz-idor.spec.ts",
+              "line": 48,
+              "column": 7
+            }
+          ]
+        },
+        {
+          "title": "IDOR: user B against user A",
+          "file": "api/03-authz-idor.spec.ts",
+          "line": 55,
+          "column": 6,
+          "specs": [
+            {
+              "title": "B cannot read, change or delete A's resources",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 638,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:46.015Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "65c34b8c32178dee97c6-496e9c7db95be9e543d6",
+              "file": "api/03-authz-idor.spec.ts",
+              "line": 78,
+              "column": 7
+            },
+            {
+              "title": "B sees only B's own data on list endpoints",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 93,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:47.130Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "65c34b8c32178dee97c6-af8cc599d681bde401c0",
+              "file": "api/03-authz-idor.spec.ts",
+              "line": 140,
+              "column": 7
+            },
+            {
+              "title": "public profile endpoints do not leak private fields of another user",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 42,
+                      "error": {
+                        "message": "Error: /feed/user/profile/382 exposes: hacName\n/feed/users/382/profile exposes: hacName\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/feed/user/profile/382 exposes: hacName\",\u001b[39m\n\u001b[31m+   \"/feed/users/382/profile exposes: hacName\",\u001b[39m\n\u001b[31m+ ]\u001b[39m",
+                        "stack": "Error: /feed/user/profile/382 exposes: hacName\n/feed/users/382/profile exposes: hacName\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/feed/user/profile/382 exposes: hacName\",\u001b[39m\n\u001b[31m+   \"/feed/users/382/profile exposes: hacName\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n    at /home/user/Futurely/qa/api/03-authz-idor.spec.ts:163:43",
+                        "location": {
+                          "file": "/home/user/Futurely/qa/api/03-authz-idor.spec.ts",
+                          "column": 43,
+                          "line": 163
+                        },
+                        "snippet": "  161 |     }\n  162 |     evidence('profile-field-exposure', report)\n> 163 |     expect(problems, problems.join('\\n')).toEqual([])\n      |                                           ^\n  164 |   })\n  165 |\n  166 |   test('mass assignment: body fields cannot change owner or role', async () => {"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/home/user/Futurely/qa/api/03-authz-idor.spec.ts",
+                            "column": 43,
+                            "line": 163
+                          },
+                          "message": "Error: /feed/user/profile/382 exposes: hacName\n/feed/users/382/profile exposes: hacName\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/feed/user/profile/382 exposes: hacName\",\u001b[39m\n\u001b[31m+   \"/feed/users/382/profile exposes: hacName\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n  161 |     }\n  162 |     evidence('profile-field-exposure', report)\n> 163 |     expect(problems, problems.join('\\n')).toEqual([])\n      |                                           ^\n  164 |   })\n  165 |\n  166 |   test('mass assignment: body fields cannot change owner or role', async () => {\n    at /home/user/Futurely/qa/api/03-authz-idor.spec.ts:163:43"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:47.239Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/home/user/Futurely/qa/test-results-api/03-authz-idor-IDOR-user-B--7034f-vate-fields-of-another-user-api/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/home/user/Futurely/qa/api/03-authz-idor.spec.ts",
+                        "column": 43,
+                        "line": 163
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "65c34b8c32178dee97c6-d08b57ad958953e55872",
+              "file": "api/03-authz-idor.spec.ts",
+              "line": 149,
+              "column": 7
+            },
+            {
+              "title": "mass assignment: body fields cannot change owner or role",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 91,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:47.712Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "65c34b8c32178dee97c6-35e676cdad183322ed6f",
+              "file": "api/03-authz-idor.spec.ts",
+              "line": 166,
+              "column": 7
+            }
+          ]
+        },
+        {
+          "title": "privileged roles via self-registration",
+          "file": "api/03-authz-idor.spec.ts",
+          "line": 180,
+          "column": 6,
+          "specs": [
+            {
+              "title": "a self-registered COUNSELOR cannot attach to an arbitrary student and read their records",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 355,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:48.343Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "65c34b8c32178dee97c6-e8a5bae6fce768f81e75",
+              "file": "api/03-authz-idor.spec.ts",
+              "line": 191,
+              "column": 7
+            },
+            {
+              "title": "a self-registered TEACHER gets no educator powers until an admin approves",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 154,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:48.711Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "65c34b8c32178dee97c6-718e73d45ffc42a52f61",
+              "file": "api/03-authz-idor.spec.ts",
+              "line": 215,
+              "column": 7
+            },
+            {
+              "title": "a PARENT cannot read a student without a verified link",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 291,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:48.886Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "65c34b8c32178dee97c6-e28c2a4c971022fd9b3f",
+              "file": "api/03-authz-idor.spec.ts",
+              "line": 226,
+              "column": 7
+            },
+            {
+              "title": "a student cannot act on someone else's counselor action item",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 570,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:49.184Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "65c34b8c32178dee97c6-77504f3fe96bd3a17409",
+              "file": "api/03-authz-idor.spec.ts",
+              "line": 238,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "api/04-validation.spec.ts",
+      "file": "api/04-validation.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "validation & injection",
+          "file": "api/04-validation.spec.ts",
+          "line": 10,
+          "column": 6,
+          "specs": [
+            {
+              "title": "oversized (10k) and wrong-type fields are rejected with 4xx, never 500",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 278,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:49.767Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9f95f5ac53be364ee0fa-bd8a62f5b0600f8f9f4a",
+              "file": "api/04-validation.spec.ts",
+              "line": 15,
+              "column": 7
+            },
+            {
+              "title": "injection strings are stored verbatim and come back as inert JSON",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 115,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:50.195Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9f95f5ac53be364ee0fa-77f0a6a7b6747a3b1fdb",
+              "file": "api/04-validation.spec.ts",
+              "line": 64,
+              "column": 7
+            },
+            {
+              "title": "SQL-injection strings in search query params do not error or widen results",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 169,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:50.320Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9f95f5ac53be364ee0fa-b3afb79da9082f62a18c",
+              "file": "api/04-validation.spec.ts",
+              "line": 94,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "api/05-features.spec.ts",
+      "file": "api/05-features.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "student features (API)",
+          "file": "api/05-features.spec.ts",
+          "line": 23,
+          "column": 6,
+          "specs": [
+            {
+              "title": "F06 account status, consent, schools search",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 59,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:50.503Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "6607cc7cd1c5de84e4b1-e909991e7811d52d0fdd",
+              "file": "api/05-features.spec.ts",
+              "line": 28,
+              "column": 7
+            },
+            {
+              "title": "F15 planner: create, list, complete, reschedule, prioritise, delete, no duplicates on double submit",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 176,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:50.726Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "6607cc7cd1c5de84e4b1-939d616a2cc92d7416ec",
+              "file": "api/05-features.spec.ts",
+              "line": 39,
+              "column": 7
+            },
+            {
+              "title": "F16 dashboard data: /students/me aggregates",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 56,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:50.909Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "6607cc7cd1c5de84e4b1-f7b2cc6ea28e25e4ab0b",
+              "file": "api/05-features.spec.ts",
+              "line": 67,
+              "column": 7
+            },
+            {
+              "title": "F17/F18 colleges: search, add, score+label, duplicate, delete",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 231,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:50.974Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "6607cc7cd1c5de84e4b1-ecc4a7b6700e7c1129a2",
+              "file": "api/05-features.spec.ts",
+              "line": 81,
+              "column": 7
+            },
+            {
+              "title": "F18 college insights (AI) fails gracefully and is cached on success",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2516,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:51.212Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "6607cc7cd1c5de84e4b1-3b785c6c75c56e43adb6",
+              "file": "api/05-features.spec.ts",
+              "line": 116,
+              "column": 7
+            },
+            {
+              "title": "F19 roadmap + roadmap insights (AI)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 29,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:53.735Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "6607cc7cd1c5de84e4b1-6b8f42d74d3ad63b0a31",
+              "file": "api/05-features.spec.ts",
+              "line": 129,
+              "column": 7
+            },
+            {
+              "title": "F20 AI chat: response or graceful error, sessions persist, study plan",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 53,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:53.771Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "6607cc7cd1c5de84e4b1-7c3b3f9aaa5f8b1f0e67",
+              "file": "api/05-features.spec.ts",
+              "line": 138,
+              "column": 7
+            },
+            {
+              "title": "F21 autonomous-consent toggle + agent sessions gated",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 55,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:53.830Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "6607cc7cd1c5de84e4b1-13e5d71376f5719f9c4d",
+              "file": "api/05-features.spec.ts",
+              "line": 152,
+              "column": 7
+            },
+            {
+              "title": "F22 profile edit persists",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 60,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:53.893Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "6607cc7cd1c5de84e4b1-bdef5001a03f8d88d3df",
+              "file": "api/05-features.spec.ts",
+              "line": 162,
+              "column": 7
+            },
+            {
+              "title": "F23 notifications: list, read one, read all",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 71,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:53.961Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "6607cc7cd1c5de84e4b1-532f82f9f659fee7d466",
+              "file": "api/05-features.spec.ts",
+              "line": 174,
+              "column": 7
+            },
+            {
+              "title": "F24 feed: post, read, like, comment, search, delete",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 123,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:54.039Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "6607cc7cd1c5de84e4b1-1869c1c48bb54898cbdb",
+              "file": "api/05-features.spec.ts",
+              "line": 187,
+              "column": 7
+            },
+            {
+              "title": "F25/F26 study sets + live game",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 361,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:54.168Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "6607cc7cd1c5de84e4b1-3b535738b5ba9726f758",
+              "file": "api/05-features.spec.ts",
+              "line": 200,
+              "column": 7
+            },
+            {
+              "title": "F27 classrooms: teacher creates, student joins with code",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 21,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:54.536Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "6607cc7cd1c5de84e4b1-ab615f856d8b230f6907",
+              "file": "api/05-features.spec.ts",
+              "line": 228,
+              "column": 7
+            },
+            {
+              "title": "F28 counselor links (student side) endpoints respond",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 35,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:54.567Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "6607cc7cd1c5de84e4b1-8a2104716633f81c1b26",
+              "file": "api/05-features.spec.ts",
+              "line": 235,
+              "column": 7
+            },
+            {
+              "title": "F29 marketplace endpoints do not 500 after the cosmetics tables were removed",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 206,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:54.610Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "6607cc7cd1c5de84e4b1-87d94ddf754aa1880eb7",
+              "file": "api/05-features.spec.ts",
+              "line": 242,
+              "column": 7
+            },
+            {
+              "title": "F14/F15 PowerSchool + Canvas-in-Planner validation (no external calls)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 20,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:54.822Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "6607cc7cd1c5de84e4b1-b48240b65a9fa1869889",
+              "file": "api/05-features.spec.ts",
+              "line": 251,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "api/07-security-hac-dev-role.spec.ts",
+      "file": "api/07-security-hac-dev-role.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "SECURITY regression: fake HAC -> DEV role escalation is blocked",
+          "file": "api/07-security-hac-dev-role.spec.ts",
+          "line": 37,
+          "column": 15,
+          "specs": [
+            {
+              "title": "ordinary student is denied /admin before the attack",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/home/user/Futurely/qa/api/07-security-hac-dev-role.spec.ts",
+                        "line": 37,
+                        "column": 15
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 12,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:54.861Z",
+                      "annotations": [
+                        {
+                          "type": "serial",
+                          "location": {
+                            "file": "/home/user/Futurely/qa/api/07-security-hac-dev-role.spec.ts",
+                            "line": 37,
+                            "column": 15
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "472d5a0346d2eed1c03e-d7a0bc82c53aca463f8a",
+              "file": "api/07-security-hac-dev-role.spec.ts",
+              "line": 57,
+              "column": 7
+            },
+            {
+              "title": "BUG-001: a baseUrl outside the district list is refused before any network call",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/home/user/Futurely/qa/api/07-security-hac-dev-role.spec.ts",
+                        "line": 37,
+                        "column": 15
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 222,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:55.181Z",
+                      "annotations": [
+                        {
+                          "type": "serial",
+                          "location": {
+                            "file": "/home/user/Futurely/qa/api/07-security-hac-dev-role.spec.ts",
+                            "line": 37,
+                            "column": 15
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "472d5a0346d2eed1c03e-5be024b31c37983bbea7",
+              "file": "api/07-security-hac-dev-role.spec.ts",
+              "line": 62,
+              "column": 7
+            },
+            {
+              "title": "BUG-001: linking with a formerly hardcoded student ID no longer promotes to DEV",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/home/user/Futurely/qa/api/07-security-hac-dev-role.spec.ts",
+                        "line": 37,
+                        "column": 15
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 75,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:55.415Z",
+                      "annotations": [
+                        {
+                          "type": "serial",
+                          "location": {
+                            "file": "/home/user/Futurely/qa/api/07-security-hac-dev-role.spec.ts",
+                            "line": 37,
+                            "column": 15
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "472d5a0346d2eed1c03e-7646527dd572195f4451",
+              "file": "api/07-security-hac-dev-role.spec.ts",
+              "line": 70,
+              "column": 7
+            },
+            {
+              "title": "BUG-001: the linked account still cannot use admin endpoints or read other users",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/home/user/Futurely/qa/api/07-security-hac-dev-role.spec.ts",
+                        "line": 37,
+                        "column": 15
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 22,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:55.498Z",
+                      "annotations": [
+                        {
+                          "type": "serial",
+                          "location": {
+                            "file": "/home/user/Futurely/qa/api/07-security-hac-dev-role.spec.ts",
+                            "line": 37,
+                            "column": 15
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "472d5a0346d2eed1c03e-aa85db2b4b52b1a8e87e",
+              "file": "api/07-security-hac-dev-role.spec.ts",
+              "line": 82,
+              "column": 7
+            },
+            {
+              "title": "no request reached the real Katy ISD HAC during this spec",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/home/user/Futurely/qa/api/07-security-hac-dev-role.spec.ts",
+                        "line": 37,
+                        "column": 15
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:55.527Z",
+                      "annotations": [
+                        {
+                          "type": "serial",
+                          "location": {
+                            "file": "/home/user/Futurely/qa/api/07-security-hac-dev-role.spec.ts",
+                            "line": 37,
+                            "column": 15
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "472d5a0346d2eed1c03e-e66575334a8d09d92c5a",
+              "file": "api/07-security-hac-dev-role.spec.ts",
+              "line": 90,
+              "column": 7
+            },
+            {
+              "title": "F09 stored HAC password is encrypted at rest (checked on the fake link, fake password)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/home/user/Futurely/qa/api/07-security-hac-dev-role.spec.ts",
+                        "line": 37,
+                        "column": 15
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 31,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:55.534Z",
+                      "annotations": [
+                        {
+                          "type": "serial",
+                          "location": {
+                            "file": "/home/user/Futurely/qa/api/07-security-hac-dev-role.spec.ts",
+                            "line": 37,
+                            "column": 15
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "472d5a0346d2eed1c03e-39551c3e2d78e05f9bb0",
+              "file": "api/07-security-hac-dev-role.spec.ts",
+              "line": 94,
+              "column": 7
+            },
+            {
+              "title": "F09 unlink removes the stored credentials and the role is still STUDENT",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/home/user/Futurely/qa/api/07-security-hac-dev-role.spec.ts",
+                        "line": 37,
+                        "column": 15
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 93,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:55.570Z",
+                      "annotations": [
+                        {
+                          "type": "serial",
+                          "location": {
+                            "file": "/home/user/Futurely/qa/api/07-security-hac-dev-role.spec.ts",
+                            "line": 37,
+                            "column": 15
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "472d5a0346d2eed1c03e-f3b0c1c5e4ae63dcce49",
+              "file": "api/07-security-hac-dev-role.spec.ts",
+              "line": 112,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "api/08-gpa-consistency.spec.ts",
+      "file": "api/08-gpa-consistency.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "GPA consistency (fabricated transcript)",
+          "file": "api/08-gpa-consistency.spec.ts",
+          "line": 34,
+          "column": 6,
+          "specs": [
+            {
+              "title": "same transcript, every implementation: record and compare",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 684,
+                      "error": {
+                        "message": "Error: dashboard (students/me) vs GET /grades weighted GPA\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m3.6\u001b[39m\nReceived: \u001b[31m3.667\u001b[39m",
+                        "stack": "Error: dashboard (students/me) vs GET /grades weighted GPA\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m3.6\u001b[39m\nReceived: \u001b[31m3.667\u001b[39m\n    at /home/user/Futurely/qa/api/08-gpa-consistency.spec.ts:75:88",
+                        "location": {
+                          "file": "/home/user/Futurely/qa/api/08-gpa-consistency.spec.ts",
+                          "column": 88,
+                          "line": 75
+                        },
+                        "snippet": "  73 |     expect(apiGrades.body.data.gpa).toEqual(libA)\n  74 |     // Consistency: the same student should see the same weighted GPA everywhere (soft = logged as bug, run continues)\n> 75 |     expect.soft(meGpa.weighted, 'dashboard (students/me) vs GET /grades weighted GPA').toBe(libA?.weighted)\n     |                                                                                        ^\n  76 |     expect.soft(sim.weighted, 'what-if simulator vs GET /grades weighted GPA').toBe(libA?.weighted)\n  77 |     expect.soft(result.perCourseWeightedPoints.find(p => p.course.startsWith('KAP'))?.lib, 'KAP/Honors A: lib gives 4.5, Katy ISD scale (simulator) gives 5.0').toBe(5)\n  78 |   })"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/home/user/Futurely/qa/api/08-gpa-consistency.spec.ts",
+                            "column": 88,
+                            "line": 75
+                          },
+                          "message": "Error: dashboard (students/me) vs GET /grades weighted GPA\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m3.6\u001b[39m\nReceived: \u001b[31m3.667\u001b[39m\n\n  73 |     expect(apiGrades.body.data.gpa).toEqual(libA)\n  74 |     // Consistency: the same student should see the same weighted GPA everywhere (soft = logged as bug, run continues)\n> 75 |     expect.soft(meGpa.weighted, 'dashboard (students/me) vs GET /grades weighted GPA').toBe(libA?.weighted)\n     |                                                                                        ^\n  76 |     expect.soft(sim.weighted, 'what-if simulator vs GET /grades weighted GPA').toBe(libA?.weighted)\n  77 |     expect.soft(result.perCourseWeightedPoints.find(p => p.course.startsWith('KAP'))?.lib, 'KAP/Honors A: lib gives 4.5, Katy ISD scale (simulator) gives 5.0').toBe(5)\n  78 |   })\n    at /home/user/Futurely/qa/api/08-gpa-consistency.spec.ts:75:88"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/user/Futurely/qa/api/08-gpa-consistency.spec.ts",
+                            "column": 80,
+                            "line": 76
+                          },
+                          "message": "Error: what-if simulator vs GET /grades weighted GPA\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m3.6\u001b[39m\nReceived: \u001b[31m3.75\u001b[39m\n\n  74 |     // Consistency: the same student should see the same weighted GPA everywhere (soft = logged as bug, run continues)\n  75 |     expect.soft(meGpa.weighted, 'dashboard (students/me) vs GET /grades weighted GPA').toBe(libA?.weighted)\n> 76 |     expect.soft(sim.weighted, 'what-if simulator vs GET /grades weighted GPA').toBe(libA?.weighted)\n     |                                                                                ^\n  77 |     expect.soft(result.perCourseWeightedPoints.find(p => p.course.startsWith('KAP'))?.lib, 'KAP/Honors A: lib gives 4.5, Katy ISD scale (simulator) gives 5.0').toBe(5)\n  78 |   })\n  79 |\n    at /home/user/Futurely/qa/api/08-gpa-consistency.spec.ts:76:80"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/user/Futurely/qa/api/08-gpa-consistency.spec.ts",
+                            "column": 161,
+                            "line": 77
+                          },
+                          "message": "Error: KAP/Honors A: lib gives 4.5, Katy ISD scale (simulator) gives 5.0\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m5\u001b[39m\nReceived: \u001b[31m4.5\u001b[39m\n\n  75 |     expect.soft(meGpa.weighted, 'dashboard (students/me) vs GET /grades weighted GPA').toBe(libA?.weighted)\n  76 |     expect.soft(sim.weighted, 'what-if simulator vs GET /grades weighted GPA').toBe(libA?.weighted)\n> 77 |     expect.soft(result.perCourseWeightedPoints.find(p => p.course.startsWith('KAP'))?.lib, 'KAP/Honors A: lib gives 4.5, Katy ISD scale (simulator) gives 5.0').toBe(5)\n     |                                                                                                                                                                 ^\n  78 |   })\n  79 |\n  80 |   test('lib/gpa.ts calculateGpa with impossible / malformed inputs', async () => {\n    at /home/user/Futurely/qa/api/08-gpa-consistency.spec.ts:77:161"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:55.680Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/home/user/Futurely/qa/test-results-api/08-gpa-consistency-GPA-con-caf2b-entation-record-and-compare-api/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/home/user/Futurely/qa/api/08-gpa-consistency.spec.ts",
+                        "column": 88,
+                        "line": 75
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "ec56ffe80a9b04ba5951-851a4259fdf9763229d2",
+              "file": "api/08-gpa-consistency.spec.ts",
+              "line": 35,
+              "column": 7
+            },
+            {
+              "title": "lib/gpa.ts calculateGpa with impossible / malformed inputs",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 8,
+                      "error": {
+                        "message": "Error: impossible GPA outputs: negativeCredits_gpaAbove5, NaN_credits\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"negativeCredits_gpaAbove5\",\u001b[39m\n\u001b[31m+   \"NaN_credits\",\u001b[39m\n\u001b[31m+ ]\u001b[39m",
+                        "stack": "Error: impossible GPA outputs: negativeCredits_gpaAbove5, NaN_credits\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"negativeCredits_gpaAbove5\",\u001b[39m\n\u001b[31m+   \"NaN_credits\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n    at /home/user/Futurely/qa/api/08-gpa-consistency.spec.ts:97:81",
+                        "location": {
+                          "file": "/home/user/Futurely/qa/api/08-gpa-consistency.spec.ts",
+                          "column": 81,
+                          "line": 97
+                        },
+                        "snippet": "   95 |       return r !== null && (!(Number.isFinite(r.weighted)) || r.weighted! > 5 || r.weighted! < 0 || r.unweighted! > 4 || r.unweighted! < 0)\n   96 |     }).map(([k]) => k)\n>  97 |     expect.soft(impossible, `impossible GPA outputs: ${impossible.join(', ')}`).toEqual([])\n      |                                                                                 ^\n   98 |   })\n   99 | })\n  100 |"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/home/user/Futurely/qa/api/08-gpa-consistency.spec.ts",
+                            "column": 81,
+                            "line": 97
+                          },
+                          "message": "Error: impossible GPA outputs: negativeCredits_gpaAbove5, NaN_credits\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"negativeCredits_gpaAbove5\",\u001b[39m\n\u001b[31m+   \"NaN_credits\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n   95 |       return r !== null && (!(Number.isFinite(r.weighted)) || r.weighted! > 5 || r.weighted! < 0 || r.unweighted! > 4 || r.unweighted! < 0)\n   96 |     }).map(([k]) => k)\n>  97 |     expect.soft(impossible, `impossible GPA outputs: ${impossible.join(', ')}`).toEqual([])\n      |                                                                                 ^\n   98 |   })\n   99 | })\n  100 |\n    at /home/user/Futurely/qa/api/08-gpa-consistency.spec.ts:97:81"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:56.777Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/home/user/Futurely/qa/test-results-api/08-gpa-consistency-GPA-con-8fadb-impossible-malformed-inputs-api/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/home/user/Futurely/qa/api/08-gpa-consistency.spec.ts",
+                        "column": 81,
+                        "line": 97
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "ec56ffe80a9b04ba5951-2e5929e1142acef70901",
+              "file": "api/08-gpa-consistency.spec.ts",
+              "line": 80,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "api/09-demo-account.spec.ts",
+      "file": "api/09-demo-account.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "demo account (BUG-025)",
+          "file": "api/09-demo-account.spec.ts",
+          "line": 14,
+          "column": 6,
+          "specs": [
+            {
+              "title": "the shared demo login cannot post, follow, trade, send coins or start games; reads still work",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 394,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:57.176Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "dd4fc5ac1ee02b2cb1df-824e11a844c9928d2eae",
+              "file": "api/09-demo-account.spec.ts",
+              "line": 15,
+              "column": 7
+            },
+            {
+              "title": "a normal student is not affected by the demo guard",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 182,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-03T02:21:57.599Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "dd4fc5ac1ee02b2cb1df-47f76e3262c4cba0c5d5",
+              "file": "api/09-demo-account.spec.ts",
+              "line": 47,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-03T02:21:39.784Z",
+    "duration": 18034.658,
+    "expected": 57,
+    "skipped": 0,
+    "unexpected": 3,
+    "flaky": 0
+  }
+}

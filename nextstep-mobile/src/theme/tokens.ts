@@ -19,7 +19,7 @@ export const colors = {
   borderHover: 'rgba(255, 255, 255, 0.14)',
   text: '#F0F1FF',
   textSecondary: '#9497AE',
-  textMuted: '#565873',
+  textMuted: '#7E8199', // ≥4.5:1 on bg, surface and surface2 (was #565873, ~2.8:1)
   success: '#00D492',
   warning: '#F59E0B',
   error: '#FF6467',

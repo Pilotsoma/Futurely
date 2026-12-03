@@ -1,0 +1,2240 @@
+{
+  "summary": {
+    "total": 318,
+    "byMethod": {
+      "app-delete-flow": 310,
+      "scoped-exact-email-delete": 4,
+      "already-absent": 4
+    },
+    "remainingForListedEmails": [],
+    "remainingQaUsersInDb": 0
+  },
+  "results": [
+    {
+      "email": "qa+17962596496111@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962596496112@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962596526113@myfuturely.ai",
+      "before": 1,
+      "method": "scoped-exact-email-delete",
+      "detail": "login -> 429 ACCOUNT_LOCKED | fallback deleted 1 row(s)",
+      "after": 0
+    },
+    {
+      "email": "qa+17962596546114@myfuturely.ai",
+      "before": 0,
+      "method": "already-absent",
+      "detail": "",
+      "after": 0
+    },
+    {
+      "email": "qa+17962596556115@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962596556116@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962596556117@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962596576441@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962596576442@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962596576443@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962596576444@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962596576445@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962596586551@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962596586552@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962596586553@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962596596554@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962596596555@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962596596556@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962596606557@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962596646741@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962596646742@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962596656881@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962596666882@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962596666883@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962596676884@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962616275071@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962616285072@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962616285073@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962616295411@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962616305412@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962616305413@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962616305414@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962616305415@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962616305416@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962616305417@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962616315418@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962616315419@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+179626163154110@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+179626163154111@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+179626163554112@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962616446131@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962618039581@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962619763021@myfuturely.ai",
+      "before": 0,
+      "method": "already-absent",
+      "detail": "",
+      "after": 0
+    },
+    {
+      "email": "qa+17962620647601@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962620707602@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962620747604@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962620787605@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962620847606@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962620997607@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962620997608@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962621101441@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962621401442@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962621651443@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962621737441@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962622027442@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962622118921@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962622168922@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962622208924@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962622248925@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962622288926@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962622458927@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962622458928@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962622572331@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962622882332@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962623132333@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962623237671@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962623527672@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962623619981@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962623669982@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962623709984@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962623749985@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962623799986@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962623969987@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962623969988@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962624074421@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962624374422@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962624624423@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962624719051@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962625019052@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962625361051@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962626124781@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962627497971@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962628370281@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962628471561@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962629535901@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962629585902@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962629755903@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962630055904@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962630077781@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962630127782@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962630297783@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962630597784@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962630629571@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962630679572@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962630849573@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962631139574@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962631291711@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962631503991@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962631553992@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962631566091@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962631566092@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962631596093@myfuturely.ai",
+      "before": 1,
+      "method": "scoped-exact-email-delete",
+      "detail": "login -> 429 ACCOUNT_LOCKED | fallback deleted 1 row(s)",
+      "after": 0
+    },
+    {
+      "email": "qa+17962631603994@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962631616094@myfuturely.ai",
+      "before": 0,
+      "method": "already-absent",
+      "detail": "",
+      "after": 0
+    },
+    {
+      "email": "qa+17962631626095@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962631626096@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962631626097@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962631646541@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962631646542@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962631646543@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962631646544@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962631646545@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962631656546@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962631656547@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962631656548@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962631656549@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962631653995@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+179626316565410@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+179626316665411@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+179626316665412@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+179626317065413@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+179626317165414@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+179626317165415@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962631713996@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+179626317265416@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962631737651@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962631747761@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962631853997@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962631853998@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962631888751@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962631888752@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962631949441@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962631949442@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962631969721@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962632229722@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962632393721@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962632403722@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962632403723@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962632449723@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962632494711@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962632494712@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962632529724@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962632524713@myfuturely.ai",
+      "before": 1,
+      "method": "scoped-exact-email-delete",
+      "detail": "login -> 429 ACCOUNT_LOCKED | fallback deleted 1 row(s)",
+      "after": 0
+    },
+    {
+      "email": "qa+17962632534714@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962632545091@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962632555201@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962632555202@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962632565431@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962632565432@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962632575551@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962632575552@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962632585671@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962632585672@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962632585673@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962632585674@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962632595675@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962632595781@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962632595782@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962632595783@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962632605784@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962632605785@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962632615951@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962632649725@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962632655952@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962632665953@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962632665954@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962632665955@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962632687801@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962632687802@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962632716531@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962632766532@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962632796534@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962632836535@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962632876536@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962633036537@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962633036538@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962633130661@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962633420662@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962633650663@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962633730664@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962633860665@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962633935131@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962633975132@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962634015134@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962634045135@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962634095136@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962634255137@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962634255138@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962634368301@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962634648302@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962634888303@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962634968304@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962635098305@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962635322911@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962635465021@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962635645022@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962635755023@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962636005024@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962636105025@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962636508551@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962636740011@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962636815026@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962636985027@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962639927991@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962640150061@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962640382021@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962640924731@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962641206181@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962641628021@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962642049571@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962642189572@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962642401401@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962642451402@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962642643111@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962642875241@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962643107221@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962643871081@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962644083101@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962644315071@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962645008151@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962645008152@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962645038153@myfuturely.ai",
+      "before": 1,
+      "method": "scoped-exact-email-delete",
+      "detail": "login -> 429 ACCOUNT_LOCKED | fallback deleted 1 row(s)",
+      "after": 0
+    },
+    {
+      "email": "qa+17962645048154@myfuturely.ai",
+      "before": 0,
+      "method": "already-absent",
+      "detail": "",
+      "after": 0
+    },
+    {
+      "email": "qa+17962645058155@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962645068156@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962645068157@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962645079631@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962645079632@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962645089633@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962645089634@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962645089635@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962645089636@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962645099637@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962645099638@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962645099639@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+179626450996310@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+179626450996311@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+179626451096312@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+179626451496313@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+179626451496314@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+179626451596315@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+179626451596316@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962645170951@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962645170952@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962645401551@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962645581552@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962645691553@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962645941554@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962646041555@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962646751556@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962646921557@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962649165381@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962649215311@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962649265312@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962649305314@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962649345315@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962649405316@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962649535317@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962649535318@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962649925319@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+179626501753110@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+179626502453111@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+179626503653112@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962650433491@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962650483492@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962650513494@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962650543495@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962650593496@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962650743497@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962650753498@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962651113499@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+179626513534910@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+179626514234911@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+179626515534912@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962651620341@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962651660342@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962651690344@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962651730345@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962651780346@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962651940347@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962651940348@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962652300349@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+179626525403410@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+179626526103411@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+179626527403412@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962653577901@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962653637902@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962653677904@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962653727905@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962653777906@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962653927907@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962653927908@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962654327909@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+179626545679010@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+179626547379011@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+179626550279012@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962655106271@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962655166272@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962655196274@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962655236275@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962655286276@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962655456277@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962655456278@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962655876279@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+179626561262710@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+179626562962711@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+179626565962712@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962656683891@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962656733892@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962656763894@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962656803895@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962656853896@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962657023897@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962657023898@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+17962657443899@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+179626577038910@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+179626578738911@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    },
+    {
+      "email": "qa+179626581638912@myfuturely.ai",
+      "before": 1,
+      "method": "app-delete-flow",
+      "detail": "DELETE /auth/account -> 200",
+      "after": 0
+    }
+  ]
+}

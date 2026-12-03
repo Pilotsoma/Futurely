@@ -1,0 +1,7 @@
+{
+  "test": "login page renders and is accessible",
+  "status": "passed",
+  "intercepted": [],
+  "consoleErrors": [],
+  "failedRequests": []
+}

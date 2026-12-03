@@ -1,0 +1,6 @@
+appId: ai.myfuturely.app
+---
+- launchApp: { clearState: true }
+- extendedWaitUntil: { visible: "Sign in", timeout: 30000 }
+- assertNotVisible: "Render Error"
+- takeScreenshot: ../../artifacts/mobile/maestro-01-cold-launch

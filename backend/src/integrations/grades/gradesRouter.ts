@@ -21,10 +21,12 @@ import { buildSessionWithCLCookie } from './classLinkHelper'
 import { getSessionByUserId, getSessionByToken, deleteSessionByUserId, restoreSessionFromCache, touchSession, wrapCachedSession, unwrapCachedSession, type SchoolSystemType } from './sessionStore'
 import { prisma } from '../../lib/prisma'
 import { writeAuditLog } from '../../lib/auditLog'
-import { APIError, AuthenticationError } from './errors'
+import { APIError, AuthenticationError, PortalServerError, SchoolSessionExpiredError } from './errors'
 import { normalizeHacGrades, normalizePsGrades } from './normalizeGrades'
 import { encryptPassword, decryptPassword } from './credentialCrypto'
 import { assertPublicHttpUrl } from '../../lib/ssrfGuard'
+import { assertSupportedHacUrl, hacHostOf, UnsupportedHacDistrictError } from './hacDistricts'
+import { createReloginGate } from './reloginGate'
 import { parseHacDate, encryptDob, evaluateDobVerification } from '../../lib/dobVerification'
 import { AccountStatus } from '@prisma/client'
 import { logger } from '../../common/logger'
@@ -149,13 +151,16 @@ function getErrorDetails(err: unknown): {
 
 function statusFromError(message: string, status?: number): number {
   if (status && status >= 400 && status < 600) return status
-  if (message.toLowerCase().includes('invalid credentials')) return 401
-  if (message.toLowerCase().includes('password')) return 401
+  if (message.toLowerCase().includes('invalid credentials')) return 422
+  if (message.toLowerCase().includes('password')) return 422
   if (message.toLowerCase().includes('timeout')) return 504
   if (message.toLowerCase().includes('reach')) return 502
   if (message.toLowerCase().includes('network')) return 502
   return 500
 }
+
+const SCHOOL_SESSION_EXPIRED_MESSAGE = 'Your school portal session expired. Resync to load your grades again.'
+const NOT_CONNECTED_MESSAGE = 'No school portal connected yet. Connect your school in Settings to see your grades.'
 
 function sendError(res: Response, label: string, err: unknown, fallbackCode: string): void {
   const details = getErrorDetails(err)
@@ -177,6 +182,10 @@ function sendError(res: Response, label: string, err: unknown, fallbackCode: str
   const clientMessage =
     err instanceof AuthenticationError
       ? 'Invalid credentials. Please check your username and password.'
+      : err instanceof SchoolSessionExpiredError
+      ? SCHOOL_SESSION_EXPIRED_MESSAGE
+      : err instanceof PortalServerError
+      ? 'Your school portal returned an error and did not sign you in. It may be down for maintenance. Please try again later.'
       : isFeatureDisabled
       ? 'This feature is not available for your school account. Your district may have disabled individual assignment grades in the student portal.'
       : status === 504
@@ -187,6 +196,10 @@ function sendError(res: Response, label: string, err: unknown, fallbackCode: str
 
   const clientCode = err instanceof AuthenticationError
     ? 'AUTH_ERROR'
+    : err instanceof SchoolSessionExpiredError
+    ? 'NO_SCHOOL_SESSION'
+    : err instanceof PortalServerError
+    ? 'PORTAL_ERROR'
     : isFeatureDisabled
     ? 'FEATURE_NOT_ENABLED'
     : fallbackCode
@@ -277,30 +290,31 @@ router.use(asyncHandler(async (req: AuthRequest, res: Response, next: NextFuncti
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
-function requireSession(userId: number, res: Response): ReturnType<typeof getSessionByUserId> {
-  const entry = getSessionByUserId(userId)
-
-  if (!entry) {
-    res.status(401).json({
-      data: null,
-      error: {
-        code: 'NO_SCHOOL_SESSION',
-        message: 'No active school session. Please log in to your school portal first.',
-      },
-    })
-
-    return null
-  }
-
-  return entry
-}
-
 // ── Auto-relogin using stored credentials ─────────────────────────────────────
 // When the HAC/PS session expires (~60 min), silently re-login using the
 // encrypted credentials stored in SchoolConnection so the user never has
 // to re-enter their portal password.
 
-async function autoRelogin(userId: number): Promise<{ token: string; session: ReturnType<typeof getSessionByUserId> } | null> {
+interface ReloginResult {
+  token: string
+  session: ReturnType<typeof getSessionByUserId>
+}
+
+// One relogin per student at a time, and none for 15 minutes after a failed
+// one (see reloginGate.ts). Cleared when the student links the portal again.
+const RELOGIN_FAILURE_COOLDOWN_MS = 15 * 60 * 1000
+const reloginGate = createReloginGate<ReloginResult>(performAutoRelogin, {
+  cooldownMs: RELOGIN_FAILURE_COOLDOWN_MS,
+  onFailure: (userId, e) =>
+    console.warn('[GRADES ROUTER] Auto-relogin failed for userId:', userId, ':', e instanceof Error ? e.message : String(e)),
+})
+
+function autoRelogin(userId: number): Promise<ReloginResult | null> {
+  return reloginGate.run(userId)
+}
+
+/** Returns null when there is nothing to log in with; throws when the portal login fails. */
+async function performAutoRelogin(userId: number): Promise<ReloginResult | null> {
   const connection = await prisma.schoolConnection.findUnique({ where: { userId } }).catch(() => null)
   if (!connection) return null
 
@@ -324,32 +338,23 @@ async function autoRelogin(userId: number): Promise<{ token: string; session: Re
 
   console.log('[GRADES ROUTER] Attempting auto-relogin for userId:', userId, 'system:', connection.systemType)
 
-  try {
-    const origin = toOrigin(connection.districtUrl)
-    let sessionToken: string
+  const origin = toOrigin(connection.districtUrl)
+  const sessionToken = isHAC
+    ? await loginHAC(origin, username, password, userId)
+    : await loginPowerSchool(origin, username, password, userId)
 
-    if (isHAC) {
-      sessionToken = await loginHAC(origin, username, password, userId)
-    } else {
-      sessionToken = await loginPowerSchool(origin, username, password, userId)
-    }
-
-    // Persist the fresh session cookie to DB
-    const stored = getSessionByToken(sessionToken)
-    if (stored) {
-      await prisma.schoolConnection.update({
-        where: { userId },
-        data: { cachedSession: wrapCachedSession(stored.sessionData), lastSynced: new Date() },
-      }).catch(e => console.warn('[GRADES ROUTER] Non-fatal: failed to persist relogin session:', e instanceof Error ? e.message : String(e)))
-    }
-
-    console.log('[GRADES ROUTER] Auto-relogin successful for userId:', userId)
-    const entry = getSessionByUserId(userId)
-    return { token: sessionToken, session: entry }
-  } catch (e) {
-    console.warn('[GRADES ROUTER] Auto-relogin failed for userId:', userId, ':', e instanceof Error ? e.message : String(e))
-    return null
+  // Persist the fresh session cookie to DB
+  const stored = getSessionByToken(sessionToken)
+  if (stored) {
+    await prisma.schoolConnection.update({
+      where: { userId },
+      data: { cachedSession: wrapCachedSession(stored.sessionData), lastSynced: new Date() },
+    }).catch(e => console.warn('[GRADES ROUTER] Non-fatal: failed to persist relogin session:', e instanceof Error ? e.message : String(e)))
   }
+
+  console.log('[GRADES ROUTER] Auto-relogin successful for userId:', userId)
+  const entry = getSessionByUserId(userId)
+  return { token: sessionToken, session: entry }
 }
 
 // ── Session resolution with DB fallback + auto-relogin ───────────────────────
@@ -392,12 +397,13 @@ async function resolveSession(userId: number, res: Response): Promise<ReturnType
   }
 
   if (!entry) {
-    res.status(401).json({
+    // 409, not 401: 401 means our own login token, and clients answer it by
+    // refreshing and replaying the request.
+    res.status(409).json({
       data: null,
-      error: {
-        code: 'NO_SCHOOL_SESSION',
-        message: 'No active school session. Please log in to your school portal first.',
-      },
+      error: connection
+        ? { code: 'NO_SCHOOL_SESSION', message: SCHOOL_SESSION_EXPIRED_MESSAGE }
+        : { code: 'NOT_CONNECTED', message: NOT_CONNECTED_MESSAGE },
     })
     return null
   }
@@ -651,6 +657,16 @@ router.post('/hac/login', asyncHandler(async (req: AuthRequest, res: Response): 
       resolvedBaseUrl = cl.districtUrl
     }
 
+    // Only real district portals may be linked. A look-alike portal under the
+    // caller's control would accept any username and password.
+    try {
+      assertSupportedHacUrl(resolvedBaseUrl)
+    } catch (e) {
+      if (!(e instanceof UnsupportedHacDistrictError)) throw e
+      res.status(400).json({ data: null, error: { code: 'UNSUPPORTED_DISTRICT', message: e.message } })
+      return
+    }
+
     // SSRF guard: baseUrl (and any URL derived from the ClassLink cookie) is
     // fully attacker-controlled — reject anything that isn't a public http(s) host
     // before the server makes an outbound request to it.
@@ -681,15 +697,19 @@ router.post('/hac/login', asyncHandler(async (req: AuthRequest, res: Response): 
       hasSessionToken: Boolean(sessionToken),
     })
 
-    // Block if another account already owns this school username
-    const taken = await prisma.schoolConnection.findFirst({
+    // Block if another account already owns this school username. Compare by
+    // portal host and case-insensitive username, so "https://host" and
+    // "https://host/" (or "k123" and "K123") count as the same school account.
+    const linkedHost = hacHostOf(resolvedBaseUrl)
+    const sameUsernameLinks = await prisma.schoolConnection.findMany({
       where: {
         systemType: 'HAC',
-        districtUrl: resolvedBaseUrl,
-        hacUsername: username,
+        hacUsername: { equals: username.trim(), mode: 'insensitive' },
         NOT: { userId },
       },
+      select: { districtUrl: true },
     })
+    const taken = sameUsernameLinks.some(link => hacHostOf(link.districtUrl) === linkedHost)
     if (taken) {
       res.status(409).json({
         data: null,
@@ -727,21 +747,7 @@ router.post('/hac/login', asyncHandler(async (req: AuthRequest, res: Response): 
       },
     })
 
-    // Auto-assign developer role if recognized HAC username
-    const DEV_USERNAMES = ['K2008105', 'K2308016']
-    if (DEV_USERNAMES.includes(username.trim())) {
-      try {
-        await prisma.user.update({
-          where: { id: userId },
-          data: {
-            role: 'DEV',
-          },
-        })
-        console.log('[GRADES ROUTER] Auto-assigned DEV role + tag for HAC user:', username)
-      } catch (devErr) {
-        console.warn('[GRADES ROUTER] Non-fatal: could not assign DEV role:', devErr instanceof Error ? devErr.message : String(devErr))
-      }
-    }
+    reloginGate.clear(userId)
 
     // Respond immediately — all remaining work (session cache, student info, grade sync)
     // runs in the background so the client is not blocked by HAC scraping.
@@ -1280,7 +1286,7 @@ router.post('/sync-profile', asyncHandler(async (req: AuthRequest, res: Response
   // autoRelogin uses stored encrypted credentials to get a brand-new HAC session.
   const connection = await prisma.schoolConnection.findUnique({ where: { userId } })
   if (!connection) {
-    res.status(401).json({ data: null, error: { code: 'NOT_CONNECTED', message: 'No school portal connected. Go to Settings to connect your HAC account.' } })
+    res.status(409).json({ data: null, error: { code: 'NOT_CONNECTED', message: NOT_CONNECTED_MESSAGE } })
     return
   }
   if (connection.systemType !== 'HAC') {
@@ -1288,13 +1294,13 @@ router.post('/sync-profile', asyncHandler(async (req: AuthRequest, res: Response
     return
   }
   if (!connection.encryptedPassword) {
-    res.status(401).json({ data: null, error: { code: 'NO_CREDENTIALS', message: 'No saved credentials. Go to Settings and sign in to your HAC account again to enable automatic re-sync.' } })
+    res.status(409).json({ data: null, error: { code: 'NO_CREDENTIALS', message: 'No saved credentials. Go to Settings and sign in to your HAC account again to enable automatic re-sync.' } })
     return
   }
 
   const reloginResult = await autoRelogin(userId)
   if (!reloginResult?.session) {
-    res.status(401).json({ data: null, error: { code: 'RELOGIN_FAILED', message: 'Could not sign in to HAC with your saved credentials. Your password may have changed — go to Settings to reconnect.' } })
+    res.status(422).json({ data: null, error: { code: 'RELOGIN_FAILED', message: 'Could not sign in to HAC with your saved credentials. Your password may have changed — go to Settings to reconnect.' } })
     return
   }
   const entry = reloginResult.session

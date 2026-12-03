@@ -1,0 +1,400 @@
+{
+  "config": {
+    "argv": [
+      "/opt/node22/bin/node",
+      "/home/user/Futurely/qa/node_modules/.bin/playwright",
+      "test",
+      "-c",
+      "playwright.config.ts",
+      "--project=prod-smoke",
+      "--output=test-results-prod",
+      "--reporter=line,json",
+      "--trace",
+      "off"
+    ],
+    "configFile": "/home/user/Futurely/qa/playwright.config.ts",
+    "rootDir": "/home/user/Futurely/qa",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/home/user/Futurely/qa/test-results-prod",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "api",
+        "name": "api",
+        "testDir": "/home/user/Futurely/qa/api",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 120000
+      },
+      {
+        "outputDir": "/home/user/Futurely/qa/test-results-prod",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "web-desktop",
+        "name": "web-desktop",
+        "testDir": "/home/user/Futurely/qa/web",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 120000
+      },
+      {
+        "outputDir": "/home/user/Futurely/qa/test-results-prod",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "web-pixel7",
+        "name": "web-pixel7",
+        "testDir": "/home/user/Futurely/qa/web",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 120000
+      },
+      {
+        "outputDir": "/home/user/Futurely/qa/test-results-prod",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "web-iphone14",
+        "name": "web-iphone14",
+        "testDir": "/home/user/Futurely/qa/web",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 120000
+      },
+      {
+        "outputDir": "/home/user/Futurely/qa/test-results-prod",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "mobile-web",
+        "name": "mobile-web",
+        "testDir": "/home/user/Futurely/qa/mobile/web",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 120000
+      },
+      {
+        "outputDir": "/home/user/Futurely/qa/test-results-prod",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "cleanup",
+        "name": "cleanup",
+        "testDir": "/home/user/Futurely/qa/cleanup",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 120000
+      },
+      {
+        "outputDir": "/home/user/Futurely/qa/test-results-prod",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "prod-smoke",
+        "name": "prod-smoke",
+        "testDir": "/home/user/Futurely/qa/prod",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 120000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line"
+      ],
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.63.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "prod/01-prod-smoke.spec.ts",
+      "file": "prod/01-prod-smoke.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "prod: HTTPS, security headers, no stack traces or env values in error responses",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "prod-smoke",
+              "projectName": "prod-smoke",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 4228,
+                  "error": {
+                    "message": "Error: landing: X-Content-Type-Options\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m\"nosniff\"\u001b[39m\nReceived: \u001b[31mnull\u001b[39m",
+                    "stack": "Error: landing: X-Content-Type-Options\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m\"nosniff\"\u001b[39m\nReceived: \u001b[31mnull\u001b[39m\n    at /home/user/Futurely/qa/prod/01-prod-smoke.spec.ts:114:57",
+                    "location": {
+                      "file": "/home/user/Futurely/qa/prod/01-prod-smoke.spec.ts",
+                      "column": 57,
+                      "line": 114
+                    },
+                    "snippet": "  112 |   for (const [k, v] of Object.entries(h)) {\n  113 |     expect.soft(v.hsts, `${k}: Strict-Transport-Security`).toBeTruthy()\n> 114 |     expect.soft(v.xcto, `${k}: X-Content-Type-Options`).toBe('nosniff')\n      |                                                         ^\n  115 |     expect.soft(v.xPoweredBy, `${k}: X-Powered-By hidden`).toBeNull()\n  116 |   }\n  117 |   for (const k of ['landing', 'login', 'dashboard']) {"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/home/user/Futurely/qa/prod/01-prod-smoke.spec.ts",
+                        "column": 57,
+                        "line": 114
+                      },
+                      "message": "Error: landing: X-Content-Type-Options\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m\"nosniff\"\u001b[39m\nReceived: \u001b[31mnull\u001b[39m\n\n  112 |   for (const [k, v] of Object.entries(h)) {\n  113 |     expect.soft(v.hsts, `${k}: Strict-Transport-Security`).toBeTruthy()\n> 114 |     expect.soft(v.xcto, `${k}: X-Content-Type-Options`).toBe('nosniff')\n      |                                                         ^\n  115 |     expect.soft(v.xPoweredBy, `${k}: X-Powered-By hidden`).toBeNull()\n  116 |   }\n  117 |   for (const k of ['landing', 'login', 'dashboard']) {\n    at /home/user/Futurely/qa/prod/01-prod-smoke.spec.ts:114:57"
+                    },
+                    {
+                      "location": {
+                        "file": "/home/user/Futurely/qa/prod/01-prod-smoke.spec.ts",
+                        "column": 57,
+                        "line": 114
+                      },
+                      "message": "Error: login: X-Content-Type-Options\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m\"nosniff\"\u001b[39m\nReceived: \u001b[31mnull\u001b[39m\n\n  112 |   for (const [k, v] of Object.entries(h)) {\n  113 |     expect.soft(v.hsts, `${k}: Strict-Transport-Security`).toBeTruthy()\n> 114 |     expect.soft(v.xcto, `${k}: X-Content-Type-Options`).toBe('nosniff')\n      |                                                         ^\n  115 |     expect.soft(v.xPoweredBy, `${k}: X-Powered-By hidden`).toBeNull()\n  116 |   }\n  117 |   for (const k of ['landing', 'login', 'dashboard']) {\n    at /home/user/Futurely/qa/prod/01-prod-smoke.spec.ts:114:57"
+                    },
+                    {
+                      "location": {
+                        "file": "/home/user/Futurely/qa/prod/01-prod-smoke.spec.ts",
+                        "column": 57,
+                        "line": 114
+                      },
+                      "message": "Error: dashboard: X-Content-Type-Options\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m\"nosniff\"\u001b[39m\nReceived: \u001b[31mnull\u001b[39m\n\n  112 |   for (const [k, v] of Object.entries(h)) {\n  113 |     expect.soft(v.hsts, `${k}: Strict-Transport-Security`).toBeTruthy()\n> 114 |     expect.soft(v.xcto, `${k}: X-Content-Type-Options`).toBe('nosniff')\n      |                                                         ^\n  115 |     expect.soft(v.xPoweredBy, `${k}: X-Powered-By hidden`).toBeNull()\n  116 |   }\n  117 |   for (const k of ['landing', 'login', 'dashboard']) {\n    at /home/user/Futurely/qa/prod/01-prod-smoke.spec.ts:114:57"
+                    },
+                    {
+                      "location": {
+                        "file": "/home/user/Futurely/qa/prod/01-prod-smoke.spec.ts",
+                        "column": 68,
+                        "line": 118
+                      },
+                      "message": "Error: landing: Content-Security-Policy present\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeTruthy\u001b[2m()\u001b[22m\n\nReceived: \u001b[31mnull\u001b[39m\n\n  116 |   }\n  117 |   for (const k of ['landing', 'login', 'dashboard']) {\n> 118 |     expect.soft(h[k].csp, `${k}: Content-Security-Policy present`).toBeTruthy()\n      |                                                                    ^\n  119 |     expect.soft(Boolean(h[k].xfo) || /frame-ancestors/.test(h[k].csp ?? ''), `${k}: clickjacking protection (XFO or frame-ancestors)`).toBe(true)\n  120 |   }\n  121 |   for (const p of errorProbes as any[]) {\n    at /home/user/Futurely/qa/prod/01-prod-smoke.spec.ts:118:68"
+                    },
+                    {
+                      "location": {
+                        "file": "/home/user/Futurely/qa/prod/01-prod-smoke.spec.ts",
+                        "column": 136,
+                        "line": 119
+                      },
+                      "message": "Error: landing: clickjacking protection (XFO or frame-ancestors)\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n\n  117 |   for (const k of ['landing', 'login', 'dashboard']) {\n  118 |     expect.soft(h[k].csp, `${k}: Content-Security-Policy present`).toBeTruthy()\n> 119 |     expect.soft(Boolean(h[k].xfo) || /frame-ancestors/.test(h[k].csp ?? ''), `${k}: clickjacking protection (XFO or frame-ancestors)`).toBe(true)\n      |                                                                                                                                        ^\n  120 |   }\n  121 |   for (const p of errorProbes as any[]) {\n  122 |     expect.soft(p.leak, `${p.name}: no stack trace / env / internals in body`).toBeNull()\n    at /home/user/Futurely/qa/prod/01-prod-smoke.spec.ts:119:136"
+                    },
+                    {
+                      "location": {
+                        "file": "/home/user/Futurely/qa/prod/01-prod-smoke.spec.ts",
+                        "column": 68,
+                        "line": 118
+                      },
+                      "message": "Error: login: Content-Security-Policy present\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeTruthy\u001b[2m()\u001b[22m\n\nReceived: \u001b[31mnull\u001b[39m\n\n  116 |   }\n  117 |   for (const k of ['landing', 'login', 'dashboard']) {\n> 118 |     expect.soft(h[k].csp, `${k}: Content-Security-Policy present`).toBeTruthy()\n      |                                                                    ^\n  119 |     expect.soft(Boolean(h[k].xfo) || /frame-ancestors/.test(h[k].csp ?? ''), `${k}: clickjacking protection (XFO or frame-ancestors)`).toBe(true)\n  120 |   }\n  121 |   for (const p of errorProbes as any[]) {\n    at /home/user/Futurely/qa/prod/01-prod-smoke.spec.ts:118:68"
+                    },
+                    {
+                      "location": {
+                        "file": "/home/user/Futurely/qa/prod/01-prod-smoke.spec.ts",
+                        "column": 136,
+                        "line": 119
+                      },
+                      "message": "Error: login: clickjacking protection (XFO or frame-ancestors)\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n\n  117 |   for (const k of ['landing', 'login', 'dashboard']) {\n  118 |     expect.soft(h[k].csp, `${k}: Content-Security-Policy present`).toBeTruthy()\n> 119 |     expect.soft(Boolean(h[k].xfo) || /frame-ancestors/.test(h[k].csp ?? ''), `${k}: clickjacking protection (XFO or frame-ancestors)`).toBe(true)\n      |                                                                                                                                        ^\n  120 |   }\n  121 |   for (const p of errorProbes as any[]) {\n  122 |     expect.soft(p.leak, `${p.name}: no stack trace / env / internals in body`).toBeNull()\n    at /home/user/Futurely/qa/prod/01-prod-smoke.spec.ts:119:136"
+                    },
+                    {
+                      "location": {
+                        "file": "/home/user/Futurely/qa/prod/01-prod-smoke.spec.ts",
+                        "column": 68,
+                        "line": 118
+                      },
+                      "message": "Error: dashboard: Content-Security-Policy present\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeTruthy\u001b[2m()\u001b[22m\n\nReceived: \u001b[31mnull\u001b[39m\n\n  116 |   }\n  117 |   for (const k of ['landing', 'login', 'dashboard']) {\n> 118 |     expect.soft(h[k].csp, `${k}: Content-Security-Policy present`).toBeTruthy()\n      |                                                                    ^\n  119 |     expect.soft(Boolean(h[k].xfo) || /frame-ancestors/.test(h[k].csp ?? ''), `${k}: clickjacking protection (XFO or frame-ancestors)`).toBe(true)\n  120 |   }\n  121 |   for (const p of errorProbes as any[]) {\n    at /home/user/Futurely/qa/prod/01-prod-smoke.spec.ts:118:68"
+                    },
+                    {
+                      "location": {
+                        "file": "/home/user/Futurely/qa/prod/01-prod-smoke.spec.ts",
+                        "column": 136,
+                        "line": 119
+                      },
+                      "message": "Error: dashboard: clickjacking protection (XFO or frame-ancestors)\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n\n  117 |   for (const k of ['landing', 'login', 'dashboard']) {\n  118 |     expect.soft(h[k].csp, `${k}: Content-Security-Policy present`).toBeTruthy()\n> 119 |     expect.soft(Boolean(h[k].xfo) || /frame-ancestors/.test(h[k].csp ?? ''), `${k}: clickjacking protection (XFO or frame-ancestors)`).toBe(true)\n      |                                                                                                                                        ^\n  120 |   }\n  121 |   for (const p of errorProbes as any[]) {\n  122 |     expect.soft(p.leak, `${p.name}: no stack trace / env / internals in body`).toBeNull()\n    at /home/user/Futurely/qa/prod/01-prod-smoke.spec.ts:119:136"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-03T02:22:32.370Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/home/user/Futurely/qa/test-results-prod/01-prod-smoke-prod-HTTPS-s-00dc7-v-values-in-error-responses-prod-smoke/error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/home/user/Futurely/qa/prod/01-prod-smoke.spec.ts",
+                    "column": 57,
+                    "line": 114
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "f57f7827e6b5db4e94fe-42b77c639f0bed78e83d",
+          "file": "prod/01-prod-smoke.spec.ts",
+          "line": 40,
+          "column": 5
+        },
+        {
+          "title": "prod: MF_TEST_EMAIL login, visit every page, no errors, logout (read-only)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "previous prod login was rejected; set QA_PROD_LOGIN_RETRY=1 after fixing MF_TEST credentials",
+                  "location": {
+                    "file": "/home/user/Futurely/qa/prod/01-prod-smoke.spec.ts",
+                    "line": 133,
+                    "column": 8
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "prod-smoke",
+              "projectName": "prod-smoke",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "skipped",
+                  "duration": 97,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-03T02:22:37.076Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "previous prod login was rejected; set QA_PROD_LOGIN_RETRY=1 after fixing MF_TEST credentials",
+                      "location": {
+                        "file": "/home/user/Futurely/qa/prod/01-prod-smoke.spec.ts",
+                        "line": 133,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "f57f7827e6b5db4e94fe-90c489e0d8a7d54464fa",
+          "file": "prod/01-prod-smoke.spec.ts",
+          "line": 128,
+          "column": 5
+        },
+        {
+          "title": "prod: signed-out walk — public pages render, protected pages redirect to /login (no login attempt)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "prod-smoke",
+              "projectName": "prod-smoke",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 21161,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-03T02:22:37.251Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f57f7827e6b5db4e94fe-eb8f7b3b6355d2e7f263",
+          "file": "prod/01-prod-smoke.spec.ts",
+          "line": 234,
+          "column": 5
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-03T02:22:32.012Z",
+    "duration": 26446.974000000002,
+    "expected": 1,
+    "skipped": 1,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

@@ -17,7 +17,7 @@
   --accent-blue:  #00BCD4;
   --text:         #1C211C;
   --text-secondary: #566057;
-  --text-muted:   #6B746C;
+  --text-muted:   #626A63; /* ≥4.5:1 on every light surface incl. --surface-3 (BUG-018) */
   --success:      #10B981;
   --warning:      #F59E0B;
   --orange:       #F97316;

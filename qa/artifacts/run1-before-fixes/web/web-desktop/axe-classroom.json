@@ -1,0 +1,15 @@
+{
+  "url": "http://localhost:3000/classroom",
+  "violations": [
+    {
+      "id": "color-contrast",
+      "impact": "serious",
+      "help": "Elements must meet minimum color contrast ratio thresholds",
+      "nodes": 2,
+      "sample": [
+        "div:nth-child(2) > h2",
+        "div:nth-child(3) > h2"
+      ]
+    }
+  ]
+}

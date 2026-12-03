@@ -1,0 +1,7 @@
+{
+  "test": "M1 cold launch: first screen renders, no red box",
+  "status": "passed",
+  "intercepted": [],
+  "consoleErrors": [],
+  "failedRequests": []
+}

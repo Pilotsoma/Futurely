@@ -1,0 +1,8 @@
+appId: ai.myfuturely.app
+---
+- launchApp
+- assertVisible: "Today"
+- stopApp
+- launchApp
+- assertVisible: "Today"
+- takeScreenshot: ../../artifacts/mobile/maestro-08-relaunch

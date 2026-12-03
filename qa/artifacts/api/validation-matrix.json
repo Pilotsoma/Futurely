@@ -1,0 +1,324 @@
+{
+  "assignment title 10k": {
+    "req": "POST /assignments",
+    "status": 422,
+    "error": {
+      "code": "VALIDATION_ERROR",
+      "details": {
+        "formErrors": [],
+        "fieldErrors": {
+          "title": [
+            "String must contain at most 200 character(s)"
+          ]
+        }
+      }
+    }
+  },
+  "assignment subject 10k": {
+    "req": "POST /assignments",
+    "status": 422,
+    "error": {
+      "code": "VALIDATION_ERROR",
+      "details": {
+        "formErrors": [],
+        "fieldErrors": {
+          "subject": [
+            "String must contain at most 100 character(s)"
+          ]
+        }
+      }
+    }
+  },
+  "assignment missing title": {
+    "req": "POST /assignments",
+    "status": 422,
+    "error": {
+      "code": "VALIDATION_ERROR",
+      "details": {
+        "formErrors": [],
+        "fieldErrors": {
+          "title": [
+            "Required"
+          ]
+        }
+      }
+    }
+  },
+  "assignment dueDate garbage": {
+    "req": "POST /assignments",
+    "status": 422,
+    "error": {
+      "code": "VALIDATION_ERROR",
+      "details": {
+        "formErrors": [],
+        "fieldErrors": {
+          "dueDate": [
+            "Invalid datetime"
+          ]
+        }
+      }
+    }
+  },
+  "assignment estimatedMinutes string": {
+    "req": "POST /assignments",
+    "status": 422,
+    "error": {
+      "code": "VALIDATION_ERROR",
+      "details": {
+        "formErrors": [],
+        "fieldErrors": {
+          "estimatedMinutes": [
+            "Expected number, received string"
+          ]
+        }
+      }
+    }
+  },
+  "assignment complete non-boolean": {
+    "req": "PATCH /assignments/1/complete",
+    "status": 422,
+    "error": {
+      "code": "VALIDATION_ERROR",
+      "details": {
+        "body": {
+          "formErrors": [],
+          "fieldErrors": {
+            "completed": [
+              "Expected boolean, received string"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "assignment negative id": {
+    "req": "PATCH /assignments/-1/complete",
+    "status": 422,
+    "error": {
+      "code": "VALIDATION_ERROR",
+      "details": {
+        "params": {
+          "formErrors": [],
+          "fieldErrors": {
+            "id": [
+              "Number must be greater than 0"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "assignment huge id": {
+    "req": "DELETE /assignments/99999999999999999999999",
+    "status": 422,
+    "error": {
+      "code": "VALIDATION_ERROR",
+      "details": {
+        "formErrors": [],
+        "fieldErrors": {
+          "id": [
+            "Number must be less than or equal to 2147483647"
+          ]
+        }
+      }
+    }
+  },
+  "set title 10k": {
+    "req": "POST /sets",
+    "status": 400,
+    "error": {
+      "code": "VALIDATION_ERROR",
+      "message": "String must contain at most 120 character(s)"
+    }
+  },
+  "set question 2 options min": {
+    "req": "POST /sets",
+    "status": 400,
+    "error": {
+      "code": "VALIDATION_ERROR",
+      "message": "Array must contain at least 2 element(s)"
+    }
+  },
+  "set id not numeric": {
+    "req": "GET /sets/abc",
+    "status": 400,
+    "error": {
+      "code": "VALIDATION_ERROR",
+      "message": "Invalid id"
+    }
+  },
+  "college name 10k": {
+    "req": "POST /colleges",
+    "status": 400,
+    "error": {
+      "message": "String must contain at most 200 character(s)"
+    }
+  },
+  "college missing name": {
+    "req": "POST /colleges",
+    "status": 400,
+    "error": {
+      "message": "Required"
+    }
+  },
+  "college id not numeric": {
+    "req": "DELETE /colleges/abc",
+    "status": 400,
+    "error": {
+      "message": "Invalid id"
+    }
+  },
+  "profile futureDecision 10k": {
+    "req": "PATCH /students/me/profile",
+    "status": 400,
+    "error": {
+      "code": "VALIDATION_ERROR",
+      "message": "String must contain at most 500 character(s)"
+    }
+  },
+  "profile SAT out of range": {
+    "req": "PATCH /students/me/profile",
+    "status": 400,
+    "error": {
+      "code": "VALIDATION_ERROR",
+      "message": "Number must be less than or equal to 1600"
+    }
+  },
+  "profile SAT wrong type": {
+    "req": "PATCH /students/me/profile",
+    "status": 400,
+    "error": {
+      "code": "VALIDATION_ERROR",
+      "message": "Expected number, received string"
+    }
+  },
+  "avatar non-https": {
+    "req": "PATCH /students/me/avatar",
+    "status": 403,
+    "error": "DEV only"
+  },
+  "ai session title 10k": {
+    "req": "PUT /ai/sessions/qa-long",
+    "status": 400,
+    "error": {
+      "code": "VALIDATION_ERROR",
+      "message": "String must contain at most 200 character(s)"
+    }
+  },
+  "ai chat empty message": {
+    "req": "POST /ai/chat",
+    "status": 400,
+    "error": {
+      "code": "VALIDATION_ERROR",
+      "message": "message is required and must be 4000 characters or fewer"
+    }
+  },
+  "ai chat whitespace message": {
+    "req": "POST /ai/chat",
+    "status": 400,
+    "error": {
+      "code": "VALIDATION_ERROR",
+      "message": "message is required and must be 4000 characters or fewer"
+    }
+  },
+  "ai chat 4001-char message": {
+    "req": "POST /ai/chat",
+    "status": 400,
+    "error": {
+      "code": "VALIDATION_ERROR",
+      "message": "message is required and must be 4000 characters or fewer"
+    }
+  },
+  "ai chat message wrong type": {
+    "req": "POST /ai/chat",
+    "status": 400,
+    "error": {
+      "code": "VALIDATION_ERROR",
+      "message": "message is required and must be 4000 characters or fewer"
+    }
+  },
+  "feed post empty": {
+    "req": "POST /feed/posts",
+    "status": 400,
+    "error": "Body is required"
+  },
+  "classroom join bad code": {
+    "req": "POST /students/classrooms/join",
+    "status": 400,
+    "error": {
+      "code": "VALIDATION_ERROR",
+      "message": "String must contain exactly 6 character(s)"
+    }
+  },
+  "counselor chat 10k": {
+    "req": "POST /students/counselor-chat/1",
+    "status": 400,
+    "error": {
+      "code": "VALIDATION_ERROR",
+      "message": "String must contain at most 2000 character(s)"
+    }
+  },
+  "hac login missing fields": {
+    "req": "POST /integrations/grades/hac/login",
+    "status": 400,
+    "error": {
+      "code": "VALIDATION_ERROR",
+      "message": "Required"
+    }
+  },
+  "hac login private baseUrl (SSRF)": {
+    "req": "POST /integrations/grades/hac/login",
+    "status": 400,
+    "error": {
+      "code": "UNSUPPORTED_DISTRICT",
+      "message": "This school portal isn't supported yet. Pick your district from the list, or email support to have it added."
+    }
+  },
+  "hac login localhost baseUrl (SSRF)": {
+    "req": "POST /integrations/grades/hac/login",
+    "status": 400,
+    "error": {
+      "code": "UNSUPPORTED_DISTRICT",
+      "message": "This school portal isn't supported yet. Pick your district from the list, or email support to have it added."
+    }
+  },
+  "powerschool missing fields": {
+    "req": "POST /integrations/grades/powerschool/login",
+    "status": 400,
+    "error": {
+      "code": "VALIDATION_ERROR",
+      "message": "Required"
+    }
+  },
+  "canvas connect missing fields": {
+    "req": "POST /integrations/canvas/connect",
+    "status": 400,
+    "error": {
+      "code": "VALIDATION_ERROR",
+      "message": "Required"
+    }
+  },
+  "autonomous consent wrong type": {
+    "req": "PATCH /users/me/autonomous-consent",
+    "status": 422,
+    "error": {
+      "code": "VALIDATION_ERROR",
+      "details": {
+        "formErrors": [],
+        "fieldErrors": {
+          "accepted": [
+            "Expected boolean, received string"
+          ]
+        }
+      }
+    }
+  },
+  "dob garbage": {
+    "req": "PATCH /auth/dob",
+    "status": 400,
+    "error": {
+      "code": "VALIDATION_ERROR",
+      "message": "Date of birth must be in YYYY-MM-DD format."
+    }
+  }
+}

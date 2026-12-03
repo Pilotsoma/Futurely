@@ -4,10 +4,11 @@
  * All Gradexis-specific branding removed.
  */
 import axios from 'axios'
-import { wrapper } from 'axios-cookiejar-support'
 import { CookieJar } from 'tough-cookie'
 import * as cheerio from 'cheerio'
 import { saveSession, getSessionByToken, StoredSession } from './sessionStore'
+import { schoolPortalAgents } from './schoolPortalHttp'
+import { assertRedirectTargetAllowed } from '../../lib/ssrfGuard'
 
 export interface PSClass {
   name: string
@@ -23,39 +24,30 @@ export interface PSStudentInfo {
 
 // ── Session helpers ────────────────────────────────────────────────────────────
 
-function makeAxiosSession() {
-  const jar = new CookieJar()
-  return {
-    jar,
-    http: wrapper(
-      axios.create({
-        withCredentials: true,
-        jar,
-        timeout: 20_000,
-        headers: {
-          'User-Agent':
-            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36',
-          Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-        },
-      })
-    ),
-  }
+const PS_HEADERS = {
+  'User-Agent':
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36',
+  Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+}
+
+function createPortalClient(jar: CookieJar, baseUrl: string) {
+  const http = axios.create({
+    ...schoolPortalAgents(jar, baseUrl),
+    // schoolPortalAgents does any proxying itself (see the comment there).
+    proxy: false,
+    beforeRedirect: options => assertRedirectTargetAllowed(String(options.hostname ?? '')),
+    timeout: 20_000,
+    headers: PS_HEADERS,
+  })
+  return { jar, http }
+}
+
+function makeAxiosSession(baseUrl: string) {
+  return createPortalClient(new CookieJar(), baseUrl)
 }
 
 function restoreSession(stored: StoredSession) {
-  const jar = CookieJar.fromJSON(JSON.parse(stored.sessionData)) as CookieJar
-  const http = wrapper(
-    axios.create({
-      withCredentials: true,
-      jar,
-      timeout: 20_000,
-      headers: {
-        'User-Agent':
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36',
-      },
-    })
-  )
-  return { jar, http }
+  return createPortalClient(CookieJar.fromJSON(JSON.parse(stored.sessionData)) as CookieJar, stored.baseUrl)
 }
 
 function normalizeBaseUrl(url: string): string {
@@ -79,7 +71,7 @@ export async function loginPowerSchool(
   userId: number
 ): Promise<string> {
   const link = normalizeBaseUrl(baseUrl)
-  const { jar, http } = makeAxiosSession()
+  const { jar, http } = makeAxiosSession(baseUrl)
 
   const loginUrl = `${link}guardian/home.html`
 

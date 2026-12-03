@@ -1,0 +1,5 @@
+{
+  "empty": "Sign in to access your academic command center.",
+  "wrong": "Invalid email or password. 4 attempts remaining before lockout.",
+  "offline": "Network error. Please check your connection."
+}

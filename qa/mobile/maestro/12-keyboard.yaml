@@ -1,0 +1,7 @@
+appId: ai.myfuturely.app
+---
+- launchApp: { clearState: true }
+- tapOn: "Enter your password"
+- takeScreenshot: ../../artifacts/mobile/maestro-12-login-keyboard   # Sign in button must stay visible
+- assertVisible: "Sign in"
+- hideKeyboard

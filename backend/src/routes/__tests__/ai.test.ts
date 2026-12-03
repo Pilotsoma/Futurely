@@ -261,6 +261,21 @@ describe('POST /ai/chat', () => {
     expect(callOrder).toEqual(['audit', 'ai'])
   })
 
+  it('(e-503) when the AI provider throws, POST /ai/chat returns 503 AI_UNAVAILABLE — not 500', async () => {
+    mockAnalyze.mockResolvedValue(surfaceAnalysis())
+    mockCreateTieredChatCompletion.mockRejectedValue(new Error('OPENROUTER_API_KEY is not set — cannot call the LLM'))
+
+    const res = await request(app)
+      .post('/ai/chat')
+      .set('Authorization', `Bearer ${makeAuthToken()}`)
+      .send({ message: 'What is a good GPA for college?' })
+
+    expect(res.status).toBe(503)
+    expect(res.body.error.code).toBe('AI_UNAVAILABLE')
+    // Must not expose a stack trace or raw error message
+    expect(res.body.error.message).not.toMatch(/stack|Error:|at Object/)
+  })
+
   it('(e) when resolveTierForScore returns "basic" for a surface-intent request, createTieredChatCompletion is called with tier "basic" — not undefined', async () => {
     // Configure the mocked resolveTierForScore to return a real tier value for
     // this test only (mockReturnValueOnce is consumed by the single call the

@@ -1,0 +1,33 @@
+{
+  "writes": {
+    "create post": {
+      "status": 403,
+      "code": "DEMO_ACCOUNT"
+    },
+    "follow": {
+      "status": 403,
+      "code": "DEMO_ACCOUNT"
+    },
+    "create listing": {
+      "status": 403,
+      "code": "DEMO_ACCOUNT"
+    },
+    "send coins": {
+      "status": 403,
+      "code": "DEMO_ACCOUNT"
+    },
+    "propose trade": {
+      "status": 403,
+      "code": "DEMO_ACCOUNT"
+    },
+    "start game": {
+      "status": 403,
+      "code": "DEMO_ACCOUNT"
+    }
+  },
+  "reads": {
+    "feed": 200,
+    "planner": 200,
+    "grades": 200
+  }
+}

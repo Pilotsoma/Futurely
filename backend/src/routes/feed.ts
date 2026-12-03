@@ -1,9 +1,11 @@
 import { Router, Request, Response } from 'express';
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
+import { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { broadcast, sendToUser } from '../lib/websocket';
 import { filterContent, recordViolation } from '../lib/contentFilter';
 import { AuthRequest } from '../middleware/auth';
+import { denyDemoAccountWrites } from '../middleware/denyDemoAccount';
 import { requireAdmin, requireMod, hasDevPowers, hasModOrDevPowers } from '../middleware/requireAdmin';
 
 // Keyed by authenticated userId so shared NAT IPs don't block other users.
@@ -40,6 +42,9 @@ const followLimiter = rateLimit({
 })
 
 const router = Router();
+
+// The demo login is public: it may read the feed but never write to it.
+router.use(denyDemoAccountWrites);
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -495,17 +500,29 @@ router.get('/user/profile', async (req: Request, res: Response) => {
   }
 });
 
+/**
+ * Fields any signed-in user may see on someone else's profile. This is an
+ * allowlist on purpose: date of birth, consent records, account state and any
+ * column added to User later stay private unless they are added here.
+ */
+const PUBLIC_PROFILE_SELECT = {
+  id: true, name: true, hacName: true, tag: true, tagColor: true, allTags: true,
+  nameColor: true, avatarEffect: true, badge: true, avatarUrl: true, role: true,
+  chatBanned: true, chatMutedUntil: true,
+  _count: { select: { followers: true, following: true, posts: true } },
+} satisfies Prisma.UserSelect;
+
 /* ---------- Get User Profile by ID (legacy) ---------- */
 router.get('/user/profile/:id', async (req: Request, res: Response) => {
   try {
     const targetId = parseInt(req.params.id);
     const userId = (req as AuthRequest).userId as number;
-    const profile = await prisma.user.findUnique({ where: { id: targetId }, include: { _count: { select: { followers: true, following: true, posts: true } } } });
+    if (isNaN(targetId)) return res.status(400).json({ error: 'Invalid user id' });
+    const profile = await prisma.user.findUnique({ where: { id: targetId }, select: PUBLIC_PROFILE_SELECT });
     if (!profile) return res.status(404).json({ error: 'User not found' });
     const totalLikes = await prisma.like.count({ where: { post: { userId: targetId } } });
     const isFollowing = await prisma.follow.findFirst({ where: { followerId: userId, followingId: targetId } });
-    const { passwordHash, email: _email, failedLoginAttempts: _fla, lockedUntil: _lu, emailVerificationToken: _evt, emailVerificationExpiry: _eve, ...safe } = profile as typeof profile & { passwordHash: string; email: string; failedLoginAttempts: number; lockedUntil: Date | null; emailVerificationToken: string | null; emailVerificationExpiry: Date | null };
-    res.json({ ...safe, totalLikes, isFollowing: !!isFollowing });
+    res.json({ ...profile, totalLikes, isFollowing: !!isFollowing });
   } catch (err) {
     res.status(500).json({ error: 'Failed to fetch profile' });
   }
@@ -571,12 +588,16 @@ router.get('/users/:id/profile', async (req: Request, res: Response) => {
   try {
     const targetId = parseInt(req.params.id);
     const userId = (req as AuthRequest).userId as number;
+    if (isNaN(targetId)) return res.status(400).json({ error: 'Invalid user id' });
     const isSelf = targetId === userId;
     const profile = await prisma.user.findUnique({
       where: { id: targetId },
-      include: {
-        _count: { select: { followers: true, following: true, posts: true } },
-        ...(isSelf ? { schoolConnection: { select: { districtUrl: true } } } : {}),
+      select: {
+        ...PUBLIC_PROFILE_SELECT,
+        // Read for every profile, but only returned to the owner / staff below.
+        coins: true,
+        lastSeenAt: true,
+        schoolConnection: { select: { districtUrl: true } },
       },
     });
     if (!profile) return res.status(404).json({ error: 'User not found' });
@@ -587,14 +608,14 @@ router.get('/users/:id/profile', async (req: Request, res: Response) => {
       hasDevPowers(userId),
     ]);
 
-    const { passwordHash, email: _email, failedLoginAttempts: _fla, lockedUntil: _lu, schoolConnection: sc, lastSeenAt, ...rest } = profile as typeof profile & { passwordHash: string; email: string; failedLoginAttempts: number; lockedUntil: Date | null; schoolConnection?: { districtUrl: string } | null; lastSeenAt: Date | null };
+    const { schoolConnection: sc, lastSeenAt, coins, ...rest } = profile;
     const isdCode = sc?.districtUrl ?? null;
     res.json({
       data: {
         ...rest,
         totalLikes,
         isFollowing: !!isFollowingRow,
-        ...(isSelf ? { isdCode, isdDisplayName: isdCode ? isdCode.split('.')[0].replace(/isd$/i, ' ISD').replace(/^(.)/, (c: string) => c.toUpperCase()).trim() : null } : {}),
+        ...(isSelf ? { coins, isdCode, isdDisplayName: isdCode ? isdCode.split('.')[0].replace(/isd$/i, ' ISD').replace(/^(.)/, (c: string) => c.toUpperCase()).trim() : null } : {}),
         // Dev/mod-only — other users' last-active time isn't shown to regular users.
         ...(viewerIsDev ? { lastSeenAt } : {}),
       },
@@ -721,7 +742,21 @@ router.put('/users/:id/role', requireAdmin, async (req: AuthRequest, res: Respon
     if (actorId === targetId) return res.status(400).json({ error: 'Cannot change your own role' });
     const { role } = req.body as { role: string };
     if (!['STUDENT', 'ADMIN', 'DEV', 'MODERATOR', 'TEACHER', 'COUNSELOR', 'PARENT'].includes(role)) return res.status(400).json({ error: 'Invalid role' });
-    const updated = await prisma.user.update({ where: { id: targetId }, data: { role } });
+    const isEducatorRole = role === 'TEACHER' || role === 'COUNSELOR';
+    const updated = await prisma.$transaction(async (tx) => {
+      const user = await tx.user.update({ where: { id: targetId }, data: { role } });
+      // Educator routes also require an approved EducatorRoleRequest
+      // (hasApprovedEducatorRole), so an admin grant records one.
+      if (isEducatorRole) {
+        const approval = { requestedRole: role, status: 'APPROVED', reviewedBy: actorId, reviewedAt: new Date() };
+        await tx.educatorRoleRequest.upsert({
+          where: { userId: targetId },
+          update: approval,
+          create: { userId: targetId, institution: 'Granted by admin', ...approval },
+        });
+      }
+      return user;
+    });
     res.json({ data: { role: updated.role } });
   } catch (err) {
     res.status(500).json({ error: 'Failed to update role' });

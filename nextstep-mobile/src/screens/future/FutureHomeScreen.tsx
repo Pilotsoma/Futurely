@@ -6,6 +6,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Feather } from '@expo/vector-icons'
 import { Screen } from '../../components/ui/Screen'
 import { Card } from '../../components/ui/Card'
+import { Button } from '../../components/ui/Button'
 import * as collegesApi from '../../api/collegesApi'
 import * as counselorApi from '../../api/counselorApi'
 import { countUnread } from '../../components/future/chatUtils'
@@ -18,6 +19,7 @@ interface HubState {
   counselorName: string | null
   hasCounselor: boolean | null
   unread: number
+  pending: counselorApi.CounselorLink[]
 }
 
 // The colleges API (CollegeListItem) exposes no deadline field, so there is
@@ -30,15 +32,20 @@ export default function FutureHomeScreen(): React.JSX.Element {
     counselorName: null,
     hasCounselor: null,
     unread: 0,
+    pending: [],
   })
+  const [respondingTo, setRespondingTo] = useState<number | null>(null)
+  const [requestError, setRequestError] = useState<string | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
 
   useFocusEffect(
     useCallback(() => {
       let active = true
       void (async () => {
-        const [colleges, links] = await Promise.all([
+        const [colleges, links, pending] = await Promise.all([
           collegesApi.listSavedColleges().catch(() => null),
           counselorApi.listActiveCounselorLinks().catch(() => null),
+          counselorApi.listPendingCounselorLinks().catch(() => null),
         ])
         let unread = 0
         const link = links?.[0]
@@ -55,13 +62,28 @@ export default function FutureHomeScreen(): React.JSX.Element {
           counselorName: link ? (link.counselor.name ?? link.counselor.email) : null,
           hasCounselor: links ? links.length > 0 : null,
           unread,
+          pending: pending ?? [],
         })
       })()
       return () => {
         active = false
       }
-    }, []),
+    }, [reloadKey]),
   )
+
+  const respondToCounselor = useCallback(async (counselorId: number, accept: boolean) => {
+    setRespondingTo(counselorId)
+    setRequestError(null)
+    try {
+      if (accept) await counselorApi.acceptCounselorLink(counselorId)
+      else await counselorApi.declineCounselorLink(counselorId)
+      setReloadKey(k => k + 1)
+    } catch (err) {
+      setRequestError(err instanceof Error ? err.message : 'Could not update the request. Please try again.')
+    } finally {
+      setRespondingTo(null)
+    }
+  }, [])
 
   const collegeSub =
     state.collegeCount === null
@@ -79,6 +101,28 @@ export default function FutureHomeScreen(): React.JSX.Element {
     <Screen edges={['top', 'left', 'right', 'bottom']}>
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.title}>Future</Text>
+        {state.pending.map(link => (
+          <Card key={link.id} style={styles.request}>
+            <Text style={styles.rowTitle}>{`${link.counselor.name ?? 'A counselor'} wants to be your counselor`}</Text>
+            <Text style={styles.rowSub}>Accepting lets them see your grades, plans and messages.</Text>
+            <View style={styles.requestActions}>
+              <Button
+                label="Accept"
+                onPress={() => void respondToCounselor(link.counselorId, true)}
+                loading={respondingTo === link.counselorId}
+                style={styles.requestButton}
+              />
+              <Button
+                label="Decline"
+                variant="secondary"
+                onPress={() => void respondToCounselor(link.counselorId, false)}
+                disabled={respondingTo === link.counselorId}
+                style={styles.requestButton}
+              />
+            </View>
+          </Card>
+        ))}
+        {requestError ? <Text accessibilityRole="alert" style={styles.error}>{requestError}</Text> : null}
         <HubCard icon="award" title="My colleges" sub={collegeSub} onPress={() => navigation.navigate('Colleges')} />
         <HubCard icon="map" title="Roadmap" sub="Your plan for the next steps" onPress={() => navigation.navigate('Roadmap')} />
         <HubCard
@@ -137,6 +181,10 @@ const styles = StyleSheet.create({
   rowText: { flex: 1 },
   rowTitle: { ...typography.h3, color: colors.text },
   rowSub: { ...typography.caption, color: colors.textSecondary, marginTop: 2 },
+  request: { gap: spacing.xs },
+  requestActions: { flexDirection: 'row', gap: spacing.ms, marginTop: spacing.xs },
+  requestButton: { flex: 1 },
+  error: { ...typography.caption, color: colors.error },
   badge: {
     minWidth: 22,
     height: 22,

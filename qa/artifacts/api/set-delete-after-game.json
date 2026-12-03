@@ -1,0 +1,10 @@
+{
+  "status": 409,
+  "body": {
+    "data": null,
+    "error": {
+      "code": "SET_IN_USE",
+      "message": "This study set was used in a live game and cannot be deleted while game history exists."
+    }
+  }
+}

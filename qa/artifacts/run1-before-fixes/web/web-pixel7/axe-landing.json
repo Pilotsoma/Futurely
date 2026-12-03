@@ -1,0 +1,16 @@
+{
+  "url": "http://localhost:3000/",
+  "violations": [
+    {
+      "id": "color-contrast",
+      "impact": "serious",
+      "help": "Elements must meet minimum color contrast ratio thresholds",
+      "nodes": 5,
+      "sample": [
+        "div:nth-child(1) > span:nth-child(3)",
+        "footer > div > div:nth-child(2) > a[href$=\"#privacy\"]",
+        "div:nth-child(2) > a[href$=\"#features\"]"
+      ]
+    }
+  ]
+}

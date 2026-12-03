@@ -1,0 +1,20 @@
+appId: ai.myfuturely.app
+---
+- launchApp
+- repeat:
+    times: 1
+    commands:
+      - tapOn: "Today"
+      - scrollUntilVisible: { element: { text: ".*" }, direction: DOWN, timeout: 5000 }
+      - takeScreenshot: ../../artifacts/mobile/maestro-05-today
+      - swipe: { direction: DOWN }   # pull to refresh
+      - tapOn: "Grades"
+      - takeScreenshot: ../../artifacts/mobile/maestro-05-grades
+      - swipe: { direction: DOWN }
+      - tapOn: "Planner"
+      - takeScreenshot: ../../artifacts/mobile/maestro-05-planner
+      - tapOn: "Study"
+      - takeScreenshot: ../../artifacts/mobile/maestro-05-study
+      - tapOn: "Future"
+      - takeScreenshot: ../../artifacts/mobile/maestro-05-future
+- assertNotVisible: "Render Error"

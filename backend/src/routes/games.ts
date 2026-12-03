@@ -2,6 +2,7 @@ import { Router, Response } from 'express'
 import { z } from 'zod'
 import { prisma } from '../lib/prisma'
 import { requireAuth, AuthRequest } from '../middleware/auth'
+import { denyDemoAccount } from '../middleware/denyDemoAccount'
 import { sendToSession, sendToUser } from '../lib/websocket'
 import { logger } from '../common/logger'
 
@@ -62,7 +63,7 @@ const sessionInclude = {
 } as const
 
 // ── POST /games — create session (host) ─────────────────────────────────────
-router.post('/', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
+router.post('/', requireAuth, denyDemoAccount, async (req: AuthRequest, res: Response): Promise<void> => {
   if (!req.userId) { res.status(401).json({ data: null, error: { code: 'UNAUTHORIZED', message: 'Missing authentication' } }); return }
   const parse = z.object({ setId: z.number().int().positive(), type: z.enum(['QUIZ', 'BATTLE']).default('QUIZ') }).safeParse(req.body)
   if (!parse.success) { res.status(400).json({ data: null, error: { code: 'VALIDATION_ERROR', message: 'setId required' } }); return }
@@ -106,7 +107,7 @@ router.get('/:code', requireAuth, async (req: AuthRequest, res: Response): Promi
 })
 
 // ── POST /games/:code/join ───────────────────────────────────────────────────
-router.post('/:code/join', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
+router.post('/:code/join', requireAuth, denyDemoAccount, async (req: AuthRequest, res: Response): Promise<void> => {
   if (!req.userId) { res.status(401).json({ data: null, error: { code: 'UNAUTHORIZED', message: 'Missing authentication' } }); return }
   const code = req.params.code.toUpperCase()
   try {

@@ -1,0 +1,13 @@
+{
+  "test": "student signup through the UI (HAC step answered by the guard: invalid credentials)",
+  "status": "passed",
+  "intercepted": [
+    "HAC-GUARD POST /api/integrations/grades/hac/login"
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 409 (Conflict)",
+    "Failed to load resource: the server responded with a status of 409 (Conflict)"
+  ],
+  "failedRequests": []
+}

@@ -33,6 +33,10 @@ const createBodySchema = z.object({
   // calendar day rather than UTC. Omitted by older clients or agent-created
   // assignments — falls back to UTC formatting in that case.
   timezone: z.string().min(1).optional(),
+  // Estimated time in minutes to complete the assignment.  When provided it is
+  // stored and used by the AI priority scorer.  A string (e.g. "abc") must be
+  // rejected with 422 rather than silently dropped.
+  estimatedMinutes: z.number().int().nonnegative().max(1440).optional(),
 })
 
 const patchBodySchema = z.object({
@@ -46,8 +50,12 @@ const rescheduleBodySchema = z.object({
   dueDate: z.string().min(1),
 })
 
+// Postgres INTEGER ceiling — IDs beyond this value would cause a "value out
+// of range" error at the database layer.  Reject them early with 422 instead.
+const POSTGRES_INT_MAX = 2147483647
+
 const idParamSchema = z.object({
-  id: z.coerce.number().int().positive(),
+  id: z.coerce.number().int().positive().max(POSTGRES_INT_MAX),
 })
 
 router.get('/', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
@@ -117,7 +125,7 @@ router.post('/', requireAuth, async (req: AuthRequest, res: Response): Promise<v
     return
   }
 
-  const { title, subject, startDate, dueDate, dueTime, timezone } = parsed.data
+  const { title, subject, startDate, dueDate, dueTime, timezone, estimatedMinutes } = parsed.data
 
   // The client sends full ISO-8601 UTC timestamps — parse them directly.
   // new Date(isoString) is always a safe, timezone-correct parse regardless of
@@ -151,6 +159,7 @@ router.post('/', requireAuth, async (req: AuthRequest, res: Response): Promise<v
         startDate: parsedStartDate,
         dueDate: parsedDate,
         dueTime: dueTime?.trim() || null,
+        estimatedMinutes: estimatedMinutes ?? null,
         userId: req.userId,
         source: ASSIGNMENT_SOURCE.MANUAL,
       },

@@ -12,6 +12,9 @@ export default function ClassroomPage() {
   const [classrooms, setClassrooms] = useState<StudentClassroom[]>([])
   const [actionItems, setActionItems] = useState<StudentActionItem[]>([])
   const [activeLinks, setActiveLinks] = useState<CounselorLink[]>([])
+  const [pendingLinks, setPendingLinks] = useState<CounselorLink[]>([])
+  const [respondingTo, setRespondingTo] = useState<number | null>(null)
+  const [requestError, setRequestError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
 
   const [joinCode, setJoinCode] = useState('')
@@ -23,19 +26,35 @@ export default function ClassroomPage() {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const [cls, ai, active] = await Promise.all([
+      const [cls, ai, active, pending] = await Promise.all([
         api.studentClassrooms(),
         api.studentActionItems(),
         api.studentActiveCounselorLinks(),
+        api.studentPendingCounselorLinks(),
       ])
       setClassrooms(cls)
       setActionItems(ai)
       setActiveLinks(active)
+      setPendingLinks(pending)
     } catch { /* ignore */ }
     finally { setLoading(false) }
   }, [])
 
   useEffect(() => { void load() }, [load])
+
+  async function respondToCounselor(counselorId: number, accept: boolean) {
+    setRespondingTo(counselorId)
+    setRequestError(null)
+    try {
+      if (accept) await api.studentAcceptCounselorLink(counselorId)
+      else await api.studentDeclineCounselorLink(counselorId)
+      await load()
+    } catch (err) {
+      setRequestError(err instanceof Error ? err.message : 'Could not update the request. Please try again.')
+    } finally {
+      setRespondingTo(null)
+    }
+  }
 
   async function handleJoin(e: React.FormEvent) {
     e.preventDefault()
@@ -55,6 +74,42 @@ export default function ClassroomPage() {
   return (
     <div style={{ padding: '24px 28px', maxWidth: 760, margin: '0 auto' }}>
       <h1 style={{ fontSize: 22, fontWeight: 800, color: 'var(--text)', marginBottom: 24 }}>Classroom</h1>
+
+      {/* ── Counselor requests: a counselor sees your records only after you accept ── */}
+      {pendingLinks.length > 0 && (
+        <section aria-labelledby="counselor-requests-heading" style={{ marginBottom: 28 }}>
+          <h2 id="counselor-requests-heading" style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', marginBottom: 6 }}>Counselor requests</h2>
+          <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 12 }}>
+            Accepting lets this counselor see your grades, plans and messages. You can remove them later.
+          </p>
+          {requestError && <p role="alert" style={{ fontSize: 13, color: '#DC2626', marginBottom: 10 }}>{requestError}</p>}
+          {pendingLinks.map(link => (
+            <div key={link.id} className="ns-card" style={{ padding: '14px 16px', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+              <div style={{ flex: '1 1 200px', minWidth: 0 }}>
+                <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--text)' }}>{link.counselor.name ?? 'A counselor'}</div>
+                <div style={{ fontSize: 12, color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis' }}>{link.counselor.email}</div>
+              </div>
+              <button
+                type="button"
+                className="ns-btn-primary"
+                style={{ minHeight: 44, padding: '0 16px', display: 'flex', alignItems: 'center', gap: 6 }}
+                disabled={respondingTo === link.counselorId}
+                onClick={() => void respondToCounselor(link.counselorId, true)}
+              >
+                <CheckIcon size={14}/> Accept
+              </button>
+              <button
+                type="button"
+                style={{ minHeight: 44, padding: '0 16px', display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--text)', cursor: 'pointer' }}
+                disabled={respondingTo === link.counselorId}
+                onClick={() => void respondToCounselor(link.counselorId, false)}
+              >
+                <XMarkIcon size={14}/> Decline
+              </button>
+            </div>
+          ))}
+        </section>
+      )}
 
       {/* ── Join classroom ── */}
       <div style={{ marginBottom: 28 }}>

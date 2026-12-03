@@ -4,6 +4,7 @@ import React from 'react'
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { api, GameSession, GameParticipant } from '../../../../lib/api'
+import { liveSocketUrl } from '../../../../lib/liveSocket'
 import { SkullIcon, TrophyIcon, GamepadIcon, LightningBoltIcon, CheckIcon, XMarkIcon, TargetIcon } from '@/components/icons'
 
 // ── Constants ────────────────────────────────────────────────────────────────
@@ -200,8 +201,9 @@ export default function BattlePage() {
   }, [code])
 
   useEffect(() => {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'
-    const wsBase = process.env.NEXT_PUBLIC_WS_URL ?? apiUrl.replace(/^http/, 'ws')
+    const wsUrl = liveSocketUrl()
+    if (!wsUrl) return
+    const wsBase: string = wsUrl
     let ws: WebSocket, dead = false
     function connect() {
       if (dead) return

@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { useSearchParams } from 'next/navigation'
 import { api, FeedPost, FeedComment, FeedUserProfile, AppNotification } from '@/lib/api'
+import { liveSocketUrl } from '@/lib/liveSocket'
 import { DevAdminPanel, ModPanel } from '@/components/ui/DevAdminPanel'
 import {
   HeartFilledIcon, HeartOutlineIcon,
@@ -722,9 +723,11 @@ export default function StudyFeedPage() {
 
   // WebSocket — NEW_POST events only (notifications handled globally by NotificationBell in layout).
   // Auth happens server-side via the httpOnly cookie sent on the handshake.
+  // Without a WebSocket server (liveSocketUrl() is null), new posts appear on the next load.
   useEffect(() => {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'
-    const wsBase = process.env.NEXT_PUBLIC_WS_URL ?? apiUrl.replace(/^http/, 'ws')
+    const wsUrl = liveSocketUrl()
+    if (!wsUrl) return
+    const wsBase: string = wsUrl
     let ws: WebSocket, dead = false
     function connect() {
       if (dead) return

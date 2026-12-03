@@ -1,0 +1,14 @@
+{
+  "test": "roadmap renders with the rule-based insights response",
+  "status": "passed",
+  "intercepted": [
+    "AI-ROADMAP GET /api/roadmap/insights"
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 409 (Conflict)",
+    "Failed to load resource: the server responded with a status of 409 (Conflict)",
+    "Failed to load resource: the server responded with a status of 409 (Conflict)",
+    "Failed to load resource: the server responded with a status of 409 (Conflict)"
+  ],
+  "failedRequests": []
+}

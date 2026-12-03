@@ -1,0 +1,17 @@
+{
+  "first": {
+    "status": 503,
+    "ms": 1229,
+    "body": {
+      "data": null,
+      "error": {
+        "message": "Insights temporarily unavailable"
+      }
+    }
+  },
+  "second": {
+    "status": 503,
+    "ms": 1222
+  },
+  "cacheRows": 0
+}

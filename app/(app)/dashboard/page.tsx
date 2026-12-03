@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { api, type NormalizedCourse, type StudentData } from '@/lib/api'
 import { consumeStudentPrefetch } from '@/lib/prefetch'
 import { usePerformanceMode } from '@/lib/performanceMode'
-import Modal from '@/components/ui/Modal'
+import dynamic from 'next/dynamic'
 import Throughline, { getSemester } from '@/components/v7/Throughline'
 import {
   ArrowUpRightIcon7, ChevIcon7, CheckIcon7, CloseIcon7, EyeIcon7, EyeOffIcon7, PlugIcon7, PlusIcon7, WarnIcon7,
@@ -17,6 +17,9 @@ import {
   priorityRank, sameClass, sameDay, shortClass, startOfDay, streakBar, streakEncouragement, timeLabel,
   type Assignment, type StreakBar,
 } from './helpers'
+
+// Loaded on demand: the modal is only needed after a tap, so it stays out of the first bundle (BUG-035).
+const Modal = dynamic(() => import('@/components/ui/Modal'))
 
 const SHOWN_ROWS = 10
 
@@ -390,8 +393,12 @@ export default function DashboardPage() {
   const dbCourseCount = (() => {
     if (!data) return 0
     const isFall = now.getMonth() >= 7
-    const semKey = `${now.getFullYear()}-${isFall ? 'FA' : 'SP'}`
-    return data.courses.filter(c => c.semester === semKey).length
+    const year = now.getFullYear()
+    // Accept both the short key format ("2026-FA") and the long display format
+    // ("Fall 2026") since seeded data may use either representation.
+    const semKey = `${year}-${isFall ? 'FA' : 'SP'}`
+    const semLong = `${isFall ? 'Fall' : 'Spring'} ${year}`
+    return data.courses.filter(c => c.semester === semKey || c.semester === semLong).length
   })()
   const displayCourseCount = courseCount || dbCourseCount
 

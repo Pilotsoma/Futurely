@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { prisma } from '../lib/prisma'
 import { requireAuth, AuthRequest } from '../middleware/auth'
 import { requireAdmin } from '../middleware/requireAdmin'
+import { denyDemoAccount } from '../middleware/denyDemoAccount'
 import { checkDevCoinLimit } from '../lib/devCoinLimit'
 import { sendToUser, broadcast } from '../lib/websocket'
 
@@ -1228,7 +1229,7 @@ router.get('/listings', requireAuth, async (_req: AuthRequest, res: Response): P
   }
 })
 
-router.post('/listings', requireAuth, txLimiter, async (req: AuthRequest, res: Response): Promise<void> => {
+router.post('/listings', requireAuth, denyDemoAccount, txLimiter, async (req: AuthRequest, res: Response): Promise<void> => {
   if (!req.userId) { res.status(401).json({ error: 'Unauthorized' }); return }
   const { itemType, itemId, price } = req.body as { itemType?: string; itemId?: string; price?: number }
 
@@ -1329,7 +1330,7 @@ router.post('/listings', requireAuth, txLimiter, async (req: AuthRequest, res: R
   }
 })
 
-router.delete('/listings/:id', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
+router.delete('/listings/:id', requireAuth, denyDemoAccount, async (req: AuthRequest, res: Response): Promise<void> => {
   if (!req.userId) { res.status(401).json({ error: 'Unauthorized' }); return }
   const listingId = parseInt(req.params.id)
   if (isNaN(listingId)) { res.status(400).json({ error: 'Invalid listing id' }); return }
@@ -1368,7 +1369,7 @@ router.delete('/listings/:id', requireAuth, async (req: AuthRequest, res: Respon
   }
 })
 
-router.post('/listings/:id/buy', requireAuth, txLimiter, async (req: AuthRequest, res: Response): Promise<void> => {
+router.post('/listings/:id/buy', requireAuth, denyDemoAccount, txLimiter, async (req: AuthRequest, res: Response): Promise<void> => {
   if (!req.userId) { res.status(401).json({ error: 'Unauthorized' }); return }
   const listingId = parseInt(req.params.id)
   if (isNaN(listingId)) { res.status(400).json({ error: 'Invalid listing id' }); return }
@@ -1863,7 +1864,7 @@ router.get('/trades/history', requireAuth, async (req: AuthRequest, res: Respons
   }
 })
 
-router.post('/trades', requireAuth, txLimiter, async (req: AuthRequest, res: Response): Promise<void> => {
+router.post('/trades', requireAuth, denyDemoAccount, txLimiter, async (req: AuthRequest, res: Response): Promise<void> => {
   if (!req.userId) { res.status(401).json({ error: 'Unauthorized' }); return }
   const { receiverId, senderItems, receiverItems, note } = req.body as {
     receiverId?: number
@@ -1891,7 +1892,8 @@ router.post('/trades', requireAuth, txLimiter, async (req: AuthRequest, res: Res
         where: { id: req.userId },
         select: { coins: true, allTags: true, ownedNameColors: true, ownedAvatarEffects: true, tag: true, nameColor: true, avatarEffect: true, badge: true },
       }),
-      prisma.user.findUnique({ where: { id: receiverId }, select: { id: true } }),
+      // The public demo account can't be a trade partner (see denyDemoAccount).
+      prisma.user.findFirst({ where: { id: receiverId, isDemoAccount: false }, select: { id: true } }),
     ])
 
     if (!sender) { res.status(404).json({ error: 'User not found' }); return }
@@ -1942,7 +1944,7 @@ router.post('/trades', requireAuth, txLimiter, async (req: AuthRequest, res: Res
   }
 })
 
-router.post('/trades/:id/accept', requireAuth, txLimiter, async (req: AuthRequest, res: Response): Promise<void> => {
+router.post('/trades/:id/accept', requireAuth, denyDemoAccount, txLimiter, async (req: AuthRequest, res: Response): Promise<void> => {
   if (!req.userId) { res.status(401).json({ error: 'Unauthorized' }); return }
   const tradeId = parseInt(req.params.id)
   if (isNaN(tradeId)) { res.status(400).json({ error: 'Invalid trade id' }); return }
@@ -2241,7 +2243,7 @@ const sendCoinsSchema = z.object({
   amount: z.number().int().min(1),
 })
 
-router.post('/coins/send', requireAuth, txLimiter, async (req: AuthRequest, res: Response): Promise<void> => {
+router.post('/coins/send', requireAuth, denyDemoAccount, txLimiter, async (req: AuthRequest, res: Response): Promise<void> => {
   const parse = sendCoinsSchema.safeParse(req.body)
   if (!parse.success) {
     res.status(400).json({ data: null, error: { code: 'VALIDATION_ERROR', message: parse.error.errors[0]?.message ?? 'Invalid request' } })
@@ -2261,7 +2263,7 @@ router.post('/coins/send', requireAuth, txLimiter, async (req: AuthRequest, res:
       res.status(402).json({ data: null, error: { code: 'INSUFFICIENT_COINS', message: `Not enough coins (need ${totalCost}: ${amount} + ${tax} tax)` } })
       return
     }
-    const receiver = await prisma.user.findUnique({ where: { id: receiverId, deletedAt: null }, select: { id: true, coins: true } })
+    const receiver = await prisma.user.findFirst({ where: { id: receiverId, deletedAt: null, isDemoAccount: false }, select: { id: true, coins: true } })
     if (!receiver) {
       res.status(404).json({ data: null, error: { code: 'NOT_FOUND', message: 'User not found' } })
       return

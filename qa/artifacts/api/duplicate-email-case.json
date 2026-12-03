@@ -1,0 +1,10 @@
+{
+  "status": 409,
+  "body": {
+    "data": null,
+    "error": {
+      "code": "CONFLICT",
+      "message": "An account with this email already exists."
+    }
+  }
+}

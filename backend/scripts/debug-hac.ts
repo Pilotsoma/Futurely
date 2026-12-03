@@ -5,7 +5,7 @@
  * Prerequisites:
  *   Fill in backend/.env:
  *     HAC_TEST_DISTRICT_URL="https://homeaccess.katyisd.org/HomeAccess/Account/LogOn"
- *     HAC_TEST_USERNAME="K2008105"
+ *     HAC_TEST_USERNAME="your-student-id"
  *     HAC_TEST_PASSWORD="your-password"
  *
  * Usage (from backend/ directory):

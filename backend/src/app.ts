@@ -68,13 +68,14 @@ import canvasRouter from './integrations/canvas/canvasRouter'
 import classlinkRouter from './integrations/classlink/classlinkRouter'
 import { logger } from './common/logger'
 import { runWithAiRequestContext } from './lib/aiRequestContext'
+import { trustedProxyHops } from './lib/trustProxy'
 
 const app = express()
 const isProd = process.env.NODE_ENV === 'production'
 
-// Always behind a reverse proxy (Vercel, Render, Railway) — trust one hop so
-// req.ip resolves to the real client IP from X-Forwarded-For.
-app.set('trust proxy', 1)
+// Per-IP rate limits read req.ip, so trust X-Forwarded-For only for proxy hops
+// that really exist (see lib/trustProxy.ts).
+app.set('trust proxy', trustedProxyHops())
 
 // ── Gzip compression — dramatically reduces Neon egress / bandwidth ──────────
 app.use(compression())
@@ -214,7 +215,12 @@ const registerLimiter = rateLimit({
 
 
 // ── Request logger — never log sensitive fields ──────────────────────────────
-const SENSITIVE_FIELDS = new Set(['password', 'token', 'refreshToken', 'newPassword', 'currentPassword'])
+// Hidden in the dev request log. `username` is a school-portal login (a student ID for HAC). A committed dev
+// log (backend/backend_test.log) once carried a real student ID this way, so identifiers are hidden too.
+const SENSITIVE_FIELDS = new Set([
+  'password', 'token', 'refreshToken', 'newPassword', 'currentPassword',
+  'username', 'email', 'dateOfBirth', 'otp',
+])
 
 app.use((req, res, next) => {
   const start = Date.now()
@@ -250,16 +256,16 @@ app.use((req, res, next) => {
   runWithAiRequestContext(res, skipPrimary, next)
 })
 
+// Public and unauthenticated, so it reports only up/down: no database host and
+// no driver error text (those go to the server log).
 app.get('/health', async (_req, res) => {
-  const dbUrl = process.env.DATABASE_URL ?? ''
-  const dbHost = dbUrl.match(/@([^/]+)\//)?.[1] ?? 'unknown'
   try {
     const { prisma } = await import('./lib/prisma')
     await prisma.$queryRaw`SELECT 1`
-    res.json({ status: 'ok', db: 'connected', dbHost })
+    res.json({ status: 'ok', db: 'connected' })
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err)
-    res.status(503).json({ status: 'error', db: 'unreachable', dbHost, error: msg })
+    logger.error('health.db_unreachable', { error: err instanceof Error ? err.message : String(err) })
+    res.status(503).json({ status: 'error', db: 'unreachable' })
   }
 })
 
@@ -407,6 +413,12 @@ app.use('/parent', authLimiter, requireAuth, requireConsent, requireActiveAccoun
 // Reachable at /api/cron/... via vercel.json's /api routePrefix.
 // Must be mounted OUTSIDE the requireAuth/requireConsent blocks above.
 app.use('/cron', cronRouter)
+
+// ── Unknown routes ───────────────────────────────────────────────────────────
+// JSON in the usual envelope instead of Express's HTML "Cannot GET /…" page.
+app.use((_req: express.Request, res: express.Response) => {
+  res.status(404).json({ data: null, error: { code: 'NOT_FOUND', message: 'Not found' } })
+})
 
 // ── Global error handler ─────────────────────────────────────────────────────
 // Catches any error passed to next(err) or thrown inside non-async route handlers.

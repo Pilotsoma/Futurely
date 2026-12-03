@@ -1,0 +1,57 @@
+{
+  "api": {
+    "gpa": {
+      "lib": {
+        "weighted": 4.167,
+        "unweighted": 3.667
+      },
+      "profile": {
+        "weighted": 4.167,
+        "unweighted": 3.667
+      },
+      "portal": 409
+    },
+    "savedCollegeStatus": 200,
+    "profile": {
+      "name": null,
+      "gradeLevel": 9,
+      "graduationYear": null
+    }
+  },
+  "gpa": {
+    "webDashboardTile": "4.17 | 3.67",
+    "mobileTodayNumbers": [],
+    "mobileGradesNumbers": [],
+    "mobileShowsGpaError": true
+  },
+  "gradeList": {
+    "webShowsCourses": [
+      false,
+      false,
+      false
+    ],
+    "mobileShowsCourses": [
+      false,
+      false,
+      false
+    ],
+    "webSample": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\nToday, Dec 3\n17\n18\nSpring\nGraduation\nClasses\n\nFall semester, 9th grade. Three classes.\n\nCumulative weighted\n-\nCumulative unweighted\n-\nOpen what-if\nGrades\nWhat-If\nReports\nSchedule\nAttendance\nTranscript\nTeachers\nNo school portal connected yet. Connect your school",
+    "mobileSample": "Good morning,\nStudent\nYour academic command center\n\nThursday, December 3\n\n\nGPA OVERVIEW\nAcademic standing\nPortal\n\nNo school portal connected yet. Connect your school in Settings to see your grades.\n\n0 courses\n\nNo average yet\n\nRe-sync\nTODAY\nDue today\n\n\nAll clear for today\nYou are fully caugh"
+  },
+  "planner": {
+    "webTaskInDb": 1,
+    "webTaskOnMobile": true,
+    "mobTaskInDb": 1,
+    "mobTaskOnWeb": true
+  },
+  "colleges": {
+    "onWeb": true,
+    "onMobile": true
+  },
+  "profile": {
+    "nameOnWeb": false,
+    "nameOnMobile": false,
+    "gradeOnWeb": "9th grade",
+    "gradeOnMobile": "Grade 9"
+  }
+}

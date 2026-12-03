@@ -1,0 +1,32 @@
+[
+  {
+    "name": "Rice University",
+    "admissionRate": 0.0788,
+    "score": 1,
+    "label": "Far Reach"
+  },
+  {
+    "name": "The University of Texas at Austin",
+    "admissionRate": 0.3092,
+    "score": 37,
+    "label": "Reach"
+  },
+  {
+    "name": "Texas A & M University-College Station",
+    "admissionRate": 0.6334,
+    "score": 82,
+    "label": "Likely"
+  },
+  {
+    "name": "University of Houston",
+    "admissionRate": 0.6646,
+    "score": 92,
+    "label": "Likely"
+  },
+  {
+    "name": "QA Fixture Null-Rate College",
+    "admissionRate": null,
+    "score": null,
+    "label": null
+  }
+]

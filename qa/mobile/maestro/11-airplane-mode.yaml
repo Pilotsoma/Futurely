@@ -1,0 +1,9 @@
+appId: ai.myfuturely.app
+---
+- launchApp
+- setAirplaneMode: enabled
+- tapOn: "Planner"
+- waitForAnimationToEnd: { timeout: 10000 }
+- takeScreenshot: ../../artifacts/mobile/maestro-11-offline
+- assertNotVisible: "Render Error"
+- setAirplaneMode: disabled

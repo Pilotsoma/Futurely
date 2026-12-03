@@ -330,8 +330,7 @@ export default function CollegesTab({ me, meLoaded, list, listError, onRetryList
             type="text"
             placeholder="Search colleges by name"
             aria-label="Search colleges"
-            aria-expanded={showDropdown && query.trim().length > 0}
-            aria-controls="mf-results"
+            aria-controls={showDropdown && query.trim().length > 0 ? 'mf-results' : undefined}
             autoComplete="off"
             value={query}
             onChange={e => handleQueryChange(e.target.value)}
@@ -342,15 +341,17 @@ export default function CollegesTab({ me, meLoaded, list, listError, onRetryList
           ) : null}
 
           {showDropdown && query.trim().length > 0 ? (
-            <div className="mf-rs" id="mf-results" role="listbox" aria-label="College results" onMouseDown={e => e.preventDefault()}>
-              {searchLoading && suggestions.length === 0 ? <div className="mf-rs-note">Searching</div> : null}
+            <div className="mf-rs" id="mf-results" role="list" aria-label="College results" onMouseDown={e => e.preventDefault()}>
+              {searchLoading && suggestions.length === 0 ? (
+                <div className="mf-rs-note" role="listitem">Searching</div>
+              ) : null}
               {!searchLoading && suggestions.length === 0 && searchedQuery === query ? (
-                <div className="mf-rs-note">No colleges match that name.</div>
+                <div className="mf-rs-note" role="listitem">No colleges match that name.</div>
               ) : null}
               {suggestions.map(c => {
                 const already = addedNames.has(c.name)
                 return (
-                  <div className="mf-r1" role="option" aria-selected={already} key={c.unitId}>
+                  <div className="mf-r1" role="listitem" key={c.unitId}>
                     <div>
                       <b>{c.name}</b>
                       <span>{[c.city, c.state].filter(Boolean).join(', ') || 'College'}</span>
@@ -424,7 +425,7 @@ export default function CollegesTab({ me, meLoaded, list, listError, onRetryList
                     {place ? <p>{place}</p> : null}
                   </div>
                   {item.score !== null ? (
-                    <div className="mf-sc" aria-label={`Score ${item.score} out of 100`}>{item.score}<small>of 100</small></div>
+                    <div className="mf-sc">{item.score}<small> of 100</small></div>
                   ) : null}
                 </div>
 

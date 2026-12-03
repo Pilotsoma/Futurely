@@ -1,0 +1,18 @@
+{
+  "failed": [
+    401,
+    401,
+    401,
+    401,
+    429
+  ],
+  "afterCorrectPassword": 429,
+  "body": {
+    "data": null,
+    "error": {
+      "code": "ACCOUNT_LOCKED",
+      "message": "Account temporarily locked due to too many failed login attempts"
+    },
+    "secondsRemaining": 7200
+  }
+}

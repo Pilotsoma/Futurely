@@ -489,8 +489,23 @@ router.delete('/:id', async (req: AuthRequest, res: Response): Promise<void> => 
     res.status(400).json({ data: null, error: { message: 'Invalid id' } })
     return
   }
-  await prisma.collegeListItem.deleteMany({ where: { id, userId } })
-  res.json({ data: { deleted: true } })
+  try {
+    const result = await prisma.collegeListItem.deleteMany({ where: { id, userId } })
+    if (result.count === 0) {
+      // Either the item does not exist or it belongs to another user.
+      // A 404 is returned in both cases to avoid leaking existence to other callers.
+      res.status(404).json({ data: null, error: { message: 'College not found' } })
+      return
+    }
+    res.json({ data: { deleted: true } })
+  } catch (err) {
+    logger.error('College delete failed', {
+      userId,
+      id,
+      error: err instanceof Error ? err.message : String(err),
+    })
+    res.status(500).json({ data: null, error: { message: 'Internal server error' } })
+  }
 })
 
 export default router

@@ -1,0 +1,14 @@
+{
+  "status": 503,
+  "ms": 12,
+  "headers": {
+    "fallback": null
+  },
+  "body": {
+    "data": null,
+    "error": {
+      "code": "AI_UNAVAILABLE",
+      "message": "AI assistant is temporarily unavailable. Please try again later."
+    }
+  }
+}

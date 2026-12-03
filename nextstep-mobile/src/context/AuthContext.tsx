@@ -163,9 +163,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
       // Apply the session directly from the tokens register() already stored —
       // no redundant extra getMe() round-trip (the deleted version did this).
       const result = await authApi.register(payload)
-      setUser(result.user)
+      // Backends before the register response carried accountStatus left it
+      // undefined, which the account gate read as "not ACTIVE" and sent every
+      // new student to the date-of-birth screen. Fall back to /auth/me then.
+      const user = result.user.accountStatus ? result.user : await authApi.getMe()
+      setUser(user)
       setStatus('authenticated')
-      if (result.user.accountStatus === 'ACTIVE') {
+      if (user.accountStatus === 'ACTIVE') {
         void checkPortalStatus()
       }
     },

@@ -1,0 +1,5 @@
+{
+  "status": "ok",
+  "db": "connected",
+  "dbHost": "localhost:5432"
+}

@@ -1,0 +1,60 @@
+{
+  "status": 201,
+  "body": {
+    "data": {
+      "id": 8,
+      "setId": 31,
+      "hostId": 395,
+      "joinCode": "9F87NB",
+      "status": "WAITING",
+      "type": "QUIZ",
+      "currentQuestion": 0,
+      "revealedQuestion": null,
+      "createdAt": "2026-12-03T02:21:54.257Z",
+      "set": {
+        "title": "QA Bio set v2",
+        "questions": [
+          {
+            "id": 39,
+            "orderIndex": 0,
+            "questionText": "Powerhouse of the cell?",
+            "questionType": "MULTIPLE_CHOICE",
+            "options": [
+              "Mitochondria",
+              "Nucleus"
+            ],
+            "timeLimit": 20
+          },
+          {
+            "id": 40,
+            "orderIndex": 1,
+            "questionText": "DNA shape?",
+            "questionType": "MULTIPLE_CHOICE",
+            "options": [
+              "Double helix",
+              "Square"
+            ],
+            "timeLimit": 20
+          },
+          {
+            "id": 41,
+            "orderIndex": 2,
+            "questionText": "ATP?",
+            "questionType": "MULTIPLE_CHOICE",
+            "options": [
+              "Energy",
+              "Water"
+            ],
+            "timeLimit": 20
+          }
+        ]
+      },
+      "host": {
+        "id": 395,
+        "name": "QA Feat 1796264510508"
+      },
+      "participants": []
+    },
+    "error": null
+  }
+}

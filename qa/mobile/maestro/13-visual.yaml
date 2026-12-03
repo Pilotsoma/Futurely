@@ -1,0 +1,8 @@
+# Visual check against the target design: deep navy theme, glassy elevated cards, pill grade badges, five tabs.
+appId: ai.myfuturely.app
+---
+- launchApp
+- tapOn: "Today"
+- takeScreenshot: ../../artifacts/mobile/maestro-13-today
+- tapOn: "Grades"
+- takeScreenshot: ../../artifacts/mobile/maestro-13-grades

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { isWebAuthed, clearWebAuthed } from '../../lib/api'
 import { onCrossTabLogout } from '../../lib/authState'
+import { liveSocketUrl } from '../../lib/liveSocket'
 
 export default function ForcedLogoutWatcher() {
   const router = useRouter()
@@ -35,12 +36,9 @@ export default function ForcedLogoutWatcher() {
   // real WS server is up on :3001) — and cap retries instead of looping
   // forever against a target that isn't coming back.
   useEffect(() => {
-    const explicitWsUrl = process.env.NEXT_PUBLIC_WS_URL
-    const isLocalhost = typeof window !== 'undefined' && window.location.hostname === 'localhost'
-    if (!explicitWsUrl && !isLocalhost) return
-
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'
-    const wsBase = explicitWsUrl ?? apiUrl.replace(/^http/, 'ws')
+    const wsUrl = liveSocketUrl()
+    if (!wsUrl) return
+    const wsBase: string = wsUrl
     const MAX_ATTEMPTS = 5
     let ws: WebSocket, dead = false, attempts = 0
     function connect() {

@@ -6,6 +6,7 @@ import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeftIcon, GoldMedalIcon, SilverMedalIcon, BronzeMedalIcon, CheckIcon, XMarkIcon, ChevronRightIcon, TrophyIcon } from '@/components/icons'
 import { api, GameSession, GameParticipant } from '../../../../lib/api'
+import { liveSocketUrl } from '../../../../lib/liveSocket'
 
 // ── Types ────────────────────────────────────────────────────────────────────
 interface LiveQuestion {
@@ -243,8 +244,9 @@ export default function GameRoomPage() {
   }, [])
 
   useEffect(() => {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'
-    const wsBase = (process.env.NEXT_PUBLIC_WS_URL ?? apiUrl.replace(/^http/, 'ws'))
+    const wsUrl = liveSocketUrl()
+    if (!wsUrl) return
+    const wsBase: string = wsUrl
     let ws: WebSocket, dead = false
     function connect() {
       if (dead) return

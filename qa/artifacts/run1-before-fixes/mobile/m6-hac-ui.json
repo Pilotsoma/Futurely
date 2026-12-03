@@ -1,0 +1,11 @@
+{
+  "invalid": "Invalid credentials. Please check your username and password.",
+  "invalid-hacPosts": "2",
+  "upstream-500": "Could not reach the school portal. Please try again later.",
+  "upstream-500-hacPosts": "3",
+  "intercepted": [
+    "HAC-GUARD POST /integrations/grades/hac/login",
+    "HAC-GUARD POST /integrations/grades/hac/login",
+    "HAC-GUARD POST /integrations/grades/hac/login"
+  ]
+}

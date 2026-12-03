@@ -11,6 +11,7 @@ import {
   BarChartIcon, XMarkIcon,
 } from '@/components/icons'
 import { BellIcon7 } from '@/components/v7/icons'
+import { liveSocketUrl } from '@/lib/liveSocket'
 
 // Module-level dedup set, shared across all instances so toasts fire only once
 const _seen = new Set<number>()
@@ -67,6 +68,7 @@ function ToastStack({ toasts, onDismiss, nav = false }: { toasts: Toast[]; onDis
           case 'TEACHER_ASSIGNMENT':              return { icon: <ClipboardIcon size={20}/>, accent: '#2979FF', text: `${name} posted: ${t.notif.preview ?? 'New assignment'}` }
           case 'CLASSROOM_JOINED':                return { icon: <SchoolBuildingIcon size={20}/>, accent: '#10B981', text: `You joined ${t.notif.preview ?? 'a classroom'}` }
           case 'COUNSELOR_LINKED':                return { icon: <HandshakeIcon size={20}/>, accent: '#3B82F6', text: `${name} is now your counselor` }
+          case 'COUNSELOR_LINK_REQUEST':          return { icon: <HandshakeIcon size={20}/>, accent: '#3B82F6', text: `${name} wants to be your counselor` }
           case 'COUNSELOR_NOTE_ADDED':            return { icon: <PencilIcon size={20}/>, accent: '#2979FF', text: `${name} added a note for you` }
           case 'COUNSELOR_RECOMMENDATION_ADDED':  return { icon: <SparklesIcon size={20}/>, accent: '#EAB308', text: `${name} recommended ${t.notif.preview ?? 'a course'}` }
           case 'ACTION_ITEM_CREATED':             return { icon: <CheckCircleIcon size={20}/>, accent: '#22C55E', text: `${name} assigned you: ${t.notif.preview ?? 'a task'}` }
@@ -119,10 +121,12 @@ export default function NotificationBell({ showToasts = false, collapsed = false
 
   // WebSocket for real-time notifications. Auth happens server-side via the
   // httpOnly access_token cookie sent automatically on the handshake, so the
-  // client never holds or transmits the raw token.
+  // client never holds or transmits the raw token. With no WebSocket server (production today), the 30 s
+  // polling below keeps the bell current.
   useEffect(() => {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'
-    const wsBase = process.env.NEXT_PUBLIC_WS_URL ?? apiUrl.replace(/^http/, 'ws')
+    const wsUrl = liveSocketUrl()
+    if (!wsUrl) return
+    const wsBase: string = wsUrl
     let ws: WebSocket, dead = false
     function connect() {
       if (dead) return
@@ -205,7 +209,7 @@ export default function NotificationBell({ showToasts = false, collapsed = false
       n.type === 'ASSIGNMENT_DUE_SOON' ? { icon: <BooksIcon size={15}/>, iconColor: '#F59E0B' } :
       n.type === 'TEACHER_ASSIGNMENT' ? { icon: <ClipboardIcon size={15}/>, iconColor: '#2979FF' } :
       n.type === 'CLASSROOM_JOINED' ? { icon: <SchoolBuildingIcon size={15}/>, iconColor: '#10B981' } :
-      n.type === 'COUNSELOR_LINKED' ? { icon: <HandshakeIcon size={15}/>, iconColor: '#3B82F6' } :
+      n.type === 'COUNSELOR_LINKED' || n.type === 'COUNSELOR_LINK_REQUEST' ? { icon: <HandshakeIcon size={15}/>, iconColor: '#3B82F6' } :
       n.type === 'COUNSELOR_NOTE_ADDED' ? { icon: <PencilIcon size={15}/>, iconColor: '#2979FF' } :
       n.type === 'COUNSELOR_RECOMMENDATION_ADDED' ? { icon: <SparklesIcon size={15}/>, iconColor: '#EAB308' } :
       n.type === 'ACTION_ITEM_CREATED' ? { icon: <CheckCircleIcon size={15}/>, iconColor: '#22C55E' } :
@@ -219,6 +223,8 @@ export default function NotificationBell({ showToasts = false, collapsed = false
         router.push('/planner')
       } else if (n.type === 'TEACHER_ASSIGNMENT' || n.type === 'CLASSROOM_JOINED') {
         router.push('/grades/classwork')
+      } else if (n.type === 'COUNSELOR_LINK_REQUEST') {
+        router.push('/classroom')
       } else if (n.type === 'COUNSELOR_LINKED' || n.type === 'COUNSELOR_NOTE_ADDED' || n.type === 'COUNSELOR_RECOMMENDATION_ADDED' || n.type === 'ACTION_ITEM_CREATED') {
         router.push('/my-counselor')
       } else if (n.type === 'GPA_CHECKIN') {
@@ -246,6 +252,7 @@ export default function NotificationBell({ showToasts = false, collapsed = false
     else if (n.type === 'TEACHER_ASSIGNMENT') body = <>{link(name)} posted an assignment{n.preview ? <>: {n.preview}</> : null}</>
     else if (n.type === 'CLASSROOM_JOINED') body = <>You joined <b>{n.preview ?? 'a classroom'}</b></>
     else if (n.type === 'COUNSELOR_LINKED') body = <>{link(name)} is now your counselor</>
+    else if (n.type === 'COUNSELOR_LINK_REQUEST') body = <>{link(name)} wants to be your counselor. Accept or decline on your Classroom page.</>
     else if (n.type === 'COUNSELOR_NOTE_ADDED') body = <>{link(name)} added a note for you{n.preview ? <>: &quot;{n.preview}&quot;</> : null}</>
     else if (n.type === 'COUNSELOR_RECOMMENDATION_ADDED') body = <>{link(name)} recommended <b>{n.preview ?? 'a course'}</b></>
     else if (n.type === 'ACTION_ITEM_CREATED') body = <>{link(name)} assigned you a task: <b>{n.preview ?? 'Action item'}</b></>

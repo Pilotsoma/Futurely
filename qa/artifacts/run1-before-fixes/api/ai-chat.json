@@ -1,0 +1,14 @@
+{
+  "status": 500,
+  "ms": 8,
+  "headers": {
+    "fallback": null
+  },
+  "body": {
+    "data": null,
+    "error": {
+      "code": "INTERNAL_ERROR",
+      "message": "Internal server error"
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "cacheHitQuery": {
+    "status": 200,
+    "n": 6
+  },
+  "cacheMissQuery": {
+    "status": 200,
+    "body": {
+      "data": [
+        {
+          "unitId": "227757",
+          "name": "Rice University",
+          "city": "Houston",
+          "state": "TX",
+          "admissionRate": 0.0788,
+          "sat25th": 1500,
+          "sat75th": 1570,
+          "score": null,
+          "label": null
+        }
+      ]
+    }
+  }
+}

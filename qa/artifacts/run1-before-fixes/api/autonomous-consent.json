@@ -1,0 +1,9 @@
+{
+  "status": 200,
+  "body": {
+    "data": {
+      "autonomousConsentAcceptedAt": "2026-12-02T23:54:52.045Z",
+      "accepted": true
+    }
+  }
+}

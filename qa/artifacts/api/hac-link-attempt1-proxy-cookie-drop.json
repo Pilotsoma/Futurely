@@ -1,0 +1,9 @@
+{
+  "status": 502,
+  "ms": 1338,
+  "error": {
+    "code": "LOGIN_FAILED",
+    "message": "Could not reach the school portal. Please try again later."
+  },
+  "realLoginsStarted": 1
+}

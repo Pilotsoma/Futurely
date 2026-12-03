@@ -1,0 +1,20 @@
+appId: ai.myfuturely.app
+---
+- launchApp
+- tapOn: "Grades"
+- tapOn: { text: ".*GPA.*" }
+- takeScreenshot: ../../artifacts/mobile/maestro-07-gpa
+- tapOn: "Planner"
+- tapOn: { text: ".*Add.*" }
+- inputText: "QA maestro task"
+- takeScreenshot: ../../artifacts/mobile/maestro-07-planner-add
+- back
+- tapOn: "Future"
+- tapOn: { text: ".*Colleges.*" }
+- takeScreenshot: ../../artifacts/mobile/maestro-07-colleges
+- tapOn: "Today"
+- tapOn: { text: ".*AI.*" }
+- tapOn: "Ask myFuturely AI anything..."
+- inputText: "What should I study tonight?"
+- pressKey: Enter
+- takeScreenshot: ../../artifacts/mobile/maestro-07-ai

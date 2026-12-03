@@ -3,15 +3,14 @@
  * Debug-friendly version for NextStep local beta.
  */
 
-import fs from 'fs'
-import path from 'path'
 import axios, { type AxiosInstance, type AxiosRequestConfig } from 'axios'
-import { wrapper } from 'axios-cookiejar-support'
 import { CookieJar } from 'tough-cookie'
 import * as cheerio from 'cheerio'
 import type { AnyNode } from 'domhandler'
 import { saveSession, getSessionByToken, StoredSession } from './sessionStore'
-import { AuthenticationError, ScrapeError } from './errors'
+import { schoolPortalAgents } from './schoolPortalHttp'
+import { assertRedirectTargetAllowed, SSRF_BLOCKED_CODE } from '../../lib/ssrfGuard'
+import { AuthenticationError, PortalServerError, SchoolSessionExpiredError, ScrapeError } from './errors'
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 
@@ -35,14 +34,6 @@ const BROWSER_HEADERS = {
 function isLoginPage(html: string): boolean {
   return html.includes('LogOnDetails.UserName') ||
     (html.includes('LogOn') && html.includes('__RequestVerificationToken'))
-}
-
-function dumpDebugHtml(filename: string, html: string): void {
-  try {
-    const debugPath = path.resolve(__dirname, '..', '..', `debug_${filename}.html`)
-    fs.writeFileSync(debugPath, html, 'utf8')
-    console.log(`[DEBUG] Wrote ${debugPath}`)
-  } catch { /* ignore */ }
 }
 
 export interface HACClass {
@@ -97,6 +88,7 @@ function getAxiosErrorDetails(err: unknown): {
   status?: number
   responseData?: unknown
   url?: string
+  failedUrl?: string
   method?: string
 } {
   const anyErr = err as {
@@ -105,6 +97,8 @@ function getAxiosErrorDetails(err: unknown): {
     response?: {
       status?: number
       data?: unknown
+      // axios puts the last hop's ClientRequest here: where a redirected request actually failed.
+      request?: { host?: string; path?: string }
     }
     config?: {
       url?: string
@@ -118,6 +112,10 @@ function getAxiosErrorDetails(err: unknown): {
     status: anyErr?.response?.status,
     responseData: anyErr?.response?.data,
     url: anyErr?.config?.url,
+    // After redirects the failing URL differs from the configured one; log both.
+    failedUrl: anyErr?.response?.request?.host
+      ? `${anyErr.response.request.host}${String(anyErr.response.request.path ?? '').split('?')[0]}`
+      : undefined,
     method: anyErr?.config?.method,
   }
 }
@@ -130,12 +128,17 @@ function throwDetailedAxiosError(label: string, err: unknown): never {
     code: details.code,
     status: details.status,
     url: details.url,
+    failedUrl: details.failedUrl,
     method: details.method,
     responsePreview:
       typeof details.responseData === 'string'
         ? details.responseData.slice(0, 1000)
         : details.responseData,
   })
+
+  if (details.code === SSRF_BLOCKED_CODE) {
+    throw new ScrapeError('HAC redirected to an address the server will not contact')
+  }
 
   if (details.code === 'ENOTFOUND') {
     throw new ScrapeError(`Cannot reach HAC URL. DNS lookup failed for ${details.url ?? 'unknown URL'}`)
@@ -150,9 +153,8 @@ function throwDetailedAxiosError(label: string, err: unknown): never {
   }
 
   if (details.status) {
-    throw new ScrapeError(
-      `HAC request failed with HTTP ${details.status} at ${details.url ?? 'unknown URL'}`,
-    )
+    const message = `HAC request failed with HTTP ${details.status} at ${details.url ?? 'unknown URL'}`
+    throw details.status >= 500 ? new PortalServerError(message) : new ScrapeError(message)
   }
 
   throw new ScrapeError(
@@ -162,22 +164,31 @@ function throwDetailedAxiosError(label: string, err: unknown): never {
 
 // ── Session helpers ───────────────────────────────────────────────────────────
 
-function makeAxiosSession() {
-  const jar = new CookieJar()
-
+function createPortalClient(jar: CookieJar, baseUrl: string) {
   const client = axios.create({
-    withCredentials: true,
-    jar,
+    ...schoolPortalAgents(jar, baseUrl),
+    // schoolPortalAgents does any proxying itself; axios's own proxy handling
+    // would replace the cookie agent (BUG-017).
+    proxy: false,
+    beforeRedirect: (options, responseDetails) => {
+      assertRedirectTargetAllowed(String(options.hostname ?? ''))
+      // Host and path only: query strings can carry tokens. Lets a portal error
+      // be pinned to the hop that produced it.
+      console.log('[HAC CLIENT] redirect', {
+        status: responseDetails?.statusCode,
+        to: `${String(options.hostname ?? '')}${String(options.pathname ?? options.path ?? '').split('?')[0]}`,
+      })
+    },
     timeout: 45_000,
     maxRedirects: 10,
     validateStatus: status => status >= 200 && status < 500,
     headers: { ...BROWSER_HEADERS },
   })
+  return { jar, http: client }
+}
 
-  return {
-    jar,
-    http: wrapper(client),
-  }
+function makeAxiosSession(baseUrl: string) {
+  return createPortalClient(new CookieJar(), baseUrl)
 }
 
 function serializeJar(jar: CookieJar): string {
@@ -189,21 +200,7 @@ function deserializeJar(raw: string): CookieJar {
 }
 
 function restoreSession(stored: StoredSession) {
-  const jar = deserializeJar(stored.sessionData)
-
-  const client = axios.create({
-    withCredentials: true,
-    jar,
-    timeout: 45_000,
-    maxRedirects: 10,
-    validateStatus: status => status >= 200 && status < 500,
-    headers: { ...BROWSER_HEADERS },
-  })
-
-  return {
-    jar,
-    http: wrapper(client),
-  }
+  return createPortalClient(deserializeJar(stored.sessionData), stored.baseUrl)
 }
 
 function normalizeBaseUrl(url: string): string {
@@ -251,7 +248,7 @@ export async function loginHAC(
 ): Promise<string> {
   const link = normalizeBaseUrl(baseUrl)
   const origin = extractOrigin(baseUrl) // e.g. https://homeaccess.katyisd.org/
-  const { jar, http } = makeAxiosSession()
+  const { jar, http } = makeAxiosSession(baseUrl)
 
   console.log('[HAC CLIENT] loginHAC started', {
     baseUrl,
@@ -346,8 +343,11 @@ export async function loginHAC(
   formData.set('VerificationOption', 'UsernamePassword')
   formData.set('LogOnDetails.UserName', username)
   formData.set('LogOnDetails.Password', password)
-  formData.set('LogOnDetails_UserName', username)
-  formData.set('LogOnDetails_Password', password)
+  // `LogOnDetails_UserName` / `_Password` are the inputs' ids, not their names, on
+  // standard HAC pages; a browser never posts them. Only fill them if a district's
+  // form really uses them as field names.
+  if (formData.has('LogOnDetails_UserName')) formData.set('LogOnDetails_UserName', username)
+  if (formData.has('LogOnDetails_Password')) formData.set('LogOnDetails_Password', password)
   // tempUN/tempPW are hidden honeypot fields on HAC's login form (class="hidden",
   // no JS reads/writes them) — a real browser submits them empty. Filling them
   // with real credentials trips HAC's bot detection and silently fails login.
@@ -398,7 +398,7 @@ export async function loginHAC(
     })
 
     if (postRes.status >= 500) {
-      throw new ScrapeError(`HAC login POST returned HTTP ${postRes.status}. Title: ${postTitle || 'unknown'}.`)
+      throw new PortalServerError(`HAC login POST returned HTTP ${postRes.status}. Title: ${postTitle || 'unknown'}.`)
     }
 
     // Explicit credential rejection messages
@@ -609,7 +609,7 @@ async function getChecked(
 ) {
   const res = await http.get(url, opts)
   if (typeof res.data === 'string' && isLoginPage(res.data)) {
-    throw new AuthenticationError('School session expired — please log in again')
+    throw new SchoolSessionExpiredError('School session expired — please log in again')
   }
   return res
 }
@@ -624,7 +624,7 @@ export interface HACGradesResult {
 
 export async function getGrades(sessionToken: string, period?: string): Promise<HACGradesResult> {
   const stored = getSessionByToken(sessionToken)
-  if (!stored) throw new AuthenticationError('School session expired — please log in again')
+  if (!stored) throw new SchoolSessionExpiredError('School session expired — please log in again')
 
   const { http } = restoreSession(stored)
   const origin = stored.baseUrl // already cleaned to https://hostname/
@@ -676,7 +676,7 @@ export async function getGrades(sessionToken: string, period?: string): Promise<
 
   // If redirected to login, session expired
   if (finalUrl.includes('Account/LogOn') || finalUrl.includes('Account/Login')) {
-    throw new AuthenticationError('School session expired — please log in again')
+    throw new SchoolSessionExpiredError('School session expired — please log in again')
   }
 
   // If HAC redirected to OptionNotEnabled, the Classwork feature is unavailable
@@ -844,7 +844,6 @@ export async function getGrades(sessionToken: string, period?: string): Promise<
 
   const $final = cheerio.load(contentHtml)
 
-  dumpDebugHtml('classwork', contentHtml)
 
   // Log page structure to understand the HTML
   console.log('[HAC CLIENT] Classwork page structure check:', {
@@ -1031,7 +1030,7 @@ function parseClassBlock(
 
 export async function getTranscript(sessionToken: string): Promise<HACTranscript> {
   const stored = getSessionByToken(sessionToken)
-  if (!stored) throw new AuthenticationError('School session expired or not found — please log in again')
+  if (!stored) throw new SchoolSessionExpiredError('School session expired or not found — please log in again')
 
   const { http } = restoreSession(stored)
   const origin = stored.baseUrl
@@ -1056,7 +1055,6 @@ export async function getTranscript(sessionToken: string): Promise<HACTranscript
     } catch (e) { console.warn('[TRANSCRIPT] iframe fetch failed:', e instanceof Error ? e.message : String(e)) }
   }
 
-  dumpDebugHtml('transcript', transcriptHtml)
   const $ = cheerio.load(transcriptHtml)
 
   const semesters: HACTranscriptEntry[] = []
@@ -1376,7 +1374,7 @@ export async function getTranscript(sessionToken: string): Promise<HACTranscript
 
 export async function getSchedule(sessionToken: string): Promise<object[]> {
   const stored = getSessionByToken(sessionToken)
-  if (!stored) throw new AuthenticationError('School session expired or not found — please log in again')
+  if (!stored) throw new SchoolSessionExpiredError('School session expired or not found — please log in again')
 
   const { http } = restoreSession(stored)
   const origin = stored.baseUrl
@@ -1419,7 +1417,6 @@ export async function getSchedule(sessionToken: string): Promise<object[]> {
     } catch (e) { console.warn('[SCHEDULE] iframe fetch failed:', e instanceof Error ? e.message : String(e)) }
   }
 
-  dumpDebugHtml('schedule', html)
   const $ = cheerio.load(html)
 
   const headers: string[] = []
@@ -1523,7 +1520,7 @@ export async function getReportCard(sessionToken: string, period?: string): Prom
   courses: ReportCardCourse[]
 }> {
   const stored = getSessionByToken(sessionToken)
-  if (!stored) throw new AuthenticationError('School session expired — please log in again')
+  if (!stored) throw new SchoolSessionExpiredError('School session expired — please log in again')
 
   const { http } = restoreSession(stored)
   const origin = stored.baseUrl
@@ -1593,7 +1590,6 @@ export async function getReportCard(sessionToken: string, period?: string): Prom
     currentPeriod = period
   }
 
-  dumpDebugHtml('reportcard', html)
 
   const courses: ReportCardCourse[] = []
 
@@ -1667,7 +1663,7 @@ export async function getProgressReport(sessionToken: string, date?: string): Pr
   courses: Array<{ name: string; period: string; average: string; letterGrade: string; teacher: string }>
 }> {
   const stored = getSessionByToken(sessionToken)
-  if (!stored) throw new AuthenticationError('School session expired — please log in again')
+  if (!stored) throw new SchoolSessionExpiredError('School session expired — please log in again')
 
   const { http } = restoreSession(stored)
   const origin = stored.baseUrl
@@ -1730,7 +1726,6 @@ export async function getProgressReport(sessionToken: string, date?: string): Pr
     currentDate = date
   }
 
-  dumpDebugHtml('ipr', html)
 
   const courses: Array<{ name: string; period: string; average: string; letterGrade: string; teacher: string }> = []
 
@@ -1792,7 +1787,7 @@ export async function getContactTeachers(sessionToken: string): Promise<{
   }>
 }> {
   const stored = getSessionByToken(sessionToken)
-  if (!stored) throw new AuthenticationError('School session expired or not found — please log in again')
+  if (!stored) throw new SchoolSessionExpiredError('School session expired or not found — please log in again')
 
   const { http } = restoreSession(stored)
   const origin = stored.baseUrl
@@ -1882,7 +1877,7 @@ export async function getContactTeachers(sessionToken: string): Promise<{
 
 export async function getStudentInfo(sessionToken: string): Promise<HACStudentInfo> {
   const stored = getSessionByToken(sessionToken)
-  if (!stored) throw new AuthenticationError('School session expired or not found — please log in again')
+  if (!stored) throw new SchoolSessionExpiredError('School session expired or not found — please log in again')
 
   const { http } = restoreSession(stored)
   const origin = stored.baseUrl
@@ -1906,7 +1901,7 @@ export async function getStudentInfo(sessionToken: string): Promise<HACStudentIn
 
   // Check if redirected to login (session expired)
   if (finalUrl.includes('Account/LogOn') || finalUrl.includes('Account/Login')) {
-    throw new AuthenticationError('School session expired — please log in again')
+    throw new SchoolSessionExpiredError('School session expired — please log in again')
   }
 
   // The actual student data is inside an iframe — resolve and fetch it
@@ -1928,7 +1923,6 @@ export async function getStudentInfo(sessionToken: string): Promise<HACStudentIn
     }
   }
 
-  dumpDebugHtml('demographic', html)
 
   const $ = cheerio.load(html)
 
@@ -2083,7 +2077,7 @@ export async function getAttendance(sessionToken: string, monthOffset: number = 
   summary: { absences: number; excused: number; tardies: number; multiple: number }
 }> {
   const stored = getSessionByToken(sessionToken)
-  if (!stored) throw new AuthenticationError('School session expired — please log in again')
+  if (!stored) throw new SchoolSessionExpiredError('School session expired — please log in again')
 
   const { http } = restoreSession(stored)
   const origin = stored.baseUrl
@@ -2098,7 +2092,6 @@ export async function getAttendance(sessionToken: string, monthOffset: number = 
   })
 
   let html = initialRes.data as string
-  dumpDebugHtml('attendance_iframe', html)
 
   // Navigate months — the calendar uses __doPostBack with V-values, NOT lbPrev/lbNext buttons.
   // Extract the doPostBack target/argument from the prev/next anchor title attributes.
@@ -2144,7 +2137,6 @@ export async function getAttendance(sessionToken: string, monthOffset: number = 
       html = navRes.data as string
       await sleep(400)
     }
-    dumpDebugHtml('attendance_nav', html)
   }
 
   const $ = cheerio.load(html)

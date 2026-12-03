@@ -1,0 +1,44 @@
+{
+  "status": 200,
+  "body": {
+    "data": {
+      "id": 10,
+      "userId": 147,
+      "body": "QA study tip 1796255692484",
+      "type": "NORMAL",
+      "giveawayTag": null,
+      "giveawayTagColor": null,
+      "giveawayCoinAmount": null,
+      "giveawayEndsAt": null,
+      "giveawayWinnerId": null,
+      "giveawayItemType": null,
+      "giveawayItemId": null,
+      "giveawayItemRarity": null,
+      "unboxItemType": null,
+      "unboxItemId": null,
+      "unboxItemName": null,
+      "unboxItemValue": null,
+      "unboxItemRarity": null,
+      "unboxItemEstValue": null,
+      "unboxItemTagColor": null,
+      "network": "global",
+      "isdCode": null,
+      "pinnedUntil": null,
+      "createdAt": "2026-12-02T23:54:52.492Z",
+      "updatedAt": "2026-12-02T23:54:52.492Z",
+      "user": {
+        "id": 147,
+        "name": "QA Feat 1796255691882",
+        "hacName": null,
+        "avatarUrl": null,
+        "role": "STUDENT"
+      },
+      "likes": [],
+      "_count": {
+        "likes": 0,
+        "comments": 0
+      },
+      "likedByMe": false
+    }
+  }
+}

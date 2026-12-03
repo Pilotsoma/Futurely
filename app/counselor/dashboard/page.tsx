@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { api, type CounselorStudentSummary } from '../../../lib/api'
 import { CheckIcon } from '@/components/icons'
 
-interface StudentResult { id: number; name: string | null; email: string; hacUsername: string | null }
+interface StudentResult { id: number; name: string | null; hacUsername: string | null }
 
 export default function CounselorDashboardPage() {
   const router = useRouter()
@@ -17,6 +17,7 @@ export default function CounselorDashboardPage() {
   const [showForm, setShowForm]     = useState(false)
   const [adding, setAdding]         = useState(false)
   const [addError, setAddError]     = useState<string | null>(null)
+  const [addNotice, setAddNotice]   = useState<string | null>(null)
 
   // Add-student search state
   const [searchQuery, setSearchQuery]     = useState('')
@@ -72,7 +73,7 @@ export default function CounselorDashboardPage() {
 
   function pickStudent(s: StudentResult) {
     setSelected(s)
-    setSearchQuery(s.hacUsername ?? s.name ?? s.email)
+    setSearchQuery(s.hacUsername ?? s.name ?? '')
     setSearchOpen(false)
   }
 
@@ -84,6 +85,7 @@ export default function CounselorDashboardPage() {
     setAddError(null)
     try {
       await api.counselorAddStudent(id)
+      setAddNotice('Request sent. The student will see it on their Classroom page; their records appear here once they accept.')
       setSelected(null)
       setSearchQuery('')
       setShowForm(false)
@@ -159,7 +161,7 @@ export default function CounselorDashboardPage() {
         <button
           className="ns-btn-primary"
           style={{ height: 40, padding: '0 18px', display: 'flex', alignItems: 'center', gap: 8 }}
-          onClick={() => { setShowForm(v => !v); setAddError(null) }}
+          onClick={() => { setShowForm(v => !v); setAddError(null); setAddNotice(null) }}
         >
           {showForm ? (
             <>
@@ -174,6 +176,12 @@ export default function CounselorDashboardPage() {
           )}
         </button>
       </div>
+
+      {addNotice && (
+        <div role="status" className="ns-card" style={{ padding: '12px 16px', marginBottom: 16, fontSize: 13, color: 'var(--text-secondary)' }}>
+          {addNotice}
+        </div>
+      )}
 
       {showForm && (
         <div className="ns-card" style={{ padding: 24, marginBottom: 24, maxWidth: 420 }}>
@@ -214,7 +222,7 @@ export default function CounselorDashboardPage() {
                           {(s.name ?? s.hacUsername ?? '?').charAt(0).toUpperCase()}
                         </div>
                         <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.name ?? s.email}</div>
+                          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.name ?? 'Student'}</div>
                           <div style={{ fontSize: 11, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>HAC: {s.hacUsername}</div>
                         </div>
                       </button>
@@ -224,7 +232,7 @@ export default function CounselorDashboardPage() {
               </div>
               {selected && (
                 <p style={{ fontSize: 11, color: '#22C55E', marginTop: 5, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4 }}>
-                  <CheckIcon size={11} color='#22C55E'/> {selected.name ?? selected.email} — HAC: {selected.hacUsername}
+                  <CheckIcon size={11} color='#22C55E'/> {selected.name ?? 'Student'} — HAC: {selected.hacUsername}
                 </p>
               )}
             </div>

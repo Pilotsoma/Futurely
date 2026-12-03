@@ -1,0 +1,16 @@
+appId: ai.myfuturely.app
+---
+- launchApp: { clearState: true }
+- tapOn: "Sign in"
+- takeScreenshot: ../../artifacts/mobile/maestro-04-empty
+- tapOn: "you@example.com"
+- inputText: ${QA_EMAIL}
+- tapOn: "Enter your password"
+- inputText: "wrong-password-123"
+- tapOn: "Sign in"
+- assertVisible: { text: ".*[Ii]nvalid.*" }
+- takeScreenshot: ../../artifacts/mobile/maestro-04-wrong-password
+- setAirplaneMode: enabled
+- tapOn: "Sign in"
+- takeScreenshot: ../../artifacts/mobile/maestro-04-no-network
+- setAirplaneMode: disabled

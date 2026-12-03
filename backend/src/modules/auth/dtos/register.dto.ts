@@ -18,7 +18,7 @@ const CONSENT_MESSAGE =
  * has its own scoped DTO.
  */
 export const RegisterDto = z.object({
-  email: z.string().email('Please enter a valid email address.'),
+  email: z.string().trim().toLowerCase().email('Please enter a valid email address.'),
   password: passwordSchema,
   otp: otpSchema,
   name: z.string().optional(),

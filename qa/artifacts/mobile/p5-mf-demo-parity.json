@@ -1,0 +1,252 @@
+{
+  "api": {
+    "portalGpa": {
+      "gpa": 3.6,
+      "unweightedGpa": 3.6,
+      "weightedGpa": 3.9,
+      "courseCount": 6,
+      "systemType": "HAC"
+    },
+    "libGpa": {
+      "weighted": 3.967,
+      "unweighted": 3.55
+    },
+    "profile": {
+      "id": 1,
+      "userId": 1,
+      "gradeLevel": 12,
+      "graduationYear": 2027,
+      "weightedGpa": 3.967,
+      "unweightedGpa": 3.55,
+      "futureDecision": null,
+      "satScore": null,
+      "actScore": null,
+      "counselorName": "Ms. Ortiz (Demo)",
+      "lastGpaCheckinWeighted": null,
+      "lastGpaCheckinUnweighted": null
+    },
+    "name": "Test Student",
+    "current": [
+      {
+        "name": "AP English Language",
+        "avg": 92
+      },
+      {
+        "name": "AP Calculus BC",
+        "avg": 88
+      },
+      {
+        "name": "U.S. History",
+        "avg": 95
+      },
+      {
+        "name": "Spanish III",
+        "avg": 83
+      },
+      {
+        "name": "Honors Chemistry",
+        "avg": 87
+      },
+      {
+        "name": "Physical Education",
+        "avg": 98
+      }
+    ],
+    "assignments": 0,
+    "colleges": [],
+    "hacLoginRefused": "DEMO_ACCOUNT",
+    "openAssignments": 0
+  },
+  "gpa": {
+    "apiPortal_D": {
+      "gpa": 3.6,
+      "unweightedGpa": 3.6,
+      "weightedGpa": 3.9,
+      "courseCount": 6,
+      "systemType": "HAC"
+    },
+    "apiLib_A": {
+      "weighted": 3.967,
+      "unweighted": 3.55
+    },
+    "apiProfile_B": {
+      "weighted": 3.967,
+      "unweighted": 3.55
+    },
+    "webDashboardTile": "3.90 | 3.60",
+    "webDashboardNumbers": [
+      "3.60"
+    ],
+    "webGradesNumbers": [
+      "3.90",
+      "3.60"
+    ],
+    "mobileTodayNumbers": [
+      "3.600",
+      "3.900",
+      "3.900"
+    ],
+    "mobileGradesNumbers": [
+      "3.600",
+      "3.900",
+      "3.900",
+      "3.600",
+      "3.900"
+    ]
+  },
+  "gradeList": [
+    {
+      "course": "AP English Language",
+      "avg": 92,
+      "onWeb": true,
+      "onMobile": true
+    },
+    {
+      "course": "AP Calculus BC",
+      "avg": 88,
+      "onWeb": true,
+      "onMobile": true
+    },
+    {
+      "course": "U.S. History",
+      "avg": 95,
+      "onWeb": true,
+      "onMobile": true
+    },
+    {
+      "course": "Spanish III",
+      "avg": 83,
+      "onWeb": true,
+      "onMobile": true
+    },
+    {
+      "course": "Honors Chemistry",
+      "avg": 87,
+      "onWeb": true,
+      "onMobile": true
+    },
+    {
+      "course": "Physical Education",
+      "avg": 98,
+      "onWeb": true,
+      "onMobile": true
+    }
+  ],
+  "subViews": {
+    "web": {
+      "classwork": {
+        "status": 200,
+        "errorUi": false,
+        "chars": 771
+      },
+      "report-card": {
+        "status": 200,
+        "errorUi": false,
+        "chars": 723
+      },
+      "progress": {
+        "status": 200,
+        "errorUi": false,
+        "chars": 710
+      },
+      "transcript": {
+        "status": 200,
+        "errorUi": false,
+        "chars": 1094
+      },
+      "schedule": {
+        "status": 200,
+        "errorUi": false,
+        "chars": 616
+      },
+      "attendance": {
+        "status": 200,
+        "errorUi": false,
+        "chars": 648
+      },
+      "contact": {
+        "status": 200,
+        "errorUi": false,
+        "chars": 859
+      },
+      "what-if": {
+        "status": 200,
+        "errorUi": false,
+        "chars": 1032
+      }
+    },
+    "mobile": {
+      "Classwork": {
+        "opened": true,
+        "redBox": false,
+        "chars": 799
+      },
+      "Report Card": {
+        "opened": true,
+        "redBox": false,
+        "chars": 1715
+      },
+      "Schedule": {
+        "opened": true,
+        "redBox": false,
+        "chars": 1050
+      },
+      "What-If": {
+        "opened": true,
+        "redBox": false,
+        "chars": 994
+      },
+      "Teachers": {
+        "opened": true,
+        "redBox": false,
+        "chars": 1286
+      },
+      "Progress": {
+        "opened": true,
+        "redBox": false,
+        "chars": 1033
+      },
+      "Transcript": {
+        "opened": true,
+        "redBox": false,
+        "chars": 1169
+      },
+      "Attendance": {
+        "opened": true,
+        "redBox": false,
+        "chars": 868
+      }
+    }
+  },
+  "planner": {
+    "openDemoTitlesOnWeb": 0,
+    "openDemoTitlesOnMobile": 0,
+    "openTotal": 0,
+    "webTaskOnMobile": true,
+    "mobTaskOnWeb": true,
+    "createdThenDeleted": 2
+  },
+  "colleges": {
+    "api": [],
+    "onWeb": [],
+    "onMobile": []
+  },
+  "profile": {
+    "api": {
+      "name": "Test Student",
+      "gradeLevel": 12,
+      "graduationYear": 2027
+    },
+    "web": {
+      "name": true,
+      "grade": "12th grade",
+      "classOf": "Class of 2027"
+    },
+    "mobile": {
+      "name": true,
+      "grade": "Grade 12",
+      "classOf": "Class of 2027"
+    }
+  },
+  "webErrors": []
+}

@@ -1,0 +1,10 @@
+{
+  "loginOk": false,
+  "loginRequests": 1,
+  "messages": [
+    "Your academic companion",
+    "Invalid email or password. 4 attempts remaining before lockout.",
+    "Don't have an account? Sign up"
+  ],
+  "screenshot": "artifacts/private/prod/01-after-login.png"
+}

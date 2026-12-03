@@ -1,0 +1,9 @@
+{
+  "status": 502,
+  "ms": 1339,
+  "error": {
+    "code": "PORTAL_ERROR",
+    "message": "Your school portal returned an error and did not sign you in. It may be down for maintenance. Please try again later."
+  },
+  "realLoginsStarted": 1
+}

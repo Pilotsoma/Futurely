@@ -1,0 +1,8 @@
+{
+  "webTaskVisibleOnMobile": true,
+  "aiChatReached": true,
+  "aiErrorShown": false,
+  "intercepted": [
+    "AI-CHAT POST /ai/chat"
+  ]
+}

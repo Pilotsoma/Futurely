@@ -1,0 +1,14 @@
+{
+  "url": "http://localhost:3000/play",
+  "violations": [
+    {
+      "id": "color-contrast",
+      "impact": "serious",
+      "help": "Elements must meet minimum color contrast ratio thresholds",
+      "nodes": 1,
+      "sample": [
+        "div:nth-child(1) > p"
+      ]
+    }
+  ]
+}

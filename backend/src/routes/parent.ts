@@ -8,6 +8,8 @@ import { loginHAC, getGrades, getStudentInfo, getTranscript } from '../integrati
 import { normalizeHacGrades } from '../integrations/grades/normalizeGrades'
 import { encryptPassword, decryptPassword } from '../integrations/grades/credentialCrypto'
 import { deleteSessionByUserId } from '../integrations/grades/sessionStore'
+import { assertSupportedHacUrl, UnsupportedHacDistrictError } from '../integrations/grades/hacDistricts'
+import { assertPublicHttpUrl } from '../lib/ssrfGuard'
 import { createChatCompletion } from '../lib/aiClient'
 
 const router = Router()
@@ -130,6 +132,22 @@ router.post('/link-student', async (req: AuthRequest, res: Response): Promise<vo
 
     const { districtUrl, username, password } = parse.data
 
+    // Same rules as the student link: only listed district portals, and never a
+    // private or internal address.
+    try {
+      assertSupportedHacUrl(districtUrl)
+      await assertPublicHttpUrl(districtUrl)
+    } catch (e) {
+      const unsupported = e instanceof UnsupportedHacDistrictError
+      res.status(400).json({
+        error: {
+          code: unsupported ? 'UNSUPPORTED_DISTRICT' : 'VALIDATION_ERROR',
+          message: unsupported ? e.message : 'Invalid districtUrl',
+        },
+      })
+      return
+    }
+
     const existing = await prisma.parentPortalConnection.findFirst({
       where: { parentId, hacUsername: username, districtUrl },
     })
@@ -145,7 +163,7 @@ router.post('/link-student', async (req: AuthRequest, res: Response): Promise<vo
       scraped = result.data
     } catch {
       deleteSessionByUserId(tempId)
-      res.status(401).json({ error: { message: 'Invalid portal credentials. Please check your district, username, and password.' } })
+      res.status(422).json({ error: { code: 'AUTH_ERROR', message: 'Invalid portal credentials. Please check your district, username, and password.' } })
       return
     }
     deleteSessionByUserId(tempId)

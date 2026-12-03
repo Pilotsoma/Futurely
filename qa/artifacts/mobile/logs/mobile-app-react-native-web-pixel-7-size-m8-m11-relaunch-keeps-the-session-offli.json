@@ -1,0 +1,19 @@
+{
+  "test": "M8/M11 relaunch keeps the session; offline mid-session shows an offline state",
+  "status": "passed",
+  "intercepted": [],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 409 (Conflict)",
+    "Failed to load resource: the server responded with a status of 409 (Conflict)",
+    "Failed to load resource: the server responded with a status of 409 (Conflict)",
+    "Failed to load resource: the server responded with a status of 409 (Conflict)",
+    "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+    "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+    "Failed to load resource: net::ERR_INTERNET_DISCONNECTED"
+  ],
+  "failedRequests": [
+    "FAILED GET http://localhost:3001/assignments?status=all&limit=50 net::ERR_INTERNET_DISCONNECTED",
+    "FAILED GET http://localhost:3001/integrations/grades/current net::ERR_INTERNET_DISCONNECTED",
+    "FAILED GET http://localhost:3001/integrations/canvas/status net::ERR_INTERNET_DISCONNECTED"
+  ]
+}

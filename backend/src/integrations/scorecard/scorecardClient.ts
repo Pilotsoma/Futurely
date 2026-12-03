@@ -82,12 +82,13 @@ interface ScorecardApiResponse {
 
 // ── Internal helpers ─────────────────────────────────────────────────────────
 
-function getApiKey(): string {
-  const key = process.env.COLLEGE_SCORECARD_API_KEY
-  if (!key) {
-    throw new Error('COLLEGE_SCORECARD_API_KEY environment variable is not set')
-  }
-  return key
+/**
+ * Returns the College Scorecard API key, or null when the env var is unset.
+ * Callers that receive null should log a warning and return an empty result
+ * rather than throwing — a missing key is a configuration gap, not a crash.
+ */
+function getApiKey(): string | null {
+  return process.env.COLLEGE_SCORECARD_API_KEY || null
 }
 
 function compositeScore(reading: number | null | undefined, math: number | null | undefined): number | null {
@@ -130,6 +131,12 @@ async function sleep(ms: number): Promise<void> {
 
 async function fetchFromScorecard(params: Record<string, string | number>): Promise<ScorecardApiResponse | null> {
   const apiKey = getApiKey()
+  if (apiKey === null) {
+    logger.warn('College Scorecard API key is not configured — skipping live fetch', {
+      params: { ...params, api_key: '[missing]' },
+    })
+    return null
+  }
 
   for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt++) {
     try {

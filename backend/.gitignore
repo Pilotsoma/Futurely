@@ -6,4 +6,7 @@ dev.db
 *.db-journal
 !.env.example
 # Debug HTML dumps from HAC scraper — may contain student PII (FERPA)
-src/debug_*.html
+# Anywhere under backend/, including the scripts/ output in backend/ itself.
+**/debug_*.html
+**/hac_debug*.html
+**/hac_*debug*.html

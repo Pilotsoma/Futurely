@@ -683,13 +683,13 @@ function SalesChart({ data }: { data: ItemSalePoint[] }) {
       </svg>
       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: 'var(--text-muted)', padding: '4px 8px 0' }}>
         <span>{pts[0]?.date}</span>
-        <span style={{ color: '#EAB308', fontWeight: 700, fontSize: 12 }}>{data.length} sale{data.length !== 1 ? 's' : ''}</span>
+        <span style={{ color: 'var(--attn)', fontWeight: 700, fontSize: 12 }}>{data.length} sale{data.length !== 1 ? 's' : ''}</span>
         <span>{pts[pts.length - 1]?.date}</span>
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: 'var(--text-muted)', padding: '8px 8px 0' }}>
         <div>Low: <strong style={{ color: 'var(--text)' }}>{minP.toLocaleString()}</strong></div>
         <div>High: <strong style={{ color: 'var(--text)' }}>{maxP.toLocaleString()}</strong></div>
-        <div>Last: <strong style={{ color: '#EAB308' }}>{prices[prices.length - 1].toLocaleString()}</strong></div>
+        <div>Last: <strong style={{ color: 'var(--attn)' }}>{prices[prices.length - 1].toLocaleString()}</strong></div>
       </div>
     </div>
   )
@@ -747,7 +747,7 @@ function ItemPreviewModal({ item, estValue, onClose, onViewProfile }: { item: Pr
                 </span>
               )}
               {estValue != null && estValue > 0 && (
-                <span style={{ fontSize: 11, color: '#EAB308', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                <span style={{ fontSize: 11, color: 'var(--attn)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 3 }}>
                   <CoinIcon size={10} />Est. {estValue.toLocaleString()}
                 </span>
               )}
@@ -804,7 +804,7 @@ function ItemPreviewModal({ item, estValue, onClose, onViewProfile }: { item: Pr
                     </div>
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2, flexShrink: 0 }}>
-                    {owner.rank === 1 && <span style={{ fontSize: 10, color: '#EAB308', fontWeight: 700, background: '#EAB30818', borderRadius: 99, padding: '2px 6px' }}>First</span>}
+                    {owner.rank === 1 && <span style={{ fontSize: 10, color: 'var(--attn)', fontWeight: 700, background: '#EAB30818', borderRadius: 99, padding: '2px 6px' }}>First</span>}
                     {owner.qty > 1 && <span style={{ fontSize: 10, color: 'var(--text-muted)', fontWeight: 700, background: 'var(--surface-2)', borderRadius: 99, padding: '2px 6px' }}>×{owner.qty}</span>}
                   </div>
                 </div>
@@ -1317,7 +1317,7 @@ function SpinWheelModal({
                 {r.won.rarity} · {r.won.type === 'tag' ? 'Tag' : r.won.type === 'name-color' ? 'Name Color' : 'Avatar Effect'}{r.alreadyHad ? ' · already owned' : ''}
               </div>
               {wonPrice && (
-                <div style={{ fontSize: 12, color: '#EAB308', fontWeight: 700, marginBottom: 14 }}>
+                <div style={{ fontSize: 12, color: 'var(--attn)', fontWeight: 700, marginBottom: 14 }}>
                   <CoinIcon size={12} style={{ marginRight: 3 }} />Est. {wonPrice.toLocaleString()}
                 </div>
               )}
@@ -1500,7 +1500,7 @@ const TraderSellGrid = React.memo(function TraderSellGrid({
   return (
     <>
       <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 16, padding: '8px 12px', borderRadius: 8, background: 'var(--surface-2)', border: '1px solid var(--border)' }}>
-        The trader pays <strong style={{ color: '#EAB308' }}>50% of est value</strong> for any item. Limit: 5 sells/day.
+        The trader pays <strong style={{ color: 'var(--attn)' }}>50% of est value</strong> for any item. Limit: 5 sells/day.
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(76px, 1fr))', gap: 8 }}>
         {items.map(item => {
@@ -1518,7 +1518,7 @@ const TraderSellGrid = React.memo(function TraderSellGrid({
                   x{item.count.toLocaleString()}
                 </div>
               )}
-              <div style={{ fontSize: 10, color: '#EAB308', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+              <div style={{ fontSize: 10, color: 'var(--attn)', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
                 <CoinIcon size={9} />{payout > 0 ? payout.toLocaleString() : '—'}
               </div>
             </button>
@@ -2405,7 +2405,7 @@ export default function MarketplacePage() {
             <button
               onClick={() => handleQuicksell(type, item.id)}
               disabled={isQS}
-              style={{ padding: '4px 10px', borderRadius: 7, border: '1px solid #EAB30855', background: 'transparent', color: '#EAB308', fontSize: 11, fontWeight: 700, cursor: isQS ? 'not-allowed' : 'pointer', opacity: isQS ? 0.6 : 1 }}
+              style={{ padding: '4px 10px', borderRadius: 7, border: '1px solid #EAB30855', background: 'transparent', color: 'var(--attn)', fontSize: 11, fontWeight: 700, cursor: isQS ? 'not-allowed' : 'pointer', opacity: isQS ? 0.6 : 1 }}
             >
               {isQS ? '…' : <><CoinIcon size={11} style={{ marginRight: 2 }} />{sellPrice}</>}
             </button>
@@ -2473,7 +2473,7 @@ export default function MarketplacePage() {
           {items.length === 0 && <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Nothing</span>}
         </div>
         {items.length > 0 && total > 0 && (
-          <div style={{ fontSize: 11, color: '#EAB308', fontWeight: 700, marginTop: 5, display: 'flex', alignItems: 'center', gap: 3 }}><CoinIcon size={11} />Est. {total.toLocaleString()}</div>
+          <div style={{ fontSize: 11, color: 'var(--attn)', fontWeight: 700, marginTop: 5, display: 'flex', alignItems: 'center', gap: 3 }}><CoinIcon size={11} />Est. {total.toLocaleString()}</div>
         )}
       </div>
     )
@@ -2510,10 +2510,10 @@ export default function MarketplacePage() {
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}><LockIcon size={52}/></div>
           <div style={{ fontSize: 20, fontWeight: 800, color: 'var(--text)', letterSpacing: '-0.3px' }}>Marketplace Locked</div>
           <div style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.7, maxWidth: 320 }}>
-            You need a <strong style={{ color: '#EAB308' }}>3-day login streak</strong> to access the Marketplace.
+            You need a <strong style={{ color: 'var(--attn)' }}>3-day login streak</strong> to access the Marketplace.
             Keep logging in every day to unlock it!
           </div>
-          <div style={{ marginTop: 8, padding: '10px 20px', borderRadius: 99, background: 'rgba(234,179,8,0.1)', border: '1px solid rgba(234,179,8,0.3)', fontSize: 13, fontWeight: 700, color: '#EAB308' }}>
+          <div style={{ marginTop: 8, padding: '10px 20px', borderRadius: 99, background: 'rgba(234,179,8,0.1)', border: '1px solid rgba(234,179,8,0.3)', fontSize: 13, fontWeight: 700, color: 'var(--attn)' }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><FlameIcon size={14}/> Current streak: {streak} / 3 day{streak === 1 ? '' : 's'}</span>
           </div>
         </div>
@@ -2539,7 +2539,7 @@ export default function MarketplacePage() {
       <div className="ns-card" style={{ padding: 18, marginBottom: 20, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
           <p style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.8px', color: 'var(--text-muted)', marginBottom: 4 }}>Your Balance</p>
-          <div style={{ fontSize: 28, fontWeight: 800, color: '#EAB308', letterSpacing: '-0.5px', display: 'flex', alignItems: 'center', gap: 8 }}><CoinIcon size={24} />{inv?.coins?.toLocaleString() ?? 0}</div>
+          <div style={{ fontSize: 28, fontWeight: 800, color: 'var(--attn)', letterSpacing: '-0.5px', display: 'flex', alignItems: 'center', gap: 8 }}><CoinIcon size={24} />{inv?.coins?.toLocaleString() ?? 0}</div>
           <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>+30 coins every day you log in</p>
         </div>
         {inv?.canClaimToday ? (
@@ -2562,7 +2562,7 @@ export default function MarketplacePage() {
         return (
           <div className="ns-card" style={{ padding: 18, marginBottom: 20, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, border: '1px solid rgba(234,179,8,0.2)' }}>
             <div style={{ flex: 1 }}>
-              <p style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase' as const, letterSpacing: '0.8px', color: '#EAB308', marginBottom: 2 }}>Free Spin</p>
+              <p style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase' as const, letterSpacing: '0.8px', color: 'var(--attn)', marginBottom: 2 }}>Free Spin</p>
               <p style={{ fontSize: 12, color: 'var(--text-muted)' }}>Win coins • Every 6 hours</p>
               {freeSpinResult && (
                 <p style={{ fontSize: 13, fontWeight: 700, color: rc, marginTop: 4 }}>
@@ -2722,7 +2722,7 @@ export default function MarketplacePage() {
                 {result.won.rarity}{result.alreadyHad ? ' · already owned' : ''}
               </div>
               {wonPrice && (
-                <div style={{ fontSize: 12, color: '#EAB308', fontWeight: 700, marginBottom: 16 }}>
+                <div style={{ fontSize: 12, color: 'var(--attn)', fontWeight: 700, marginBottom: 16 }}>
                   <CoinIcon size={12} style={{ marginRight: 3 }} />Est. {wonPrice.toLocaleString()}
                 </div>
               )}
@@ -2850,7 +2850,7 @@ export default function MarketplacePage() {
                           </button>
                         </div>
                         <div style={{ marginTop: 'auto' as const, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 15, fontWeight: 800, color: '#EAB308' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 15, fontWeight: 800, color: 'var(--attn)' }}>
                             <CoinIcon size={13} />{listing.price.toLocaleString()}
                           </div>
                           {msg ? (
@@ -2904,7 +2904,7 @@ export default function MarketplacePage() {
                             <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{listing.itemType}</span>
                           </div>
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 15, fontWeight: 800, color: '#EAB308', flexShrink: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 15, fontWeight: 800, color: 'var(--attn)', flexShrink: 0 }}>
                           <CoinIcon size={13} />{listing.price.toLocaleString()}
                         </div>
                         <button
@@ -2944,7 +2944,7 @@ export default function MarketplacePage() {
           {tradeSubTab === 'new' && (
             <>
               <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 16 }}>
-                Sending a trade costs <strong style={{ color: '#EAB308', display: 'inline-flex', alignItems: 'center', gap: 3 }}><CoinIcon size={12} />5</strong>. Your offered items are locked until the trade is resolved.
+                Sending a trade costs <strong style={{ color: 'var(--attn)', display: 'inline-flex', alignItems: 'center', gap: 3 }}><CoinIcon size={12} />5</strong>. Your offered items are locked until the trade is resolved.
               </div>
 
               {!tradeTarget ? (
@@ -3131,7 +3131,7 @@ export default function MarketplacePage() {
                               {theirPfpDedup.length > 0 && <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase' as const, letterSpacing: '0.6px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 4 }}><ImageIcon size={10}/> Avatar</div>}
                               <TradeGrid items={theirPfpDedup} accentColor="var(--primary)" selectedList={selectedRequest} onAdd={(item, max) => addRequest(item, max)} onRemove={item => removeRequest(item)} />
                               {selectedRequest.length > 0 && selectedRequestTotal > 0 && (
-                                <div style={{ fontSize: 11, color: '#EAB308', fontWeight: 700, paddingTop: 6, borderTop: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 3 }}>
+                                <div style={{ fontSize: 11, color: 'var(--attn)', fontWeight: 700, paddingTop: 6, borderTop: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 3 }}>
                                   <CoinIcon size={11} />Selected: {selectedRequestTotal.toLocaleString()}
                                 </div>
                               )}
@@ -3162,7 +3162,7 @@ export default function MarketplacePage() {
                               {myPfpDedup.length > 0 && <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase' as const, letterSpacing: '0.6px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 4 }}><ImageIcon size={10}/> Avatar</div>}
                               <TradeGrid items={myPfpDedup} accentColor="#22C55E" selectedList={selectedOffer} onAdd={(item, max) => addOffer(item, max)} onRemove={item => removeOffer(item)} />
                               {selectedOffer.length > 0 && selectedOfferTotal > 0 && (
-                                <div style={{ fontSize: 11, color: '#EAB308', fontWeight: 700, paddingTop: 6, borderTop: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 3 }}>
+                                <div style={{ fontSize: 11, color: 'var(--attn)', fontWeight: 700, paddingTop: 6, borderTop: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 3 }}>
                                   <CoinIcon size={11} />Selected: {selectedOfferTotal.toLocaleString()}
                                 </div>
                               )}
@@ -3304,7 +3304,7 @@ export default function MarketplacePage() {
                             {trade.receiver.tag && <span className={tagCssClass(trade.receiver.tag, trade.receiver.tagColor)} style={{ fontSize: 11, color: isAnimatedTag(trade.receiver.tag) || trade.receiver.tagColor === 'curse' ? undefined : trade.receiver.tagColor ?? '#6B7280', fontWeight: 700, marginLeft: 6 }}>[{trade.receiver.tag}]</span>}
                             {(trade.receiver.badge === 'verified-yellow' || trade.receiver.badge === 'verified-blue') && <VerifiedBadge variant={trade.receiver.badge === 'verified-yellow' ? 'yellow' : 'blue'} size={14} />}
                           </div>
-                          <span style={{ marginLeft: 'auto', fontSize: 11, fontWeight: 700, color: '#EAB308', background: '#EAB30818', padding: '2px 8px', borderRadius: 99 }}>
+                          <span style={{ marginLeft: 'auto', fontSize: 11, fontWeight: 700, color: 'var(--attn)', background: '#EAB30818', padding: '2px 8px', borderRadius: 99 }}>
                             PENDING
                           </span>
                         </div>
@@ -3418,7 +3418,7 @@ export default function MarketplacePage() {
                   <div className="ns-card" style={{ padding: 16, marginBottom: 14, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <div>
                       <div style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.8px', color: 'var(--text-muted)', marginBottom: 4 }}>Est. Inventory Worth</div>
-                      <div style={{ fontSize: 24, fontWeight: 800, color: '#EAB308', letterSpacing: '-0.5px', display: 'flex', alignItems: 'center', gap: 8 }}><CoinIcon size={20} />{worth.toLocaleString()}</div>
+                      <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--attn)', letterSpacing: '-0.5px', display: 'flex', alignItems: 'center', gap: 8 }}><CoinIcon size={20} />{worth.toLocaleString()}</div>
                     </div>
                     <CoinIcon size={28}/>
                   </div>
@@ -3433,7 +3433,7 @@ export default function MarketplacePage() {
                   <div style={{ marginBottom: 14 }}>
                     <button
                       onClick={handleSellAllDuplicatesClick}
-                      style={{ width: '100%', padding: '11px 0', borderRadius: 9, border: '1px solid #EAB30866', background: '#EAB30810', color: '#EAB308', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}
+                      style={{ width: '100%', padding: '11px 0', borderRadius: 9, border: '1px solid #EAB30866', background: '#EAB30810', color: 'var(--attn)', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}
                     >
                       Sell All Duplicates — <CoinIcon size={13} style={{ margin: '0 3px' }} />{total.toLocaleString()}
                     </button>
@@ -3656,7 +3656,7 @@ export default function MarketplacePage() {
                           <div style={{ fontSize: 9, color: 'var(--text-muted)', fontWeight: 600 }}>
                             {offerCount > 0 ? `${offerCount}/${item.count}` : `x${item.count.toLocaleString()}`}
                           </div>
-                          <div style={{ fontSize: 9, color: '#EAB308', fontWeight: 600 }}>{estVal > 0 ? estVal.toLocaleString() : '—'}</div>
+                          <div style={{ fontSize: 9, color: 'var(--attn)', fontWeight: 600 }}>{estVal > 0 ? estVal.toLocaleString() : '—'}</div>
                         </button>
                       )
                     })}
@@ -3709,7 +3709,7 @@ export default function MarketplacePage() {
                 {(tradeOfferItems.length > 0 || tradeWantItems.length > 0) && (
                   <div style={{ padding: '12px 16px', borderRadius: 10, background: 'var(--surface-2)', border: `1px solid ${canTrade ? '#22C55E44' : '#EF444444'}`, marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, fontSize: 12 }}>
                     <div style={{ color: 'var(--text-muted)' }}>
-                      Offer est: <strong style={{ color: '#EAB308' }}>{offerEstTotal.toLocaleString()}</strong>
+                      Offer est: <strong style={{ color: 'var(--attn)' }}>{offerEstTotal.toLocaleString()}</strong>
                     </div>
                     <div style={{ color: canTrade ? '#22C55E' : '#EF4444', fontWeight: 700, fontSize: 13 }}>
                       {canTrade ? <><CheckIcon size={13}/> Deal accepted</> : offerEstTotal < wantPriceTotal ? <><TrendUpIcon size={13}/> Need {(wantPriceTotal - offerEstTotal).toLocaleString()} more</> : 'Select items'}
@@ -3802,7 +3802,7 @@ export default function MarketplacePage() {
                       </div>
                     </div>
                     <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                      {leaderboardSub === 'coins' && <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#EAB308', fontWeight: 700, fontSize: 14 }}><CoinIcon size={14} />{entry.value.toLocaleString()}</div>}
+                      {leaderboardSub === 'coins' && <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: 'var(--attn)', fontWeight: 700, fontSize: 14 }}><CoinIcon size={14} />{entry.value.toLocaleString()}</div>}
                       {leaderboardSub === 'streak' && <div style={{ color: '#F97316', fontWeight: 700, fontSize: 14, display: 'flex', alignItems: 'center', gap: 4 }}><FlameIcon size={14} color='#F97316'/> {entry.value.toLocaleString()}</div>}
                       {leaderboardSub === 'inventory' && <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#A855F7', fontWeight: 700, fontSize: 14 }}><CoinIcon size={14} />{entry.value.toLocaleString()}</div>}
                     </div>
@@ -3874,7 +3874,7 @@ export default function MarketplacePage() {
                           >{item.name}</span>
                           <RarityBadge rarity={item.rarity} itemId={item.id} />
                           {(item.id === 'GOAT' || item.name === 'GOAT') && (
-                            <span style={{ fontSize: 9, fontWeight: 700, color: '#EAB308', background: '#EAB30818', border: '1px solid #EAB30844', borderRadius: 99, padding: '2px 6px', flexShrink: 0 }}>Streak</span>
+                            <span style={{ fontSize: 9, fontWeight: 700, color: 'var(--attn)', background: '#EAB30818', border: '1px solid #EAB30844', borderRadius: 99, padding: '2px 6px', flexShrink: 0 }}>Streak</span>
                           )}
                           <ChevronRightIcon size={11}/>
                         </button>
@@ -4010,7 +4010,7 @@ export default function MarketplacePage() {
                   const tax = (!isNaN(amt) && amt > 0) ? Math.ceil(amt * 0.05) : 0
                   return (
                     <div style={{ marginBottom: 14, padding: '12px 14px', borderRadius: 10, background: 'rgba(234,179,8,0.06)', border: '1px solid rgba(234,179,8,0.2)' }}>
-                      <div style={{ fontSize: 12, fontWeight: 700, color: '#EAB308', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 4 }}><CoinIcon size={14}/> Send Coins</div>
+                      <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--attn)', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 4 }}><CoinIcon size={14}/> Send Coins</div>
                       <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                         <input
                           className="ns-input"
@@ -4040,7 +4040,7 @@ export default function MarketplacePage() {
                       </div>
                       {tax > 0 && !profileSendMsg && (
                         <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 5 }}>
-                          5% tax — you pay <strong style={{ color: '#EAB308' }}>{amt + tax}</strong> total ({amt} + {tax} tax)
+                          5% tax — you pay <strong style={{ color: 'var(--attn)' }}>{amt + tax}</strong> total ({amt} + {tax} tax)
                         </div>
                       )}
                       {profileSendMsg && <div style={{ fontSize: 11, color: profileSendMsg.startsWith('✓') ? '#22C55E' : '#EF4444', fontWeight: 600, marginTop: 6, display: 'flex', alignItems: 'center', gap: 3 }}>{profileSendMsg.startsWith('✓') && <CheckIcon size={11} color='#22C55E'/>}{profileSendMsg.startsWith('✓') ? profileSendMsg.slice(2) : profileSendMsg}</div>}
@@ -4344,7 +4344,7 @@ export default function MarketplacePage() {
             <div style={{ fontSize: 14, color: 'var(--text-secondary)', marginBottom: 4 }}>{traderSellConfirm.type === 'tag' ? `[${traderSellConfirm.name}]` : traderSellConfirm.name}</div>
             <div style={{ fontSize: 12, color: getRarityColor(traderSellConfirm.rarity, traderSellConfirm.id), fontWeight: 700, marginBottom: 16 }}>{traderSellConfirm.rarity}</div>
             <div style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 20 }}>
-              The trader will pay <strong style={{ color: '#EAB308', display: 'inline-flex', alignItems: 'center', gap: 3 }}><CoinIcon size={12} />{traderSellConfirm.payout > 0 ? traderSellConfirm.payout.toLocaleString() : 0}</strong>
+              The trader will pay <strong style={{ color: 'var(--attn)', display: 'inline-flex', alignItems: 'center', gap: 3 }}><CoinIcon size={12} />{traderSellConfirm.payout > 0 ? traderSellConfirm.payout.toLocaleString() : 0}</strong>
               {traderSellConfirm.payout === 0 && <span style={{ display: 'block', marginTop: 4, fontSize: 11, color: '#EF4444' }}>This item has no est value</span>}
             </div>
             <div style={{ display: 'flex', gap: 10 }}>
@@ -4390,7 +4390,7 @@ export default function MarketplacePage() {
               Trader's price: <strong style={{ color: '#8B5CF6', display: 'inline-flex', alignItems: 'center', gap: 3 }}><CoinIcon size={12} />{traderBuyConfirm.traderPrice.toLocaleString()}</strong>
             </div>
             <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 20 }}>
-              You have <strong style={{ color: '#EAB308' }}>{(inv?.coins ?? 0).toLocaleString()}</strong> coins
+              You have <strong style={{ color: 'var(--attn)' }}>{(inv?.coins ?? 0).toLocaleString()}</strong> coins
               {(inv?.coins ?? 0) < traderBuyConfirm.traderPrice && <span style={{ display: 'block', color: '#EF4444', marginTop: 2 }}>Not enough coins</span>}
             </div>
             <div style={{ display: 'flex', gap: 10 }}>
@@ -4433,7 +4433,7 @@ export default function MarketplacePage() {
             onClick={e => e.stopPropagation()}
           >
             <div style={{ fontSize: 36, marginBottom: 12 }}>⏳</div>
-            <div style={{ fontSize: 16, fontWeight: 800, color: '#EAB308', marginBottom: 8 }}>Too Soon to Buy</div>
+            <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--attn)', marginBottom: 8 }}>Too Soon to Buy</div>
             <div style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: 20 }}>
               This item was just listed. You can buy it in{' '}
               <strong style={{ color: 'var(--text)' }}>
@@ -4475,7 +4475,7 @@ export default function MarketplacePage() {
                 </div>
               )}
               <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 4 }}>
-                You will receive <strong style={{ color: '#EAB308', display: 'inline-flex', alignItems: 'center', gap: 3 }}><CoinIcon size={12} />{quicksellConfirm.coins}</strong> for selling it.
+                You will receive <strong style={{ color: 'var(--attn)', display: 'inline-flex', alignItems: 'center', gap: 3 }}><CoinIcon size={12} />{quicksellConfirm.coins}</strong> for selling it.
               </div>
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
@@ -4530,7 +4530,7 @@ export default function MarketplacePage() {
                     <span style={{ flex: 1, fontSize: 12, fontWeight: 600, color: 'var(--text)', textDecoration: kept ? 'line-through' : 'none' }}>{d.name}</span>
                     <span style={{ fontSize: 10, fontWeight: 700, color: getRarityColor(d.rarity, d.id), background: `${getRarityColor(d.rarity, d.id)}18`, padding: '2px 6px', borderRadius: 99 }}>{d.rarity}</span>
                     <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>×{d.count}</span>
-                    {!kept && <span style={{ fontSize: 11, fontWeight: 700, color: '#EAB308', display: 'inline-flex', alignItems: 'center', gap: 2 }}><CoinIcon size={11} />{(d.count * d.coinsEach).toLocaleString()}</span>}
+                    {!kept && <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--attn)', display: 'inline-flex', alignItems: 'center', gap: 2 }}><CoinIcon size={11} />{(d.count * d.coinsEach).toLocaleString()}</span>}
                     <button
                       onClick={() => setDupExcluded(prev => {
                         const next = new Set(prev)
@@ -4613,7 +4613,7 @@ export default function MarketplacePage() {
                 <>
                   <div style={{ display: 'flex', gap: 12, marginBottom: 20 }}>
                     <div style={{ flex: 1, background: 'var(--surface-2)', borderRadius: 12, padding: '14px 16px', textAlign: 'center' }}>
-                      <p style={{ fontSize: 22, fontWeight: 800, color: '#EAB308' }}>{total.toLocaleString()}</p>
+                      <p style={{ fontSize: 22, fontWeight: 800, color: 'var(--attn)' }}>{total.toLocaleString()}</p>
                       <p style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600, marginTop: 2 }}>Total Spins</p>
                     </div>
                     <div style={{ flex: 1, background: 'var(--surface-2)', borderRadius: 12, padding: '14px 16px', textAlign: 'center' }}>

@@ -1,0 +1,26 @@
+{
+  "register": {
+    "status": 201,
+    "roleGranted": "COUNSELOR"
+  },
+  "searchByHacIdPrefix": {
+    "status": 200,
+    "resultCount": 0,
+    "returnsEmail": false
+  },
+  "linkWithoutStudentConsent": {
+    "status": 201,
+    "linkStatus": "ACTIVE"
+  },
+  "viewStudent": {
+    "status": 200,
+    "includesVictimEmail": true,
+    "includesPrivatePlans": true
+  },
+  "viewCourses": {
+    "status": 200
+  },
+  "pushActionItemToStudent": {
+    "status": 201
+  }
+}

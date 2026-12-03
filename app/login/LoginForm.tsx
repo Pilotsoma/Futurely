@@ -200,7 +200,7 @@ export default function LoginForm() {
     }
     // Registration — validate first
     if (password !== confirmPassword) { setError('Passwords do not match'); return }
-    if (password.length < 6)          { setError('Password must be at least 6 characters'); return }
+    if (password.length < 8)          { setError('Password must be at least 8 characters'); return }
     if (mode === 'register-student') {
       if (!dateOfBirth) { setError('Please enter your birthday'); return }
       if (!hacUsername.trim() || !hacPassword.trim()) { setError('School portal credentials are required'); return }
@@ -210,7 +210,7 @@ export default function LoginForm() {
     setOtpLoading(true)
     setOtpError(null)
     try {
-      await api.sendOtp(email.trim())
+      await api.sendOtp(email.trim(), name.trim() || undefined)
       setOtpCode('')
       setRegisterStep('otp')
     } catch (err) {
@@ -447,8 +447,8 @@ export default function LoginForm() {
           <div style={styles.field}>
             <label style={styles.label}>Password</label>
             <input type="password" value={password} onChange={e => setPassword(e.target.value)}
-              placeholder={mode !== 'login' ? 'At least 6 characters' : '••••••••'}
-              required minLength={mode !== 'login' ? 6 : undefined} style={styles.input} />
+              placeholder={mode !== 'login' ? 'At least 8 characters' : '••••••••'}
+              required minLength={mode !== 'login' ? 8 : undefined} style={styles.input} />
           </div>
 
           {mode !== 'login' && (

@@ -1,0 +1,282 @@
+{
+  "GET /auth/me": {
+    "none": 401,
+    "garbage": 401,
+    "expired": 401,
+    "forged": 401,
+    "algNone": 401,
+    "deletedUser": 404
+  },
+  "GET /auth/account-status": {
+    "none": 401,
+    "garbage": 401,
+    "expired": 401,
+    "forged": 401,
+    "algNone": 401,
+    "deletedUser": 404
+  },
+  "DELETE /auth/account": {
+    "none": 401,
+    "garbage": 401,
+    "expired": 401,
+    "forged": 401,
+    "algNone": 401,
+    "deletedUser": 404
+  },
+  "PATCH /auth/dob": {
+    "none": 401,
+    "garbage": 401,
+    "expired": 401,
+    "forged": 401,
+    "algNone": 401,
+    "deletedUser": 422
+  },
+  "GET /grades": {
+    "none": 401,
+    "garbage": 401,
+    "expired": 401,
+    "forged": 401,
+    "algNone": 401,
+    "deletedUser": 403
+  },
+  "GET /assignments": {
+    "none": 401,
+    "garbage": 401,
+    "expired": 401,
+    "forged": 401,
+    "algNone": 401,
+    "deletedUser": 403
+  },
+  "POST /assignments": {
+    "none": 401,
+    "garbage": 401,
+    "expired": 401,
+    "forged": 401,
+    "algNone": 401,
+    "deletedUser": 403
+  },
+  "GET /students/me": {
+    "none": 401,
+    "garbage": 401,
+    "expired": 401,
+    "forged": 401,
+    "algNone": 401,
+    "deletedUser": 403
+  },
+  "PATCH /students/me/profile": {
+    "none": 401,
+    "garbage": 401,
+    "expired": 401,
+    "forged": 401,
+    "algNone": 401,
+    "deletedUser": 403
+  },
+  "GET /roadmap": {
+    "none": 401,
+    "garbage": 401,
+    "expired": 401,
+    "forged": 401,
+    "algNone": 401,
+    "deletedUser": 403
+  },
+  "GET /roadmap/insights": {
+    "none": 401,
+    "garbage": 401,
+    "expired": 401,
+    "forged": 401,
+    "algNone": 401,
+    "deletedUser": 403
+  },
+  "POST /ai/chat": {
+    "none": 401,
+    "garbage": 401,
+    "expired": 401,
+    "forged": 401,
+    "algNone": 401,
+    "deletedUser": 403
+  },
+  "GET /ai/sessions": {
+    "none": 401,
+    "garbage": 401,
+    "expired": 401,
+    "forged": 401,
+    "algNone": 401,
+    "deletedUser": 403
+  },
+  "GET /ai/study-plan": {
+    "none": 401,
+    "garbage": 401,
+    "expired": 401,
+    "forged": 401,
+    "algNone": 401,
+    "deletedUser": 403
+  },
+  "GET /ai/agent/sessions": {
+    "none": 401,
+    "garbage": 401,
+    "expired": 401,
+    "forged": 401,
+    "algNone": 401,
+    "deletedUser": 403
+  },
+  "PATCH /users/me/autonomous-consent": {
+    "none": 401,
+    "garbage": 401,
+    "expired": 401,
+    "forged": 401,
+    "algNone": 401,
+    "deletedUser": 403
+  },
+  "GET /feed/posts": {
+    "none": 401,
+    "garbage": 401,
+    "expired": 401,
+    "forged": 401,
+    "algNone": 401,
+    "deletedUser": 403
+  },
+  "GET /notifications": {
+    "none": 401,
+    "garbage": 401,
+    "expired": 401,
+    "forged": 401,
+    "algNone": 401,
+    "deletedUser": 403
+  },
+  "POST /integrations/grades/hac/login": {
+    "none": 401,
+    "garbage": 401,
+    "expired": 401,
+    "forged": 401,
+    "algNone": 401,
+    "deletedUser": 400
+  },
+  "GET /integrations/grades/current": {
+    "none": 401,
+    "garbage": 401,
+    "expired": 401,
+    "forged": 401,
+    "algNone": 401,
+    "deletedUser": 403
+  },
+  "GET /integrations/grades/gpa": {
+    "none": 401,
+    "garbage": 401,
+    "expired": 401,
+    "forged": 401,
+    "algNone": 401,
+    "deletedUser": 403
+  },
+  "GET /integrations/grades/status": {
+    "none": 401,
+    "garbage": 401,
+    "expired": 401,
+    "forged": 401,
+    "algNone": 401,
+    "deletedUser": 403
+  },
+  "DELETE /integrations/grades/session": {
+    "none": 401,
+    "garbage": 401,
+    "expired": 401,
+    "forged": 401,
+    "algNone": 401,
+    "deletedUser": 403
+  },
+  "GET /integrations/canvas/status": {
+    "none": 401,
+    "garbage": 401,
+    "expired": 401,
+    "forged": 401,
+    "algNone": 401,
+    "deletedUser": 403
+  },
+  "GET /integrations/classlink/districts": {
+    "none": 401,
+    "garbage": 401,
+    "expired": 401,
+    "forged": 401,
+    "algNone": 401,
+    "deletedUser": 403
+  },
+  "GET /colleges": {
+    "none": 401,
+    "garbage": 401,
+    "expired": 401,
+    "forged": 401,
+    "algNone": 401,
+    "deletedUser": 403
+  },
+  "GET /colleges/search?q=rice": {
+    "none": 401,
+    "garbage": 401,
+    "expired": 401,
+    "forged": 401,
+    "algNone": 401,
+    "deletedUser": 403
+  },
+  "POST /colleges": {
+    "none": 401,
+    "garbage": 401,
+    "expired": 401,
+    "forged": 401,
+    "algNone": 401,
+    "deletedUser": 403
+  },
+  "GET /marketplace/catalog": {
+    "none": 401,
+    "garbage": 401,
+    "expired": 401,
+    "forged": 401,
+    "algNone": 401,
+    "deletedUser": 403
+  },
+  "GET /educator/me": {
+    "none": 401,
+    "garbage": 401,
+    "expired": 401,
+    "forged": 401,
+    "algNone": 401,
+    "deletedUser": 403
+  },
+  "GET /counselor/students": {
+    "none": 401,
+    "garbage": 401,
+    "expired": 401,
+    "forged": 401,
+    "algNone": 401,
+    "deletedUser": 403
+  },
+  "GET /admin/stats": {
+    "none": 401,
+    "garbage": 401,
+    "expired": 401,
+    "forged": 401,
+    "algNone": 401,
+    "deletedUser": 403
+  },
+  "GET /sets": {
+    "none": 401,
+    "garbage": 401,
+    "expired": 401,
+    "forged": 401,
+    "algNone": 401,
+    "deletedUser": 403
+  },
+  "POST /games": {
+    "none": 401,
+    "garbage": 401,
+    "expired": 401,
+    "forged": 401,
+    "algNone": 401,
+    "deletedUser": 403
+  },
+  "GET /parent/students": {
+    "none": 401,
+    "garbage": 401,
+    "expired": 401,
+    "forged": 401,
+    "algNone": 401,
+    "deletedUser": 403
+  }
+}
