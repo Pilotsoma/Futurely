@@ -18,7 +18,9 @@ import type { NextConfig } from "next";
 // in development only; production builds don't need it. Development also
 // talks to a local backend over plain http/ws (NEXT_PUBLIC_API_URL defaults to
 // http://localhost:3001, and the WebSocket URL is derived from it), which the
-// https:/wss: sources would block.
+// https:/wss: sources would block. 127.0.0.1 is the same loopback host; a local
+// live server is addressed that way so the dev access_token cookie (host-only on
+// "localhost") does not reach it, matching production where it is another host.
 const isDev = process.env.NODE_ENV !== 'production'
 const CSP = [
   "default-src 'self'",
@@ -26,7 +28,7 @@ const CSP = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  `connect-src 'self' https: wss:${isDev ? ' http://localhost:* ws://localhost:*' : ''}`,
+  `connect-src 'self' https: wss:${isDev ? ' http://localhost:* ws://localhost:* http://127.0.0.1:* ws://127.0.0.1:*' : ''}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self' https://accounts.google.com",

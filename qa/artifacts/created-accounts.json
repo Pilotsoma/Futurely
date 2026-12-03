@@ -2540,5 +2540,61 @@
     "platform": "web-iphone14",
     "createdAt": "2026-12-03T02:43:36.688Z",
     "deleted": true
+  },
+  {
+    "email": "qa+17962730110001@myfuturely.ai",
+    "id": 478,
+    "purpose": "live-receiver",
+    "platform": "live",
+    "createdAt": "2026-12-03T04:43:31.610Z"
+  },
+  {
+    "email": "qa+17962730110002@myfuturely.ai",
+    "id": 479,
+    "purpose": "live-sender",
+    "platform": "live",
+    "createdAt": "2026-12-03T04:43:31.753Z"
+  },
+  {
+    "email": "qa+17962730471091@myfuturely.ai",
+    "id": 480,
+    "purpose": "live-auth-probe",
+    "platform": "live",
+    "createdAt": "2026-12-03T04:44:07.329Z"
+  },
+  {
+    "email": "qa+17962730622281@myfuturely.ai",
+    "id": 481,
+    "purpose": "live-receiver",
+    "platform": "live",
+    "createdAt": "2026-12-03T04:44:22.505Z"
+  },
+  {
+    "email": "qa+17962730622282@myfuturely.ai",
+    "id": 482,
+    "purpose": "live-sender",
+    "platform": "live",
+    "createdAt": "2026-12-03T04:44:22.647Z"
+  },
+  {
+    "email": "qa+17962731526371@myfuturely.ai",
+    "id": 483,
+    "purpose": "live-receiver",
+    "platform": "live",
+    "createdAt": "2026-12-03T04:45:52.731Z"
+  },
+  {
+    "email": "qa+17962731526372@myfuturely.ai",
+    "id": 484,
+    "purpose": "live-sender",
+    "platform": "live",
+    "createdAt": "2026-12-03T04:45:52.877Z"
+  },
+  {
+    "email": "qa+17962731556373@myfuturely.ai",
+    "id": 485,
+    "purpose": "live-auth-probe",
+    "platform": "live",
+    "createdAt": "2026-12-03T04:45:55.616Z"
   }
 ]

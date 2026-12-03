@@ -1,0 +1,12 @@
+{
+  "liveSocketCount": 4,
+  "otherSocketUrls": [
+    "ws://localhost:3000/_next/webpack-hmr?id=jyRGnFXGh8BOFroIbURvl"
+  ],
+  "ticketInUrl": false,
+  "authFramesSent": 2,
+  "authFrameHasTicket": true,
+  "followStatus": 200,
+  "notificationLatencyMs": 378,
+  "consoleErrors": []
+}

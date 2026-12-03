@@ -58,6 +58,7 @@ import agentSessionsRouter from './routes/agentSessions'
 import { requirePremiumAiAccess } from './middleware/requireAdmin'
 import usersRouter from './routes/users'
 import cronRouter from './routes/cron'
+import liveTicketRouter from './routes/liveTicket'
 
 import dobRouter from './routes/dob'
 import { requireAuth } from './middleware/auth'
@@ -413,6 +414,12 @@ app.use('/parent', authLimiter, requireAuth, requireConsent, requireActiveAccoun
 // Reachable at /api/cron/... via vercel.json's /api routePrefix.
 // Must be mounted OUTSIDE the requireAuth/requireConsent blocks above.
 app.use('/cron', cronRouter)
+
+// ── Live ticket ─────────────────────────────────────────────────────────────
+// Same gates as the routes whose events the live socket carries (feed,
+// notifications, games): a user who may not use those routes (no consent,
+// suspended, deleted) must not hold a live socket either.
+app.use('/live', requireAuth, requireConsent, requireActiveAccount, liveTicketRouter)
 
 // ── Unknown routes ───────────────────────────────────────────────────────────
 // JSON in the usual envelope instead of Express's HTML "Cannot GET /…" page.

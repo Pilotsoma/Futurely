@@ -1,0 +1,52 @@
+{
+  "ticketWithoutAuth": 401,
+  "ticketIssued": {
+    "status": 200,
+    "cacheControl": "no-store",
+    "hasTicket": true
+  },
+  "validTicket": {
+    "opened": true,
+    "authOk": true,
+    "closeCode": 1006,
+    "httpStatus": null
+  },
+  "reusedTicket": {
+    "opened": true,
+    "authOk": false,
+    "closeCode": 4001,
+    "httpStatus": null
+  },
+  "forgedTicket": {
+    "opened": true,
+    "authOk": false,
+    "closeCode": 4001,
+    "httpStatus": null
+  },
+  "accessTokenAsTicket": {
+    "opened": true,
+    "authOk": false,
+    "closeCode": 4001,
+    "httpStatus": null
+  },
+  "ticketAsAccessToken": 401,
+  "silentSocket": {
+    "opened": true,
+    "authOk": false,
+    "closeCode": 4001,
+    "httpStatus": null
+  },
+  "foreignOrigin": {
+    "opened": false,
+    "authOk": false,
+    "closeCode": 1006,
+    "httpStatus": 403
+  },
+  "publishNoSecret": 401,
+  "publishWrongSecret": 401,
+  "publishBadSchema": 400,
+  "publishOversized": 413,
+  "publishValid": 200,
+  "health": 200,
+  "restRouteOnLiveService": 404
+}

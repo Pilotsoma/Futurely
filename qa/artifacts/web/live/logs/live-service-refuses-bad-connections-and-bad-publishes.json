@@ -1,0 +1,7 @@
+{
+  "test": "live service refuses bad connections and bad publishes",
+  "status": "passed",
+  "intercepted": [],
+  "consoleErrors": [],
+  "failedRequests": []
+}

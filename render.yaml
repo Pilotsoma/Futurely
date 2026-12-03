@@ -25,3 +25,34 @@ services:
         sync: false
       - key: APP_URL
         sync: false
+
+  - type: web
+    name: futurely-live
+    runtime: node
+    rootDir: backend
+    buildCommand: npm install && npm run build
+    startCommand: npm run start:live
+    # NOTE: Upgrade to Starter plan ($7/mo) to avoid the 15-minute inactivity
+    # sleep on the free tier — sleeping drops all in-memory battle state and
+    # disconnects WebSocket clients.  Free plan is fine for development.
+    plan: free
+    # NOTE: numInstances > 1 is not supported while battle state is in-process
+    # memory.  Scale horizontally only after migrating session state to Redis.
+    numInstances: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: WS_TICKET_SECRET
+        sync: false
+      - key: LIVE_INTERNAL_SECRET
+        sync: false
