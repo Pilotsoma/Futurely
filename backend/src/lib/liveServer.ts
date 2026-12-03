@@ -151,15 +151,38 @@ function verifyTicket(
 
 // ── Battle helpers (extracted from connection handler for readability) ─────────
 
+// A battle's end lives in the database (status FINISHED); a finished battle is never set up again.
+const isFinished = (session: { status: string }): boolean => session.status === 'FINISHED'
+
 async function ensureRegistered(authedUserId: number, code: string): Promise<void> {
   if (playerSessions.has(authedUserId)) return
   const session = await prisma.gameSession.findUnique({
     where: { joinCode: code },
     include: { participants: { select: { userId: true } } },
   })
-  if (session) {
+  if (session && !isFinished(session)) {
     registerBattlePlayers([session.hostId, ...session.participants.map((p) => p.userId)], code)
   }
+}
+
+/**
+ * Record a won battle as FINISHED, then drop its players' links to it.
+ * Until the write lands the links stay: they stop ensureRegistered from setting the
+ * battle up again from a database row that still says ACTIVE.
+ */
+async function finishBattle(code: string, players: Set<number>): Promise<void> {
+  try {
+    await prisma.gameSession.updateMany({
+      where: { joinCode: code, status: 'ACTIVE' },
+      data: { status: 'FINISHED' },
+    })
+  } catch (err) {
+    logger.error('battle_finish_failed', { code, error: err instanceof Error ? err.message : String(err) })
+    return
+  }
+  players.forEach((uid) => {
+    if (playerSessions.get(uid) === code) playerSessions.delete(uid)
+  })
 }
 
 // ── attachLiveServer ──────────────────────────────────────────────────────────
@@ -273,7 +296,7 @@ export function attachLiveServer(server: http.Server, opts: LiveServerOptions = 
             where: { joinCode: code },
             include: { participants: { select: { userId: true } } },
           })
-          if (!session) return
+          if (!session || isFinished(session)) return
           const allIds = [session.hostId, ...session.participants.map((p) => p.userId)]
           // Only the host or a participant may enter a battle: every later battle
           // message falls back to connBattleCode, so a join code alone must not be enough.
@@ -325,12 +348,14 @@ export function attachLiveServer(server: http.Server, opts: LiveServerOptions = 
             })
             if (alive.size === 1) {
               const winnerId = [...alive][0]
+              const players = new Set(sessionPlayers.get(code))
               sendToAllInSession(code, 'BATTLE_WIN', { userId: winnerId })
               sessionPlayers.delete(code)
               sessionAlive.delete(code)
               sessionHealth.delete(code)
               sessionAmmo.delete(code)
               sessionStartTime.delete(code)
+              await finishBattle(code, players)
             }
           }
           return
@@ -339,6 +364,9 @@ export function attachLiveServer(server: http.Server, opts: LiveServerOptions = 
         if (msg.type === 'BATTLE_NEED_AMMO') {
           try {
             let code = resolveCode()
+            if (code) await ensureRegistered(authedUserId, code)
+            // Only a battle the user is still playing in counts: a won battle has dropped its players.
+            if (code && !isPlayer(code)) code = null
             if (!code) {
               const part = await prisma.gameParticipant.findFirst({
                 where: {
@@ -370,7 +398,7 @@ export function attachLiveServer(server: http.Server, opts: LiveServerOptions = 
                 }
               }
             }
-            if (!code) {
+            if (!code || !isPlayer(code)) {
               sendToUser(authedUserId, 'BATTLE_ERROR', { message: 'Not in an active battle' })
               return
             }

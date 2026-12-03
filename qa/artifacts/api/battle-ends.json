@@ -1,0 +1,13 @@
+{
+  "afterWin": {
+    "hostQuestions": 1,
+    "playerQuestions": 0,
+    "hostErrors": 1,
+    "playerErrors": 1
+  },
+  "reload": {
+    "gameOverShown": true,
+    "battleFramesAfterReload": 0,
+    "statusAfterReload": "FINISHED"
+  }
+}

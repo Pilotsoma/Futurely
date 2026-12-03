@@ -15,6 +15,7 @@ jest.mock('../prisma', () => ({
     gameSession: {
       findUnique: jest.fn().mockResolvedValue(null),
       findFirst: jest.fn().mockResolvedValue(null),
+      updateMany: jest.fn().mockResolvedValue({ count: 0 }),
     },
     gameParticipant: {
       findFirst: jest.fn().mockResolvedValue(null),
@@ -57,6 +58,7 @@ import {
   BATTLE_START_HP,
 } from '../websocket'
 import { prisma } from '../prisma'
+import { logger } from '../../common/logger'
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -115,6 +117,36 @@ function connect(port: number, opts?: { origin?: string }): Promise<WebSocket> {
     ws.on('open', () => resolve(ws))
     ws.on('error', (err) => reject(err))
   })
+}
+
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+async function until(cond: () => boolean, ms = 1000): Promise<void> {
+  for (let waited = 0; waited < ms && !cond(); waited += 25) await pause(25)
+}
+
+type Inbox = Array<{ event?: string; data?: { hp?: number; userId?: number } }>
+
+/** Open a socket, authenticate it with a ticket for userId, and collect what it receives. */
+async function authedSocket(port: number, userId: number, socks: WebSocket[]): Promise<{ ws: WebSocket; inbox: Inbox }> {
+  const ws = await connect(port)
+  socks.push(ws)
+  const inbox: Inbox = []
+  ws.on('message', (d) => inbox.push(JSON.parse(d.toString())))
+  ws.send(JSON.stringify({ type: 'AUTH', ticket: makeTicket({ userId }) }))
+  await until(() => inbox.some((m) => m.event === 'AUTH_OK'))
+  expect(inbox.some((m) => m.event === 'AUTH_OK')).toBe(true)
+  return { ws, inbox }
+}
+
+/** Forget a test battle's in-memory state and restore the default Prisma mocks. */
+function resetBattle(code: string, userIds: number[]): void {
+  ;(prisma.gameSession.findUnique as jest.Mock).mockImplementation(async () => null)
+  ;(prisma.gameSession.findFirst as jest.Mock).mockImplementation(async () => null)
+  ;(prisma.gameSession.updateMany as jest.Mock).mockImplementation(async () => ({ count: 0 }))
+  ;(prisma.gameParticipant.findFirst as jest.Mock).mockImplementation(async () => null)
+  for (const map of [sessionPlayers, sessionAlive, sessionHealth, sessionAmmo]) map.delete(code)
+  for (const uid of userIds) playerSessions.delete(uid)
 }
 
 // ── Ticket auth suite ─────────────────────────────────────────────────────────
@@ -306,17 +338,7 @@ describe('attachLiveServer — WebSocket ticket auth', () => {
       where.joinCode === CODE ? session : null,
     )
     const socks: WebSocket[] = []
-    const pause = (ms: number) => new Promise((r) => setTimeout(r, ms))
-    async function authed(userId: number) {
-      const ws = await connect(port)
-      socks.push(ws)
-      const inbox: Array<{ event?: string; data?: { hp?: number } }> = []
-      ws.on('message', (d) => inbox.push(JSON.parse(d.toString())))
-      ws.send(JSON.stringify({ type: 'AUTH', ticket: makeTicket({ userId }) }))
-      for (let i = 0; i < 40 && !inbox.some((m) => m.event === 'AUTH_OK'); i++) await pause(25)
-      expect(inbox.some((m) => m.event === 'AUTH_OK')).toBe(true)
-      return { ws, inbox }
-    }
+    const authed = (userId: number) => authedSocket(port, userId, socks)
     try {
       const member = await authed(MEMBER)
       const outsider = await authed(OUTSIDER)
@@ -340,13 +362,157 @@ describe('attachLiveServer — WebSocket ticket auth', () => {
       host.ws.send(JSON.stringify({ type: 'BATTLE_READY', code: CODE }))
       await pause(60)
       host.ws.send(JSON.stringify({ type: 'BATTLE_DAMAGE', targetUserId: MEMBER, damage: 25 }))
-      for (let i = 0; i < 40 && !member.inbox.some((m) => m.event === 'BATTLE_PLAYER_HEALTH'); i++) await pause(25)
+      await until(() => member.inbox.some((m) => m.event === 'BATTLE_PLAYER_HEALTH'))
       expect(member.inbox.find((m) => m.event === 'BATTLE_PLAYER_HEALTH')?.data?.hp).toBe(BATTLE_START_HP - 25)
     } finally {
       socks.forEach((s) => s.terminate())
-      findUnique.mockImplementation(async () => null)
-      for (const map of [sessionPlayers, sessionAlive, sessionHealth, sessionAmmo]) map.delete(CODE)
-      for (const uid of [HOST, MEMBER, OUTSIDER]) playerSessions.delete(uid)
+      resetBattle(CODE, [HOST, MEMBER, OUTSIDER])
+    }
+  })
+
+  // ── 7e. A won battle is over for good ────────────────────────────────────
+
+  function battleSession(code: string, hostId: number, memberId: number, status: string) {
+    return {
+      joinCode: code,
+      hostId,
+      status,
+      type: 'BATTLE',
+      participants: [{ userId: memberId }],
+      set: { questions: [{ id: 1, questionText: 'q', options: ['a', 'b'], correctAnswer: 'a' }] },
+    }
+  }
+
+  /** Mock the database for one battle, answering the lookups the way Postgres would. */
+  function mockBattleDb(session: ReturnType<typeof battleSession>): void {
+    ;(prisma.gameSession.findUnique as jest.Mock).mockImplementation(
+      async ({ where }: { where: { joinCode: string } }) => (where.joinCode === session.joinCode ? session : null),
+    )
+    // "the latest ACTIVE battle this user hosts / plays in"
+    ;(prisma.gameSession.findFirst as jest.Mock).mockImplementation(
+      async ({ where }: { where: { hostId: number; status: string } }) =>
+        where.hostId === session.hostId && session.status === where.status ? { joinCode: session.joinCode } : null,
+    )
+    ;(prisma.gameParticipant.findFirst as jest.Mock).mockImplementation(
+      async ({ where }: { where: { userId: number; session: { status: string } } }) =>
+        session.participants.some((p) => p.userId === where.userId) && session.status === where.session.status
+          ? { session: { joinCode: session.joinCode } }
+          : null,
+    )
+  }
+
+  it('a won battle is recorded as finished, and its players get no more questions', async () => {
+    const CODE = 'QAW001'
+    const HOST = 500
+    const MEMBER = 501
+    const session = battleSession(CODE, HOST, MEMBER, 'ACTIVE')
+    mockBattleDb(session)
+    // Recording the end takes a moment: hold it so messages arrive while the database still says ACTIVE.
+    let recordEnd: (() => void) | undefined
+    const updateMany = prisma.gameSession.updateMany as jest.Mock
+    updateMany.mockImplementation(
+      () => new Promise((resolve) => { recordEnd = () => { session.status = 'FINISHED'; resolve({ count: 1 }) } }),
+    )
+    const socks: WebSocket[] = []
+    try {
+      const host = await authedSocket(port, HOST, socks)
+      const member = await authedSocket(port, MEMBER, socks)
+      host.ws.send(JSON.stringify({ type: 'BATTLE_READY', code: CODE }))
+      member.ws.send(JSON.stringify({ type: 'BATTLE_READY', code: CODE }))
+      await pause(60)
+      host.ws.send(JSON.stringify({ type: 'BATTLE_DAMAGE', targetUserId: MEMBER, damage: 50 }))
+      await pause(40)
+      host.ws.send(JSON.stringify({ type: 'BATTLE_DAMAGE', targetUserId: MEMBER, damage: 50 }))
+      await until(() => host.inbox.some((m) => m.event === 'BATTLE_WIN'))
+      expect(host.inbox.find((m) => m.event === 'BATTLE_WIN')?.data?.userId).toBe(HOST)
+      expect(updateMany).toHaveBeenCalledWith({
+        where: { joinCode: CODE, status: 'ACTIVE' },
+        data: { status: 'FINISHED' },
+      })
+
+      // While the database still says ACTIVE, stray messages neither revive the battle nor get questions.
+      host.ws.send(JSON.stringify({ type: 'BATTLE_POSITION', x: 1, y: 2, z: 3, rotY: 0 }))
+      host.ws.send(JSON.stringify({ type: 'BATTLE_NEED_AMMO' }))
+      member.ws.send(JSON.stringify({ type: 'BATTLE_NEED_AMMO' }))
+      await until(() => host.inbox.some((m) => m.event === 'BATTLE_ERROR') && member.inbox.some((m) => m.event === 'BATTLE_ERROR'))
+      expect(sessionPlayers.has(CODE)).toBe(false)
+
+      // And once the database says FINISHED.
+      recordEnd?.()
+      await pause(50)
+      host.ws.send(JSON.stringify({ type: 'BATTLE_NEED_AMMO' }))
+      await until(() => host.inbox.filter((m) => m.event === 'BATTLE_ERROR').length === 2)
+
+      expect([...host.inbox, ...member.inbox].filter((m) => m.event === 'BATTLE_QUESTION')).toEqual([])
+      expect(host.inbox.filter((m) => m.event === 'BATTLE_ERROR')).toHaveLength(2)
+      expect(member.inbox.filter((m) => m.event === 'BATTLE_ERROR')).toHaveLength(1)
+      expect(sessionPlayers.has(CODE)).toBe(false)
+      expect(playerSessions.has(HOST) || playerSessions.has(MEMBER)).toBe(false)
+    } finally {
+      socks.forEach((s) => s.terminate())
+      resetBattle(CODE, [HOST, MEMBER])
+    }
+  })
+
+  it('if recording the end fails, the battle still cannot be brought back in this process', async () => {
+    const CODE = 'QAW003'
+    const HOST = 520
+    const MEMBER = 521
+    const session = battleSession(CODE, HOST, MEMBER, 'ACTIVE')
+    mockBattleDb(session)
+    ;(prisma.gameSession.updateMany as jest.Mock).mockImplementation(async () => {
+      throw new Error('database unavailable')
+    })
+    const socks: WebSocket[] = []
+    try {
+      const host = await authedSocket(port, HOST, socks)
+      const member = await authedSocket(port, MEMBER, socks)
+      host.ws.send(JSON.stringify({ type: 'BATTLE_READY', code: CODE }))
+      member.ws.send(JSON.stringify({ type: 'BATTLE_READY', code: CODE }))
+      await pause(60)
+      host.ws.send(JSON.stringify({ type: 'BATTLE_DAMAGE', targetUserId: MEMBER, damage: 50 }))
+      await pause(40)
+      host.ws.send(JSON.stringify({ type: 'BATTLE_DAMAGE', targetUserId: MEMBER, damage: 50 }))
+      await until(() => host.inbox.some((m) => m.event === 'BATTLE_WIN'))
+      await pause(30)
+      expect(logger.error).toHaveBeenCalledWith('battle_finish_failed', expect.objectContaining({ code: CODE }))
+
+      // The database still says ACTIVE, yet nothing sets the battle up again.
+      host.ws.send(JSON.stringify({ type: 'BATTLE_POSITION', x: 1, y: 2, z: 3, rotY: 0 }))
+      host.ws.send(JSON.stringify({ type: 'BATTLE_NEED_AMMO' }))
+      await until(() => host.inbox.some((m) => m.event === 'BATTLE_ERROR'))
+      expect(sessionPlayers.has(CODE)).toBe(false)
+      expect(host.inbox.some((m) => m.event === 'BATTLE_QUESTION')).toBe(false)
+    } finally {
+      socks.forEach((s) => s.terminate())
+      resetBattle(CODE, [HOST, MEMBER])
+    }
+  })
+
+  it('a finished battle cannot be entered again, so reloading the page does not bring it back', async () => {
+    const CODE = 'QAW002'
+    const HOST = 510
+    const MEMBER = 511
+    mockBattleDb(battleSession(CODE, HOST, MEMBER, 'FINISHED'))
+    const socks: WebSocket[] = []
+    try {
+      const host = await authedSocket(port, HOST, socks)
+      const member = await authedSocket(port, MEMBER, socks)
+      host.ws.send(JSON.stringify({ type: 'BATTLE_READY', code: CODE }))
+      member.ws.send(JSON.stringify({ type: 'BATTLE_READY', code: CODE }))
+      await pause(60)
+      host.ws.send(JSON.stringify({ type: 'BATTLE_DAMAGE', targetUserId: MEMBER, damage: 25 }))
+      host.ws.send(JSON.stringify({ type: 'BATTLE_POSITION', x: 1, y: 2, z: 3, rotY: 0 }))
+      host.ws.send(JSON.stringify({ type: 'BATTLE_NEED_AMMO' }))
+      await until(() => host.inbox.some((m) => m.event === 'BATTLE_ERROR'))
+
+      expect(sessionPlayers.has(CODE)).toBe(false)
+      expect(sessionHealth.has(CODE)).toBe(false)
+      expect(member.inbox.filter((m) => m.event?.startsWith('BATTLE_'))).toEqual([])
+      expect(host.inbox.filter((m) => m.event?.startsWith('BATTLE_')).map((m) => m.event)).toEqual(['BATTLE_ERROR'])
+    } finally {
+      socks.forEach((s) => s.terminate())
+      resetBattle(CODE, [HOST, MEMBER])
     }
   })
 

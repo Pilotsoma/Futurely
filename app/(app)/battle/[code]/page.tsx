@@ -117,6 +117,8 @@ export default function BattlePage() {
       setPlayersAlive(s.participants.length)
       // If we land on a game already started (e.g. rejoining), go straight to battle
       if (s.status === 'ACTIVE') { startTimeRef.current = Date.now(); setPhase('battle') }
+      // A battle that was already won stays over (the server will not start it again)
+      if (s.status === 'FINISHED') setPhase('ended')
     }).catch(() => setError('Game not found'))
     api.me().then(me => { myUserIdRef.current = me.id; myNameRef.current = me.name ?? 'You' }).catch(() => {})
   }, [code])
@@ -343,7 +345,7 @@ export default function BattlePage() {
       <div style={card}>
         <div style={{ marginBottom: 8 }}><GamepadIcon size={40}/></div>
         <div style={{ fontSize: 22, fontWeight: 700, color: '#fff', marginBottom: 8 }}>Game Over</div>
-        <div style={{ color: '#fbbf24', marginBottom: 24 }}>{winnerName} won the match</div>
+        <div style={{ color: '#fbbf24', marginBottom: 24 }}>{winnerName ? `${winnerName} won the match` : 'This battle has ended'}</div>
         <button onClick={() => router.push('/sets')} style={btn}>Back to Sets</button>
       </div>
     </div>

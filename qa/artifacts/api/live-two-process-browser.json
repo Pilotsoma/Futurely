@@ -1,12 +1,12 @@
 {
   "liveSocketCount": 4,
   "otherSocketUrls": [
-    "ws://localhost:3000/_next/webpack-hmr?id=oGo2YcVSZTIt8ZoGyKo5Q"
+    "ws://localhost:3000/_next/webpack-hmr?id=cCRWPeK-8KMAXKqBE-gJ-"
   ],
   "ticketInUrl": false,
   "authFramesSent": 2,
   "authFrameHasTicket": true,
   "followStatus": 200,
-  "notificationLatencyMs": 142,
+  "notificationLatencyMs": 223,
   "consoleErrors": []
 }

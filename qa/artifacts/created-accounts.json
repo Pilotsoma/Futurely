@@ -2716,5 +2716,45 @@
     "platform": "live",
     "createdAt": "2026-12-03T04:56:40.211Z",
     "deleted": true
+  },
+  {
+    "email": "qa+17963063418761@myfuturely.ai",
+    "id": 502,
+    "purpose": "live-receiver",
+    "platform": "live",
+    "createdAt": "2026-12-03T13:59:02.358Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17963063428762@myfuturely.ai",
+    "id": 503,
+    "purpose": "live-sender",
+    "platform": "live",
+    "createdAt": "2026-12-03T13:59:02.597Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17963063468763@myfuturely.ai",
+    "id": 504,
+    "purpose": "live-auth-probe",
+    "platform": "live",
+    "createdAt": "2026-12-03T13:59:06.340Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17963063518764@myfuturely.ai",
+    "id": 505,
+    "purpose": "battle-host",
+    "platform": "live",
+    "createdAt": "2026-12-03T13:59:11.865Z",
+    "deleted": true
+  },
+  {
+    "email": "qa+17963063518765@myfuturely.ai",
+    "id": 506,
+    "purpose": "battle-player",
+    "platform": "live",
+    "createdAt": "2026-12-03T13:59:12.054Z",
+    "deleted": true
   }
 ]

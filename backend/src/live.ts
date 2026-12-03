@@ -13,33 +13,30 @@ import { attachLiveServer } from './lib/liveServer'
 
 // ── Startup secret validation ─────────────────────────────────────────────────
 
+const SECRET_HINT =
+  'Generate one with: node -e "require(\'crypto\').randomBytes(32,(e,b)=>console.log(b.toString(\'hex\')))"'
+
+// logger.error writes synchronously to stderr, so the line is out before process.exit.
+function fatal(reason: string): never {
+  logger.error('live_startup_fatal', { reason })
+  process.exit(1)
+}
+
 function validateStartupSecrets(): void {
   const wsTicketSecret = process.env.WS_TICKET_SECRET
   const liveInternalSecret = process.env.LIVE_INTERNAL_SECRET
   const jwtSecret = process.env.JWT_SECRET
 
   if (!wsTicketSecret || wsTicketSecret.length < 32) {
-    console.error(
-      'FATAL: WS_TICKET_SECRET is missing or shorter than 32 characters. ' +
-        'Generate one with: node -e "require(\'crypto\').randomBytes(32,(e,b)=>console.log(b.toString(\'hex\')))"',
-    )
-    process.exit(1)
+    fatal(`WS_TICKET_SECRET is missing or shorter than 32 characters. ${SECRET_HINT}`)
   }
   if (!liveInternalSecret || liveInternalSecret.length < 32) {
-    console.error(
-      'FATAL: LIVE_INTERNAL_SECRET is missing or shorter than 32 characters. ' +
-        'Generate one with: node -e "require(\'crypto\').randomBytes(32,(e,b)=>console.log(b.toString(\'hex\')))"',
-    )
-    process.exit(1)
+    fatal(`LIVE_INTERNAL_SECRET is missing or shorter than 32 characters. ${SECRET_HINT}`)
   }
   // Each secret guards a different door (browser tickets, the internal publish
   // endpoint, access tokens), so leaking one must not open another.
   if (wsTicketSecret === jwtSecret || liveInternalSecret === jwtSecret || wsTicketSecret === liveInternalSecret) {
-    console.error(
-      'FATAL: WS_TICKET_SECRET, LIVE_INTERNAL_SECRET and JWT_SECRET must all be different. ' +
-        'Use a distinct random secret for each.',
-    )
-    process.exit(1)
+    fatal('WS_TICKET_SECRET, LIVE_INTERNAL_SECRET and JWT_SECRET must all be different. Use a distinct random secret for each.')
   }
 }
 
