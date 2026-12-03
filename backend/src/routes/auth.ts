@@ -1135,7 +1135,9 @@ async function finishOAuth(
   if (isNew) {
     res.redirect(`${appUrl}/login?oauth=new`)
   } else {
-    res.redirect(`${appUrl}/dashboard${!hasSchool ? '?connect=1' : ''}`)
+    const home: Record<string, string> = { PARENT: '/parent/dashboard', TEACHER: '/teacher/dashboard', COUNSELOR: '/counselor/dashboard' }
+    const role = oauthUser?.role ?? 'STUDENT'
+    res.redirect(`${appUrl}${home[role] ?? `/dashboard${!hasSchool ? '?connect=1' : ''}`}`)
   }
 }
 

@@ -6,6 +6,10 @@ import { api } from '../../../lib/api'
 import { clearWebAuth } from '../../../lib/authState'
 import Modal from '../../../components/ui/Modal'
 import { SignOutIcon7 } from '../../../components/v7/icons'
+import { CHANGELOG, CURRENT_VERSION } from '../../../lib/changelog'
+import { setReducedMotionEnabled } from '../../../lib/performanceMode'
+import { Section, Row, Switch } from '../../(app)/settings/parts'
+import '../../(app)/settings/settings.css'
 
 function DeleteAccountModal({ onClose }: { onClose: () => void }) {
   const router = useRouter()
@@ -62,30 +66,32 @@ function DeleteAccountModal({ onClose }: { onClose: () => void }) {
   )
 }
 
-function InfoRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="pa-row">
-      <span className="pa-s">{label}</span>
-      <span className="pa-t">{value}</span>
-    </div>
-  )
-}
+const SUPPORT_EMAIL = 'support@myfuturely.ai'
+const SECTIONS = [
+  { id: 'profile', label: 'Profile' },
+  { id: 'appearance', label: 'Appearance' },
+  { id: 'support', label: 'Support' },
+  { id: 'changelog', label: 'Changelog' },
+  { id: 'danger', label: 'Danger zone' },
+]
 
 export default function ParentSettingsPage() {
   const router = useRouter()
   const [name, setName] = useState<string | null>(null)
   const [email, setEmail] = useState<string | null>(null)
   const [showDelete, setShowDelete] = useState(false)
+  const [theme, setTheme] = useState<'dark' | 'light'>('light')
+  const [reduceMotion, setReduceMotion] = useState(false)
+  const [showAllChangelog, setShowAllChangelog] = useState(false)
+  const [active, setActive] = useState('profile')
 
   useEffect(() => {
     try {
-      const stored = localStorage.getItem('ns_user')
-      if (stored) {
-        const u = JSON.parse(stored)
-        setName(u.name ?? null)
-        setEmail(u.email ?? null)
-      }
+      const u = JSON.parse(localStorage.getItem('ns_user') ?? 'null')
+      if (u) { setName(u.name ?? null); setEmail(u.email ?? null) }
     } catch { /* ignore */ }
+    setTheme((localStorage.getItem('ns_theme') as 'dark' | 'light') || 'light')
+    setReduceMotion(localStorage.getItem('rm') === '1')
   }, [])
 
   function handleLogout() {
@@ -94,38 +100,91 @@ export default function ParentSettingsPage() {
     router.push('/login')
   }
 
-  const initials = (name ?? 'P').trim().split(/\s+/).map(p => p.charAt(0)).join('').slice(0, 2).toUpperCase()
+  function chooseTheme(next: 'dark' | 'light') {
+    setTheme(next)
+    localStorage.setItem('ns_theme', next)
+    document.documentElement.setAttribute('data-theme', next)
+  }
+
+  const shownChangelog = showAllChangelog ? CHANGELOG : CHANGELOG.slice(0, 3)
 
   return (
-    <div className="t7-stack">
+    <div className="st-page">
       {showDelete && <DeleteAccountModal onClose={() => setShowDelete(false)} />}
-      <div className="t7-ph"><div><h1>Settings</h1><p>Your parent account.</p></div></div>
+      <div className="t7-ph"><div><h1>Settings</h1></div></div>
 
-      <div className="pa-cols">
-        <section className="t7-panel pad" aria-labelledby="pa-acc-h">
-          <div className="pa-who">
-            <span className="pa-av">{initials}</span>
-            <div>
-              <h2 id="pa-acc-h">{name ?? 'Parent'}</h2>
-              <p>Parent account</p>
+      <div className="st-grid">
+        {/* ponytail: active tab follows clicks only, no scroll spy for five sections */}
+        <nav className="t7-panel st-ix" aria-label="Settings sections">
+          {SECTIONS.map(s => (
+            <a key={s.id} href={`#${s.id}`} className={active === s.id ? 'on' : ''} aria-current={active === s.id ? 'location' : undefined} onClick={() => setActive(s.id)}>{s.label}</a>
+          ))}
+        </nav>
+
+        <div className="st-col">
+          <Section id="profile" title="Profile">
+            <Row title={name ?? 'Parent'} desc={email ?? undefined} />
+            <Row title="Account type"><span className="st-val">Parent or guardian</span></Row>
+            <Row title="Sign out" desc="Sign out of myFuturely on this device.">
+              <button type="button" className="t7-btn" onClick={handleLogout}><SignOutIcon7 />Sign out</button>
+            </Row>
+          </Section>
+
+          <Section id="appearance" title="Appearance">
+            <Row title="Theme" desc="Light or Navy. It applies everywhere.">
+              <div className="st-themes" role="group" aria-label="Theme">
+                {([['light', 'Light'], ['dark', 'Navy']] as const).map(([value, label]) => (
+                  <button
+                    key={value} type="button" className={`st-th ${value === 'dark' ? 'navy' : 'light'}${theme === value ? ' on' : ''}`}
+                    aria-pressed={theme === value} onClick={() => chooseTheme(value)}
+                  >
+                    <span className="pv" aria-hidden="true"><u /><span className="c"><i /><i /><i /><i /></span><span className="p" /></span>
+                    <span className="nm"><i aria-hidden="true" />{label}</span>
+                  </button>
+                ))}
+              </div>
+            </Row>
+            <Row title="Reduce motion" desc="Turn off the line draw, count up and sliding panels. Helps on slower computers.">
+              <Switch checked={reduceMotion} label="Reduce motion" onChange={next => { setReduceMotion(next); setReducedMotionEnabled(next) }} />
+            </Row>
+          </Section>
+
+          <Section id="support" title="Support">
+            <Row title="Contact support" desc={SUPPORT_EMAIL}>
+              <a className="t7-btn" href={`mailto:${SUPPORT_EMAIL}`}>Send an email</a>
+            </Row>
+            <Row title="Report a problem" desc="Tell us what went wrong and on which screen">
+              <a className="t7-btn" href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Problem report')}`}>Report</a>
+            </Row>
+            <Row title="Version"><span className="st-val">v{CURRENT_VERSION}</span></Row>
+          </Section>
+
+          <Section id="changelog" title="Changelog" desc="Every update to myFuturely, explained in plain English.">
+            <div className="st-list">
+              {shownChangelog.map(entry => (
+                <div className="st-cl" key={entry.version}>
+                  <time>{entry.date}</time>
+                  <div>
+                    <b>{entry.title}</b><span className="v">v{entry.version}</span>
+                    <ul>
+                      {entry.changes.map((c, ci) => <li key={ci}>{c.headline}<span>{c.detail}</span></li>)}
+                    </ul>
+                  </div>
+                </div>
+              ))}
             </div>
-          </div>
-          <InfoRow label="Name" value={name ?? '--'} />
-          <InfoRow label="Email" value={email ?? '--'} />
-          <InfoRow label="Account type" value="Parent or guardian" />
-        </section>
+            {CHANGELOG.length > 3 && (
+              <div className="st-more">
+                <button type="button" className="t7-btn sm" onClick={() => setShowAllChangelog(v => !v)}>{showAllChangelog ? 'Show fewer' : 'Show older updates'}</button>
+              </div>
+            )}
+          </Section>
 
-        <div className="t7-stack pa-gap">
-          <section className="t7-panel pad" aria-labelledby="pa-sup-h">
-            <div className="t7-sec-h"><h2 id="pa-sup-h">Support</h2></div>
-            <InfoRow label="Contact" value="support@myfuturely.ai" />
-            <InfoRow label="Version" value="v1.0 MVP" />
-          </section>
-
-          <section className="t7-panel pad pa-acts" aria-label="Account actions">
-            <button type="button" className="t7-btn" onClick={handleLogout}><SignOutIcon7 />Sign out</button>
-            <button type="button" className="t7-btn pa-danger" onClick={() => setShowDelete(true)}>Delete account</button>
-          </section>
+          <Section id="danger" title="Danger zone">
+            <Row title="Delete account" desc="Permanently deletes your account and your links to your students. This cannot be undone.">
+              <button type="button" className="t7-btn st-danger" onClick={() => setShowDelete(true)}>Delete account</button>
+            </Row>
+          </Section>
         </div>
       </div>
     </div>
