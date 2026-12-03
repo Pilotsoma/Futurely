@@ -24,14 +24,14 @@ Run 1's full report, with every bug's original repro, is kept at `artifacts/run1
 | Not fixed, by decision (prod migrations) | 1 | 027 |
 | **Total from run 1** | **41** | |
 
-- BUG-004 is fixed except for one field, `hacName` (school-portal name), which waits on your decision (§4).
+- BUG-004 is fixed. Public profiles keep showing `hacName` (the school-portal name) by your decision (2026-12-03); the test now expects it.
 - Run 2 also found and fixed **7 new issues** (N1–N7, §3), including more student data in git history than run 1 found (N6).
 
 ### Tests: run 1 → run 2
 
 | Suite | Run 1 (pass / total) | Run 2 (pass / total) | Run 2 failures |
 |---|---:|---:|---|
-| API (local backend) | 41 / 65 | **57 / 60** | 3 expected: `hacName` (decision), 2 × GPA (on hold) |
+| API (local backend) | 41 / 65 | **57 / 60** | 3 expected: 2 × GPA (on hold), and `hacName`, which you then decided to keep; the test now expects it |
 | Web, 3 viewports, dev server | 42 / 57 | **57 / 60** (3 skipped) | — (the offline test skips on a dev server, which has no service worker, and passes on the production build) |
 | Web, 3 viewports, **production build** | not run | **60 / 60** | — (the results file also holds 3 failures from a temporary probe that I added mid-run; it expected a WebSocket and correctly saw none, which confirms the N5 fix) |
 | Android stand-in (Expo app on react-native-web, Pixel 7) incl. parity | 6 / 9 | **9 / 9** | — |
@@ -82,7 +82,7 @@ Key:
 | BUG-001 | P0 | Any student can become DEV by linking a fake HAC server under a hardcoded student ID | **Fixed ✔** | Hardcoded DEV student IDs removed. HAC linking accepts only listed district portals (`hacDistricts.ts`; `HAC_EXTRA_ALLOWED_ORIGINS` is for QA only). Parent linking follows the same rule (N2). | `api/07`: an unlisted host → 400 `UNSUPPORTED_DISTRICT`. A fake link with a formerly hardcoded ID leaves the role STUDENT. Admin endpoints → 403. |
 | BUG-002 | P0 | A real student's HAC pages are committed to the public repo | **Fixed ✔ (force-push waits for your OK)** | 11 tracked dumps removed from the index. Debug HTML and `*.log` files are gitignored. The code that wrote the dumps is gone (BUG-024). The rewritten history also removes the extra student data found in run 2 (N6). | `git ls-files`: 0 debug HTML, 0 logs. Rewritten mirror: 0 debug HTML, 0 logs, 0 student identifiers in 3,965 file versions and all commit messages (§5). |
 | BUG-003 | P0 | A self-registered counselor can attach to any student and read their records | **Fixed ✔** | Counselor links stay PENDING until the student accepts (web Classroom page and notification; mobile Future tab). Student search needs the exact school ID and returns no email. Counselor routes need an admin-approved educator request. | `api/03`: link → PENDING; record read refused; search leaks no email; after acceptance, another student's item is still 403/404. |
-| BUG-004 | P0 | Public profiles expose DOB, legal name and account metadata | **Fixed ✔, except `hacName` (decision)** | Profiles use an allowlist of fields. DOB, consent timestamps, account status, `lastSeenAt` and `deletedAt` are gone. | `api/03`: the only field still flagged is `hacName`. Run 1 flagged 11. |
+| BUG-004 | P0 | Public profiles expose DOB, legal name and account metadata | **Fixed ✔** (`hacName` kept by decision) | Profiles use an allowlist of fields. DOB, consent timestamps, account status, `lastSeenAt` and `deletedAt` are gone. | `api/03`: the only field still flagged is `hacName`. Run 1 flagged 11. |
 | BUG-005 | P1 | A valid Katy HAC link fails ("Could not reach the school portal") | **Env** (client fixed) | The cookie jar works behind a proxy (BUG-017). The login form matches HAC's own form field for field. The error now reads "returned an error … try again later" (502 `PORTAL_ERROR`). | 2 app logins → HAC 500. A real Chromium through the same network → also HAC 500 ("Error" page). Same 12 form fields in the same order (`artifacts/api/hac-browser-diagnostic.json`). |
 | BUG-006 | P1 | One wrong HAC password sends two real HAC logins | **Fixed ✔** | A rejected portal password returns 422, not 401. The mobile client refreshes and replays only on a session 401. | Mobile M6: one tap → exactly 1 HAC POST, for both a wrong password and a portal error (`artifacts/mobile/m6-hac-ui.json`). |
 | BUG-007 | P1 | Mobile: every new signup lands on "Confirm your date of birth" | **Fixed ✔** | The register response includes `accountStatus`. The mobile client falls back to `/auth/me` if it is missing. | Mobile M2: `shownConfirmDobScreen: false` (`artifacts/mobile/m2-signup-gate.json`). |
@@ -133,7 +133,7 @@ Key:
 | N4 | P2 | Mobile muted-text token failed contrast. | **Fixed**: #7E8199. |
 | N5 | P2 | Production web has no `NEXT_PUBLIC_WS_URL`, so live features (notification bell, feed, live games, battles, forced logout) opened `ws://localhost:3001`. Every visitor's browser tried port 3001 **on their own computer**, every 3 seconds, forever. The new CSP blocks that, and it showed up as console errors. | **Fixed in the client**: new `lib/liveSocket.ts` (the rule `ForcedLogoutWatcher` already used) connects only when `NEXT_PUBLIC_WS_URL` is set or in a dev build on localhost. The bell keeps its 30 s polling; the others simply aren't live. **Open (hosting):** the Vercel backend has no WebSocket server, so these features are not live in prod at all (§4). |
 | N6 | **P0** | Git history held **more student data than run 1 found**:<br>• `backend/src/debug_*.html` (9 files, 34 versions), including **7 versions of `debug_demographic.html`**;<br>• an old full copy of the project under `Downloads/FTM/FTM/`, with its own dumps and logs;<br>• `backend/backend_test.log` (tracked until now): a dev log of a real HAC login, with the student's ID and **a password value**. It is not the HAC password supplied to QA.<br>• The real student IDs also appeared in 32 versions of `gradesRouter.ts`, 2 of `parent.ts`, `backend/scripts/debug-hac.ts` (still tracked until now) and 3 commit messages. | **Fixed**:<br>• the logs are untracked, and `*.log` and `/.expo/` are ignored;<br>• the ID in `debug-hac.ts` is replaced by a placeholder;<br>• the dev request log hides identifiers.<br>The rewritten history removes all of it (§5). **Action:** if that password was ever valid for a HAC account, have its owner change it. |
-| N7 | P2 (check) | The README documents one shared password for all 4,000 seeded `@slhs.edu` accounts (`npm run seed:students`). The CSV is synthetic: 119 distinct last names, sequential IDs, exactly 500 students per counselor. | **Check:** confirm the seed never ran against the production database. If it did, those accounts can be signed into by anyone. Not checked here (no prod DB access, by design). |
+| N7 | P2 (check) | The README documents one shared password for all 4,000 seeded `@slhs.edu` accounts (`npm run seed:students`). The CSV is synthetic: 119 distinct last names, sequential IDs, exactly 500 students per counselor. | **Closed:** you confirmed the seed never ran against the production database. |
 
 Test-harness notes (not app bugs):
 - Playwright `error-context.md` snapshots record typed passwords. They are deleted after every run.
@@ -144,18 +144,18 @@ Test-harness notes (not app bugs):
 ## 4. Decisions and actions for you
 
 1. **Approve the history force-push** (§5). Until then, the student's portal pages, including the demographics page, stay public on GitHub.
-2. **`hacName` on public profiles.** It is the name the school portal returns, so usually the legal name. Keep it, or drop it from public profiles? A one-line change.
+2. ~~**`hacName` on public profiles.**~~ **Decided 2026-12-03: keep it.** Public profiles show the student's school-portal name. The API tests now expect it.
 3. **GPA (010, 029, 036, 041): on hold.** The §6 questions settle which formula is right.
 4. **BUG-027 migrations:** fix them in a coordinated change against prod, or leave as is.
 5. **Deploy.** Before you do:
    - set `TRUST_PROXY_HOPS` if prod sits behind more than one proxy (Vercel is 1, the default when hosted);
    - make sure `HAC_EXTRA_ALLOWED_ORIGINS` is **not** set in prod (it exists for QA only).
-6. **Live features in prod (N5):** host a WebSocket server and set `NEXT_PUBLIC_WS_URL=wss://…`, or accept polling only.
+6. **Live features in prod (N5): decided 2026-12-03: host a live server.** Being designed and built (see §3, N5).
 7. **CSP still allows `'unsafe-inline'` scripts** (needed by Next without nonces). Moving to a nonce-based CSP is a follow-up.
 8. **Confirm the demo account's prod password**, then rerun prod smoke with `QA_PROD_LOGIN_RETRY=1`.
 9. **BUG-005:** link HAC from a real device on a home network to confirm the app works with HAC when HAC itself is healthy.
-10. **Compliance:** a real student's records, including demographics, were public. Ask whoever owns privacy whether the district, student or parents need to be told, under FERPA and your COMPLIANCE.md.
-11. **N6 password and N7 seed:** see §3.
+10. **Compliance (decided 2026-12-03: left alone for now):** a real student's records, including demographics, were public. Ask whoever owns privacy whether the district, student or parents need to be told, under FERPA and your COMPLIANCE.md.
+11. **N6 password:** see §3. **N7 seed: closed.** You confirmed the 4,000-account seed never ran against the production database.
 
 ---
 
@@ -164,7 +164,7 @@ Test-harness notes (not app bugs):
 **What's in place**
 - A full mirror of the GitHub repo was rewritten with `git filter-repo`:
   - every `*debug*.html` and every `*.log` file was dropped from all commits;
-  - 3 student identifiers (the HAC username and the 2 old hardcoded DEV IDs) were replaced with `***REMOVED***` in every file version and commit message.
+  - 2 student identifiers (the 2 old hardcoded DEV IDs; the HAC username used by QA is one of them) were replaced with `***REMOVED***` in every file version and commit message.
 - The replacement list is not stored anywhere in `qa/`.
 
 **Verified on the rewritten mirror:**
@@ -266,7 +266,7 @@ PASS / FAIL (bug) / n/a / NT = not tested. "Android" = Expo app on react-native-
 | AI output quality | No provider key in the QA environment. |
 | Email / push delivery, real OAuth, PowerSchool, ClassLink, Canvas outside Planner | Not configured, protected, or out of scope. |
 | Teacher / counselor / parent / admin web UIs | Covered at the API level only. |
-| Whether `seed:students` ever ran in prod (N7) | No prod DB access by design. |
+| Whether `seed:students` ever ran in prod (N7) | No prod DB access by design. You confirmed it never did. |
 
 ---
 

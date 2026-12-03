@@ -131,7 +131,7 @@ test.describe.serial('HAC link + grades + GPA', () => {
     expect.soft(me.body.data.role, 'a student account must not become DEV just because of which HAC ID it linked').toBe('STUDENT')
   })
 
-  test('HAC-linked student is discoverable (with email + student ID) by any self-registered counselor, and their HAC name leaks via public profile', async () => {
+  test('HAC-linked student is discoverable (with email + student ID) by any self-registered counselor, and their HAC name shows on the public profile (by decision)', async () => {
     test.skip(!linked, 'HAC link failed')
     const other = await createStudent('hac-profile-viewer', 'api')
     const prof = await call('GET', `/feed/user/profile/${H.id}`, { token: other.token })
@@ -154,7 +154,8 @@ test.describe.serial('HAC link + grades + GPA', () => {
       searchByTwoCharPrefix: { status: search.status, found: !!hit, returnsEmail: !!hit?.email, returnsStudentId: !!hit?.hacUsername },
       link: link.status, viewStudent: view.status, viewIncludesGpa: /weightedGpa/.test(view.text), courses: courses.status,
     })
-    expect.soft(leaksHacName, 'public profile must not expose the student\'s real (HAC) name').toBe(false)
+    // Product decision (QA run 2, 2026-12-03): public profiles show the student's school-portal name, so
+    // `publicProfileLeaksRealHacName` is recorded as evidence only, not asserted.
     expect.soft(!!hit, 'counselor search must not let an unverified counselor enumerate students by ID prefix').toBe(false)
     expect.soft(view.status, 'unverified counselor must not read a HAC-linked student\'s record').not.toBe(200)
   })

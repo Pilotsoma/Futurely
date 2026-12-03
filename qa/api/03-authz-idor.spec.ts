@@ -147,7 +147,9 @@ test.describe('IDOR: user B against user A', () => {
   })
 
   test('public profile endpoints do not leak private fields of another user', async () => {
-    const leaky = ['email', 'passwordHash', 'dateOfBirth', 'hacName', 'failedLoginAttempts', 'lockedUntil', 'emailVerificationToken',
+    // `hacName` (the name the school portal returns) is shown on public profiles by product decision (QA run 2,
+    // 2026-12-03), so it is not treated as private here.
+    const leaky = ['email', 'passwordHash', 'dateOfBirth', 'failedLoginAttempts', 'lockedUntil', 'emailVerificationToken',
       'coppaConsentStatus', 'tosAcceptedAt', 'privacyAcceptedAt', 'ageConfirmedAt', 'dobCorrectionAttempts', 'accountStatus', 'lastSeenAt', 'deletedAt', 'autonomousConsentAcceptedAt']
     const report: Record<string, unknown> = {}
     const problems: string[] = []
