@@ -2546,153 +2546,175 @@
     "id": 478,
     "purpose": "live-receiver",
     "platform": "live",
-    "createdAt": "2026-12-03T04:43:31.610Z"
+    "createdAt": "2026-12-03T04:43:31.610Z",
+    "deleted": true
   },
   {
     "email": "qa+17962730110002@myfuturely.ai",
     "id": 479,
     "purpose": "live-sender",
     "platform": "live",
-    "createdAt": "2026-12-03T04:43:31.753Z"
+    "createdAt": "2026-12-03T04:43:31.753Z",
+    "deleted": true
   },
   {
     "email": "qa+17962730471091@myfuturely.ai",
     "id": 480,
     "purpose": "live-auth-probe",
     "platform": "live",
-    "createdAt": "2026-12-03T04:44:07.329Z"
+    "createdAt": "2026-12-03T04:44:07.329Z",
+    "deleted": true
   },
   {
     "email": "qa+17962730622281@myfuturely.ai",
     "id": 481,
     "purpose": "live-receiver",
     "platform": "live",
-    "createdAt": "2026-12-03T04:44:22.505Z"
+    "createdAt": "2026-12-03T04:44:22.505Z",
+    "deleted": true
   },
   {
     "email": "qa+17962730622282@myfuturely.ai",
     "id": 482,
     "purpose": "live-sender",
     "platform": "live",
-    "createdAt": "2026-12-03T04:44:22.647Z"
+    "createdAt": "2026-12-03T04:44:22.647Z",
+    "deleted": true
   },
   {
     "email": "qa+17962731526371@myfuturely.ai",
     "id": 483,
     "purpose": "live-receiver",
     "platform": "live",
-    "createdAt": "2026-12-03T04:45:52.731Z"
+    "createdAt": "2026-12-03T04:45:52.731Z",
+    "deleted": true
   },
   {
     "email": "qa+17962731526372@myfuturely.ai",
     "id": 484,
     "purpose": "live-sender",
     "platform": "live",
-    "createdAt": "2026-12-03T04:45:52.877Z"
+    "createdAt": "2026-12-03T04:45:52.877Z",
+    "deleted": true
   },
   {
     "email": "qa+17962731556373@myfuturely.ai",
     "id": 485,
     "purpose": "live-auth-probe",
     "platform": "live",
-    "createdAt": "2026-12-03T04:45:55.616Z"
+    "createdAt": "2026-12-03T04:45:55.616Z",
+    "deleted": true
   },
   {
     "email": "qa+17962733521291@myfuturely.ai",
     "id": 486,
     "purpose": "cookie-auth",
     "platform": "api",
-    "createdAt": "2026-12-03T04:49:12.394Z"
+    "createdAt": "2026-12-03T04:49:12.394Z",
+    "deleted": true
   },
   {
     "email": "qa+17962733521292@myfuturely.ai",
     "id": 487,
     "purpose": "idor-A",
     "platform": "api",
-    "createdAt": "2026-12-03T04:49:12.566Z"
+    "createdAt": "2026-12-03T04:49:12.566Z",
+    "deleted": true
   },
   {
     "email": "qa+17962733521293@myfuturely.ai",
     "id": 488,
     "purpose": "idor-B",
     "platform": "api",
-    "createdAt": "2026-12-03T04:49:12.706Z"
+    "createdAt": "2026-12-03T04:49:12.706Z",
+    "deleted": true
   },
   {
     "email": "qa+17962733531294@myfuturely.ai",
     "id": 489,
     "purpose": "counselor-victim",
     "platform": "api",
-    "createdAt": "2026-12-03T04:49:13.777Z"
+    "createdAt": "2026-12-03T04:49:13.777Z",
+    "deleted": true
   },
   {
     "email": "qa+17962733531295@myfuturely.ai",
     "id": 490,
     "purpose": "self-registered-COUNSELOR",
     "platform": "api",
-    "createdAt": "2026-12-03T04:49:13.930Z"
+    "createdAt": "2026-12-03T04:49:13.930Z",
+    "deleted": true
   },
   {
     "email": "qa+17962733531296@myfuturely.ai",
     "id": 491,
     "purpose": "self-registered-TEACHER",
     "platform": "api",
-    "createdAt": "2026-12-03T04:49:14.065Z"
+    "createdAt": "2026-12-03T04:49:14.065Z",
+    "deleted": true
   },
   {
     "email": "qa+17962733541297@myfuturely.ai",
     "id": 492,
     "purpose": "self-registered-PARENT",
     "platform": "api",
-    "createdAt": "2026-12-03T04:49:14.226Z"
+    "createdAt": "2026-12-03T04:49:14.226Z",
+    "deleted": true
   },
   {
     "email": "qa+17962733541298@myfuturely.ai",
     "id": 493,
     "purpose": "parent-victim",
     "platform": "api",
-    "createdAt": "2026-12-03T04:49:14.363Z"
+    "createdAt": "2026-12-03T04:49:14.363Z",
+    "deleted": true
   },
   {
     "email": "qa+17962733541299@myfuturely.ai",
     "id": 494,
     "purpose": "action-item-owner",
     "platform": "api",
-    "createdAt": "2026-12-03T04:49:14.542Z"
+    "createdAt": "2026-12-03T04:49:14.542Z",
+    "deleted": true
   },
   {
     "email": "qa+179627335412910@myfuturely.ai",
     "id": 495,
     "purpose": "action-item-other",
     "platform": "api",
-    "createdAt": "2026-12-03T04:49:14.672Z"
+    "createdAt": "2026-12-03T04:49:14.672Z",
+    "deleted": true
   },
   {
     "email": "qa+179627335412911@myfuturely.ai",
     "id": 496,
     "purpose": "self-registered-COUNSELOR",
     "platform": "api",
-    "createdAt": "2026-12-03T04:49:14.798Z"
+    "createdAt": "2026-12-03T04:49:14.798Z",
+    "deleted": true
   },
   {
     "email": "qa+17962737971901@myfuturely.ai",
     "id": 497,
     "purpose": "live-receiver",
     "platform": "live",
-    "createdAt": "2026-12-03T04:56:37.530Z"
+    "createdAt": "2026-12-03T04:56:37.530Z",
+    "deleted": true
   },
   {
     "email": "qa+17962737971902@myfuturely.ai",
     "id": 498,
     "purpose": "live-sender",
     "platform": "live",
-    "createdAt": "2026-12-03T04:56:37.710Z"
+    "createdAt": "2026-12-03T04:56:37.710Z",
+    "deleted": true
   },
   {
     "email": "qa+17962738001903@myfuturely.ai",
     "id": 499,
     "purpose": "live-auth-probe",
     "platform": "live",
-    "createdAt": "2026-12-03T04:56:40.211Z"
+    "createdAt": "2026-12-03T04:56:40.211Z",
+    "deleted": true
   }
 ]
