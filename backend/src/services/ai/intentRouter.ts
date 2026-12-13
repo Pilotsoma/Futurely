@@ -25,7 +25,7 @@
 
 import { z } from 'zod'
 import { logger } from '../../common/logger'
-import { createChatCompletion, getAiModel } from '../../lib/aiClient'
+import { createStudentDataCompletion } from '../../lib/aiClient'
 
 export type ChatTurn = { role: 'user' | 'assistant'; content: string }
 
@@ -141,22 +141,12 @@ function looksPersonalized(message: string): boolean {
   return PERSONALIZED_FALLBACK_PATTERNS.some((pattern) => pattern.test(message))
 }
 
-// Intent classification is a cheap/small task (~1 short JSON object out) that
-// doesn't need a large model — confirmed via direct API test that the 8B
-// model classifies correctly in well under a second, versus 10-15s+ measured
-// using the same 70B model configured for full chat responses. Since this
-// runs before every single chat message, using the small model here cuts
-// meaningful latency off every chat round-trip for free.
-const NVIDIA_FAST_CLASSIFIER_MODEL = 'meta/llama-3.1-8b-instruct'
-
-function classifierModel(): string {
-  // Allow overriding via env, but default to a fast small model on NVIDIA
-  // rather than falling through to whatever (possibly large/slow) model is
-  // configured for full chat responses.
-  if (process.env.INTENT_MODEL) return process.env.INTENT_MODEL
-  return process.env.AI_PROVIDER === 'nvidia' ? NVIDIA_FAST_CLASSIFIER_MODEL : getAiModel()
-}
-
+// The classifier sees the student's message and recent chat turns (which can
+// include earlier answers about their grades), so it is student data: it
+// runs on Gemini only, via createStudentDataCompletion, never on OpenRouter's
+// free models or NVIDIA. Thinking is turned off — this is a short JSON
+// verdict, and with thinking on, hidden reasoning tokens can eat the small
+// max_tokens budget and leave the answer empty.
 function buildClassifierPrompt(): string {
   return `You are a routing and moderation gate for myFuturely, an academic-advising app for high school students. You do not answer the student's message — you only classify it.
 
@@ -254,10 +244,10 @@ async function classifyOnce(message: string, history: ChatTurn[]): Promise<Inten
     .map((h) => `${h.role}: ${h.content.slice(0, 300)}`)
     .join('\n')
 
-  const response = await createChatCompletion(
+  const response = await createStudentDataCompletion(
     {
-      model: classifierModel(),
       max_tokens: 100,
+      reasoning_effort: 'none',
       // Classification should be deterministic — the default sampling
       // temperature caused the same message to flip between allowed/blocked
       // across identical calls during testing.
@@ -270,11 +260,8 @@ async function classifyOnce(message: string, history: ChatTurn[]): Promise<Inten
         { role: 'user', content: `Classify this message:\n${message}` },
       ],
       // The caller (analyze() below) already fails open safely and fast on any
-      // error — retrying here would just double this call's worst-case latency
-      // for no benefit, and this classifier runs before every chat response,
-      // so that delay hits every single message.
+      // error, so there is no retry here.
     },
-    { retryOnFailure: false },
   )
 
   const raw = response.choices[0]?.message?.content ?? ''

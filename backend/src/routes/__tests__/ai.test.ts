@@ -41,8 +41,8 @@ jest.mock('../../lib/prisma', () => ({
 
 jest.mock('../../lib/aiClient', () => ({
   createChatCompletion: jest.fn(),
-  createTieredChatCompletion: jest.fn(),
-  streamTieredChatCompletion: jest.fn(),
+  createStudentDataCompletion: jest.fn(),
+  streamStudentDataCompletion: jest.fn(),
   resolveTierForScore: jest.fn().mockReturnValue(undefined),
   getAiClient: jest.fn(),
   getAiModel: jest.fn().mockReturnValue('test-model'),
@@ -64,15 +64,32 @@ jest.mock('../../lib/studentContext', () => ({
   deriveGradeLevel: jest.fn().mockReturnValue(null),
 }))
 
+// Mock the new tool-loop imports so they don't run real code in existing tests.
+jest.mock('../../services/agent/agentExecution.service', () => ({
+  computeAge: jest.fn().mockReturnValue(17),
+}))
+
+jest.mock('../../services/ai/chat/toolLoop', () => ({
+  runToolLoop: jest.fn().mockResolvedValue({
+    answer: 'Tool loop answer',
+    finishReason: 'stop',
+    toolsUsed: [],
+    truncated: false,
+  }),
+}))
+
 import request from 'supertest'
 import jwt from 'jsonwebtoken'
 import { AccountStatus } from '@prisma/client'
 import app from '../../app'
-import { createTieredChatCompletion, resolveTierForScore, streamTieredChatCompletion } from '../../lib/aiClient'
+import { createStudentDataCompletion, resolveTierForScore, streamStudentDataCompletion } from '../../lib/aiClient'
 import { chatIntentRouter } from '../../services/ai/intentRouter'
 import { writeAuditLog } from '../../lib/auditLog'
 import { prisma } from '../../lib/prisma'
 import type { IntentAnalysis } from '../../services/ai/intentRouter'
+import { runToolLoop } from '../../services/ai/chat/toolLoop'
+import { computeAge } from '../../services/agent/agentExecution.service'
+import { getPortalData } from '../../lib/studentContext'
 
 // ---------------------------------------------------------------------------
 // Test constants
@@ -98,9 +115,9 @@ const FAKE_CONSENTED_USER = {
 // Typed mock references
 // ---------------------------------------------------------------------------
 
-const mockCreateTieredChatCompletion = jest.mocked(createTieredChatCompletion)
+const mockCreateStudentDataCompletion = jest.mocked(createStudentDataCompletion)
 const mockResolveTierForScore = jest.mocked(resolveTierForScore)
-const mockStream = jest.mocked(streamTieredChatCompletion)
+const mockStream = jest.mocked(streamStudentDataCompletion)
 const mockAnalyze = jest.mocked(chatIntentRouter.analyze)
 const mockWriteAuditLog = jest.mocked(writeAuditLog)
 
@@ -217,8 +234,8 @@ describe('POST /ai/chat', () => {
 
   it('(c) surface-intent message returns 200 with the AI reply', async () => {
     mockAnalyze.mockResolvedValue(surfaceAnalysis())
-    mockCreateTieredChatCompletion.mockResolvedValue(
-      makeFakeChatCompletion('Weighted GPA gives extra points for AP and honors courses.') as Awaited<ReturnType<typeof createTieredChatCompletion>>,
+    mockCreateStudentDataCompletion.mockResolvedValue(
+      makeFakeChatCompletion('Weighted GPA gives extra points for AP and honors courses.') as Awaited<ReturnType<typeof createStudentDataCompletion>>,
     )
 
     const res = await request(app)
@@ -240,9 +257,9 @@ describe('POST /ai/chat', () => {
     mockWriteAuditLog.mockImplementation(async () => {
       callOrder.push('audit')
     })
-    mockCreateTieredChatCompletion.mockImplementation(async () => {
+    mockCreateStudentDataCompletion.mockImplementation(async () => {
       callOrder.push('ai')
-      return makeFakeChatCompletion(replyText) as Awaited<ReturnType<typeof createTieredChatCompletion>>
+      return makeFakeChatCompletion(replyText) as Awaited<ReturnType<typeof createStudentDataCompletion>>
     })
 
     const res = await request(app)
@@ -267,17 +284,14 @@ describe('POST /ai/chat', () => {
     expect(callOrder).toEqual(['audit', 'ai'])
   })
 
-  it('(e) when resolveTierForScore returns "basic" for a surface-intent request, createTieredChatCompletion is called with tier "basic" — not undefined', async () => {
-    // Configure the mocked resolveTierForScore to return a real tier value for
-    // this test only (mockReturnValueOnce is consumed by the single call the
-    // handler makes; subsequent tests are unaffected — Bug 3 fix).
+  it('(e) a "basic"-tier question still goes to the Gemini-only student-data helper, never the tiered OpenRouter chain', async () => {
+    // complexityScore 15 maps to 'basic', which on the tiered chain would go
+    // to OpenRouter's free models. Student chat must not: the chat history
+    // and message are student data, so every tier uses the Gemini-only helper.
     mockResolveTierForScore.mockReturnValueOnce('basic')
-
-    // surfaceAnalysis has complexityScore: 15, which maps to 'basic' in
-    // production — the mock above simulates that resolution explicitly.
     mockAnalyze.mockResolvedValue(surfaceAnalysis())
-    mockCreateTieredChatCompletion.mockResolvedValue(
-      makeFakeChatCompletion('Spaced repetition is a very effective study technique.') as Awaited<ReturnType<typeof createTieredChatCompletion>>,
+    mockCreateStudentDataCompletion.mockResolvedValue(
+      makeFakeChatCompletion('Spaced repetition is a very effective study technique.') as Awaited<ReturnType<typeof createStudentDataCompletion>>,
     )
 
     const res = await request(app)
@@ -286,17 +300,11 @@ describe('POST /ai/chat', () => {
       .send({ message: 'What are the best study strategies?' })
 
     expect(res.status).toBe(200)
-
-    // resolveTierForScore was called with the classifier's complexityScore
     expect(mockResolveTierForScore).toHaveBeenCalledWith(surfaceAnalysis().complexityScore)
-
-    // createTieredChatCompletion must have received the real tier string,
-    // not undefined — proving the value flows end-to-end from the classifier
-    // through resolveTierForScore into the LLM call.
-    expect(mockCreateTieredChatCompletion).toHaveBeenCalledWith(
-      'basic',
-      expect.any(Object),
+    expect(mockCreateStudentDataCompletion).toHaveBeenCalledWith(
+      expect.objectContaining({ messages: expect.any(Array) }),
     )
+    expect(mockCreateStudentDataCompletion.mock.calls[0][0]).not.toHaveProperty('model')
   })
 })
 
@@ -370,7 +378,7 @@ describe('POST /ai/chat/stream', () => {
     const events = parseEvents((await postStream('Explain everything')).body as string)
     expect(events[events.length - 1][1]).toMatchObject({ text: 'First point.', truncated: true })
     expect(mockStream).toHaveBeenCalledTimes(1)
-    expect(mockCreateTieredChatCompletion).not.toHaveBeenCalled()
+    expect(mockCreateStudentDataCompletion).not.toHaveBeenCalled()
   })
 
   it('a failure after streaming starts sends an error event', async () => {
@@ -378,6 +386,89 @@ describe('POST /ai/chat/stream', () => {
     mockStream.mockReturnValue((async function* () { yield { text: 'Partial' }; throw new Error('boom') })())
     const events = parseEvents((await postStream('Hi')).body as string)
     expect(events[events.length - 1]).toEqual(['error', { code: 'INTERNAL_ERROR' }])
+  })
+})
+
+describe('POST /ai/chat/stream — look-it-up tools (AI_CHAT_TOOLS)', () => {
+  const mockRunToolLoop = jest.mocked(runToolLoop)
+  const mockComputeAge = jest.mocked(computeAge)
+  const mockGetPortalData = jest.mocked(getPortalData)
+  const savedFlag = process.env.AI_CHAT_TOOLS
+
+  beforeEach(() => {
+    delete process.env.AI_CHAT_TOOLS
+    mockComputeAge.mockReturnValue(17)
+    mockRunToolLoop.mockImplementation(async opts => {
+      opts.onToolStart?.('get_grades_period', 'Checking your 1st Six Weeks grades…')
+      opts.onToken?.('You had an A.')
+      return { answer: 'You had an A.', finishReason: 'stop', toolsUsed: ['get_grades_period'], truncated: false }
+    })
+  })
+  afterAll(() => {
+    if (savedFlag === undefined) delete process.env.AI_CHAT_TOOLS
+    else process.env.AI_CHAT_TOOLS = savedFlag
+  })
+
+  const asUser = (fields: Record<string, unknown>) => mockUserFindUnique.mockResolvedValue({ ...FAKE_CONSENTED_USER, ...fields })
+
+  it('demo account (default flag): runs the tool loop, streams its stage and tools, with the request start time', async () => {
+    asUser({ isDemoAccount: true })
+    mockAnalyze.mockResolvedValue(personalizedAnalysis())
+    const events = parseEvents((await postStream('what did I get in the 1st six weeks')).body as string)
+
+    expect(mockRunToolLoop).toHaveBeenCalledTimes(1)
+    expect(mockRunToolLoop.mock.calls[0][0].startedAt).toEqual(expect.any(Number))
+    expect(events).toContainEqual(['stage', { stage: 'tool', tool: 'get_grades_period', label: 'Checking your 1st Six Weeks grades…' }])
+    expect(events[events.length - 1]).toEqual(['done', expect.objectContaining({ text: 'You had an A.', tools: ['get_grades_period'], personalized: true })])
+    expect(mockStream).not.toHaveBeenCalled()
+  })
+
+  it('real account (default flag): old snapshot path, no tool loop', async () => {
+    asUser({ isDemoAccount: false })
+    mockAnalyze.mockResolvedValue(personalizedAnalysis())
+    mockStream.mockReturnValue(streamOf([{ text: 'Nothing is due.' }, { finishReason: 'stop' }]))
+    const events = parseEvents((await postStream("What's due this week?")).body as string)
+
+    expect(mockRunToolLoop).not.toHaveBeenCalled()
+    expect(events.filter(e => e[0] === 'stage').map(e => e[1].stage)).toEqual(['classifying', 'classes', 'deadlines'])
+  })
+
+  it('AI_CHAT_TOOLS=off: even the demo account gets the old path', async () => {
+    process.env.AI_CHAT_TOOLS = 'off'
+    asUser({ isDemoAccount: true })
+    mockAnalyze.mockResolvedValue(personalizedAnalysis())
+    mockStream.mockReturnValue(streamOf([{ text: 'Hi.' }, { finishReason: 'stop' }]))
+    await postStream('my grades')
+    expect(mockRunToolLoop).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['no birthdate on file', { dateOfBirth: null }, () => undefined],
+    ['birthdate cannot be read', { dateOfBirth: 'garbled' }, () => mockComputeAge.mockImplementation(() => { throw new Error('decrypt failed') })],
+    ['under 13 without verified consent', { dateOfBirth: 'enc', coppaConsentStatus: 'PENDING' }, () => mockComputeAge.mockReturnValue(12)],
+  ])('age check blocks (%s): no tools, no student records in the prompt, COPPA_BLOCK logged', async (_label, fields, setup) => {
+    process.env.AI_CHAT_TOOLS = 'all'
+    setup()
+    asUser({ isDemoAccount: false, coppaConsentStatus: 'NOT_REQUIRED', ...fields })
+    mockAnalyze.mockResolvedValue(personalizedAnalysis())
+    mockStream.mockReturnValue(streamOf([{ text: 'I can only answer general questions here.' }, { finishReason: 'stop' }]))
+    const events = parseEvents((await postStream('what are my grades')).body as string)
+
+    expect(mockRunToolLoop).not.toHaveBeenCalled()
+    expect(mockGetPortalData).not.toHaveBeenCalled()
+    expect(mockWriteAuditLog).toHaveBeenCalledWith(expect.objectContaining({ action: 'COPPA_BLOCK' }))
+    expect(mockWriteAuditLog).not.toHaveBeenCalledWith(expect.objectContaining({ action: 'ai_chat_read' }))
+    expect(events.filter(e => e[0] === 'stage').map(e => e[1].stage)).toEqual(['classifying'])
+    expect(events[events.length - 1]).toEqual(['done', expect.objectContaining({ personalized: false })])
+  })
+
+  it('under 13 with verified consent: tools allowed', async () => {
+    process.env.AI_CHAT_TOOLS = 'all'
+    mockComputeAge.mockReturnValue(12)
+    asUser({ isDemoAccount: false, dateOfBirth: 'enc', coppaConsentStatus: 'VERIFIED' })
+    mockAnalyze.mockResolvedValue(personalizedAnalysis())
+    await postStream('what are my grades')
+    expect(mockRunToolLoop).toHaveBeenCalledTimes(1)
   })
 })
 

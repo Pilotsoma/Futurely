@@ -58,21 +58,49 @@ export function demoCurrentGrades(): { systemType: string; grades: NormalizedCou
   }
 }
 
-export function demoClasswork(): { classes: HACClass[]; availablePeriods: string[]; currentPeriod: string } {
-  const classes: HACClass[] = DEMO_COURSES.map(c => ({
-    name: c.name,
-    period: c.period,
-    teacher: c.teacher,
-    room: `Rm ${100 + Number(c.period)}`,
-    average: String(c.average),
-    categoryWeights: { Daily: 0.4, Minor: 0.3, Major: 0.3 },
-    scores: [
-      { name: 'Unit Test', category: 'Major', score: c.average, totalPoints: 100, percentage: `${c.average}`, dateDue: '2025-11-14' },
-      { name: 'Homework Set', category: 'Daily', score: scaledScore(c.average + 4, 20), totalPoints: 20, percentage: `${Math.min(100, c.average + 4)}`, dateDue: '2025-11-10' },
-      { name: 'Chapter Quiz', category: 'Minor', score: null, totalPoints: 25, percentage: '', dateDue: '2025-11-21' },
-    ],
-  }))
-  return { classes, availablePeriods: DEMO_COURSES.map(c => c.period), currentPeriod: DEMO_COURSES[0].period }
+// Grading periods as HAC names them in the grade dropdown. The demo is in the
+// 3rd Six Weeks: earlier periods have their own (different) final grades,
+// later ones have no grades yet — like a real portal mid-year.
+export const DEMO_GRADING_PERIODS = ['1st Six Weeks', '2nd Six Weeks', '3rd Six Weeks', '4th Six Weeks', '5th Six Weeks', '6th Six Weeks']
+export const DEMO_CURRENT_GRADING_PERIOD = '3rd Six Weeks'
+
+// Per-course change from an earlier period to the current one, so past
+// periods read as a believable trend instead of a copy of today's grades.
+const DEMO_PAST_PERIOD_SHIFT = [-3, 2, -1, 4, -5, 0]
+
+/**
+ * Classwork for one grading period, shaped like HAC's. Like HAC, an unknown
+ * or missing period returns the current period, and currentPeriod always
+ * names the period the grades belong to.
+ */
+export function demoClasswork(period?: string): { classes: HACClass[]; availablePeriods: string[]; currentPeriod: string } {
+  const wanted = period?.trim().toLowerCase()
+  const selected = DEMO_GRADING_PERIODS.find(p => p.toLowerCase() === wanted) ?? DEMO_CURRENT_GRADING_PERIOD
+  const periodsBack = DEMO_GRADING_PERIODS.indexOf(DEMO_CURRENT_GRADING_PERIOD) - DEMO_GRADING_PERIODS.indexOf(selected)
+
+  const classes: HACClass[] = DEMO_COURSES.map((c, i) => {
+    const base = {
+      name: c.name,
+      period: c.period,
+      teacher: c.teacher,
+      room: `Rm ${100 + Number(c.period)}`,
+      categoryWeights: { Daily: 0.4, Minor: 0.3, Major: 0.3 },
+    }
+    // A future period: enrolled, nothing graded yet.
+    if (periodsBack < 0) return { ...base, average: '', scores: [] }
+    const average = Math.max(60, Math.min(100, c.average + DEMO_PAST_PERIOD_SHIFT[i] * periodsBack))
+    return {
+      ...base,
+      average: String(average),
+      scores: [
+        { name: 'Unit Test', category: 'Major', score: average, totalPoints: 100, percentage: `${average}`, dateDue: '2025-11-14' },
+        { name: 'Homework Set', category: 'Daily', score: scaledScore(average + 4, 20), totalPoints: 20, percentage: `${Math.min(100, average + 4)}`, dateDue: '2025-11-10' },
+        // Only the current period has work not graded yet.
+        { name: 'Chapter Quiz', category: 'Minor', score: periodsBack === 0 ? null : scaledScore(average, 25), totalPoints: 25, percentage: periodsBack === 0 ? '' : `${average}`, dateDue: '2025-11-21' },
+      ],
+    }
+  })
+  return { classes, availablePeriods: DEMO_GRADING_PERIODS, currentPeriod: selected }
 }
 
 export function demoTranscript(): {
@@ -131,18 +159,20 @@ export function demoReportCard(): {
     sem2: Array<{ name: string; period: string; numericGrade: string; letterGrade: string; credits: string; teacher: string }>
   }
 } {
-  const sem = (bump: number) => DEMO_COURSES.map(c => ({
+  // The demo is in the 1st Semester, so the 2nd Semester has no grades yet
+  // (blank, as HAC shows it) rather than invented future grades.
+  const sem = (graded: boolean) => DEMO_COURSES.map(c => ({
     name: c.name,
     period: c.period,
-    numericGrade: String(Math.min(100, c.average + bump)),
-    letterGrade: c.letterGrade,
+    numericGrade: graded ? String(c.average) : '',
+    letterGrade: graded ? c.letterGrade : '',
     credits: c.credits,
     teacher: c.teacher,
   }))
   return {
     reportingPeriods: ['1st Semester', '2nd Semester'],
     currentPeriod: '1st Semester',
-    semesters: { sem1: sem(0), sem2: sem(1) },
+    semesters: { sem1: sem(true), sem2: sem(false) },
   }
 }
 

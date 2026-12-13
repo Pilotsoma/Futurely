@@ -33,6 +33,15 @@ import {
   demoStatus, demoSyncStatus, demoClasswork, demoReportCard, demoProgressReport,
   demoAttendance, demoContactTeachers, demoSyncProfile,
 } from './demoGradesData'
+import {
+  readHacCache,
+  writeHacCache,
+  HAC_CACHE_TTL_MS,
+  CLASSWORK_TTL_MS,
+  REPORT_CARD_TTL_MS,
+  ATTENDANCE_TTL_MS,
+  PROGRESS_TTL_MS,
+} from '../../lib/hacCache'
 
 const router = Router()
 
@@ -246,7 +255,7 @@ router.use(asyncHandler(async (req: AuthRequest, res: Response, next: NextFuncti
     'GET /info': demoStudentInfo,
     'GET /status': demoStatus,
     'GET /sync-status': demoSyncStatus,
-    'GET /classwork': demoClasswork,
+    'GET /classwork': () => demoClasswork(typeof req.query.period === 'string' ? req.query.period : undefined),
     'GET /report-card': demoReportCard,
     'GET /progress-report': demoProgressReport,
     'GET /attendance': demoAttendance,
@@ -411,44 +420,6 @@ const SYNC_STALE_MS = 15 * 60 * 1000 // 15 minutes
 function isCacheStale(lastSynced: Date | null): boolean {
   if (!lastSynced) return true
   return Date.now() - lastSynced.getTime() > SYNC_STALE_MS
-}
-
-// ── Per-endpoint HAC response cache ───────────────────────────────────────────
-// Stored as JSON in SchoolConnection.hacDataCache keyed by endpoint name.
-// Cache misses fall through to live HAC scraping — identical to pre-cache behavior.
-const HAC_CACHE_TTL_MS: Record<string, number> = {
-  transcript:     24 * 60 * 60 * 1000,  // 24h  — rarely changes
-  schedule:        7 * 24 * 60 * 60 * 1000,  // 7d   — changes once per semester
-  gpa:             4 * 60 * 60 * 1000,  // 4h
-  contactTeachers: 24 * 60 * 60 * 1000, // 24h
-}
-const CLASSWORK_TTL_MS   = 2 * 60 * 60 * 1000  // 2h  — grades update throughout the day
-const REPORT_CARD_TTL_MS = 6 * 60 * 60 * 1000  // 6h
-const ATTENDANCE_TTL_MS  = 4 * 60 * 60 * 1000  // 4h
-const PROGRESS_TTL_MS    = 4 * 60 * 60 * 1000  // 4h
-
-async function readHacCache(userId: number, key: string, ttlMs: number): Promise<unknown | null> {
-  try {
-    const conn = await prisma.schoolConnection.findUnique({ where: { userId }, select: { hacDataCache: true } })
-    if (!conn?.hacDataCache) return null
-    const cache = conn.hacDataCache as Record<string, { data: unknown; cachedAt: number }>
-    const entry = cache[key]
-    if (!entry || Date.now() - entry.cachedAt > ttlMs) return null
-    return entry.data
-  } catch { return null }
-}
-
-async function writeHacCache(userId: number, key: string, data: unknown): Promise<void> {
-  try {
-    const conn = await prisma.schoolConnection.findUnique({ where: { userId }, select: { hacDataCache: true } })
-    const existing: any = conn?.hacDataCache ?? {}
-    await prisma.schoolConnection.update({
-      where: { userId },
-      data: { hacDataCache: { ...existing, [key]: { data, cachedAt: Date.now() } } as any },
-    })
-  } catch (e) {
-    console.warn('[HAC CACHE] Non-fatal write failure:', e instanceof Error ? e.message : String(e))
-  }
 }
 
 // ── Background grade sync ──────────────────────────────────────────────────────

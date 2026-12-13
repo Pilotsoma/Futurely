@@ -8,11 +8,78 @@ import type { Msg } from '../../../components/providers/AiChatProvider'
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
+/** Type guard: distinguishes the tool-loop steps shape from the old classes/deadlines shape. */
+function isToolSteps(steps: NonNullable<Msg['steps']>): steps is { tools: string[]; ms: number } {
+  return 'tools' in steps
+}
+
+/** Short human-readable label for each tool name, used in the step summary. */
+const TOOL_STEP_LABEL: Record<string, string> = {
+  get_current_grades: 'grades',
+  get_grades_period: 'grades',
+  get_report_card: 'report card',
+  get_progress_report: 'progress report',
+  get_transcript: 'transcript',
+  get_attendance: 'attendance',
+  get_gpa: 'GPA',
+  get_assignments: 'assignments',
+  get_profile: 'profile',
+  get_college_list: 'college list',
+  get_college_insights: 'college insights',
+  get_counselor_recommendations: 'counselor recommendations',
+  get_roadmap: 'graduation roadmap',
+  get_app_guide: 'app guide',
+}
+
+function toolLabel(name: string): string {
+  return TOOL_STEP_LABEL[name] ?? name.replace(/^get_/, '').replace(/_/g, ' ')
+}
+
+function joinList(items: string[]): string {
+  if (items.length === 0) return ''
+  if (items.length === 1) return items[0]
+  if (items.length === 2) return `${items[0]} and ${items[1]}`
+  return `${items.slice(0, -1).join(', ')}, and ${items[items.length - 1]}`
+}
+
+const ChevronIcon = () => (
+  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m4.5 6.5 3.5 3.5 3.5-3.5" /></svg>
+)
+
 /**
- * "Read 6 classes and 5 deadlines · 2.0s". Only for personalized answers, and
- * only from the counts the backend reported for that answer (Decision 8).
+ * Step summary for tool-loop answers: "Checked your grades and college list · 2.0s".
+ * Rendered for new answers where `done.tools` was present.
  */
-export function StepSummary({ steps }: { steps: NonNullable<Msg['steps']> }) {
+function ToolStepSummary({ steps }: { steps: { tools: string[]; ms: number } }) {
+  const [open, setOpen] = useState(false)
+  const id = useId()
+  const secs = `${(steps.ms / 1000).toFixed(1)}s`
+  // Deduplicate tool names (a tool may be called multiple times for different periods).
+  const unique = [...new Set(steps.tools)]
+  const labels = unique.map(toolLabel)
+  const summary = `Checked your ${joinList(labels)} · ${secs}`
+  const lines = unique.map(t => `Checked your ${toolLabel(t)}`)
+  return (
+    <div className="ch-sum">
+      <button type="button" className="ch-sum-b" aria-expanded={open} aria-controls={id} onClick={() => setOpen(o => !o)}>
+        {summary}
+        <ChevronIcon />
+      </button>
+      <div className={`ch-sum-p${open ? ' open' : ''}`} id={id}>
+        <ul inert={!open}>
+          {lines.map(l => <li key={l}>{l}</li>)}
+        </ul>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Step summary for old snapshot answers: "Read 6 classes and 5 deadlines · 2.0s".
+ * Rendered for messages saved before the tool-loop feature shipped, and for
+ * users with the tool flag off.
+ */
+function ClassDeadlineStepSummary({ steps }: { steps: { classes: number; deadlines: number; ms: number } }) {
   const [open, setOpen] = useState(false)
   const id = useId()
   const secs = `${(steps.ms / 1000).toFixed(1)}s`
@@ -26,7 +93,7 @@ export function StepSummary({ steps }: { steps: NonNullable<Msg['steps']> }) {
     <div className="ch-sum">
       <button type="button" className="ch-sum-b" aria-expanded={open} aria-controls={id} onClick={() => setOpen(o => !o)}>
         Read {plural(steps.classes, 'class', 'classes')} and {plural(steps.deadlines, 'deadline', 'deadlines')} · {secs}
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m4.5 6.5 3.5 3.5 3.5-3.5" /></svg>
+        <ChevronIcon />
       </button>
       <div className={`ch-sum-p${open ? ' open' : ''}`} id={id}>
         <ul inert={!open}>
@@ -35,6 +102,17 @@ export function StepSummary({ steps }: { steps: NonNullable<Msg['steps']> }) {
       </div>
     </div>
   )
+}
+
+/**
+ * Dispatches to the appropriate summary component based on steps shape.
+ * Old messages with `{classes, deadlines, ms}` and old `classes`/`deadlines`
+ * stages render exactly as before. New messages with `{tools, ms}` render
+ * the tool summary.
+ */
+export function StepSummary({ steps }: { steps: NonNullable<Msg['steps']> }) {
+  if (isToolSteps(steps)) return <ToolStepSummary steps={steps} />
+  return <ClassDeadlineStepSummary steps={steps} />
 }
 
 const Icon = ({ children }: { children: React.ReactNode }) => (

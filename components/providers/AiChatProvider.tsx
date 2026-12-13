@@ -21,15 +21,25 @@ export interface Msg {
   error?: boolean
   /** The student's thumbs rating. */
   rating?: 'up' | 'down'
-  /** What a personalized answer read, for its step summary. Real counts only. */
-  steps?: { classes: number; deadlines: number; ms: number }
+  /**
+   * What a personalized answer read, for its step summary.
+   * Old format (flag-off path): classes/deadlines counts.
+   * New format (tool-loop path): list of tool names executed.
+   * Both shapes carry `ms` (round-trip time).
+   */
+  steps?: { classes: number; deadlines: number; ms: number } | { tools: string[]; ms: number }
 }
 
 /** What the backend is doing right now (POST /api/ai/chat/stream stages). */
-export type LiveStage = 'classifying' | 'classes' | 'deadlines' | 'writing'
+export type LiveStage = 'classifying' | 'classes' | 'deadlines' | 'writing' | 'tool'
 
 /** The answer currently being generated. Null when nothing is in flight. */
-export interface LiveAnswer { stage: LiveStage; text: string }
+export interface LiveAnswer {
+  stage: LiveStage
+  /** Human-readable label to show in the status line (computed by the provider). */
+  statusLabel: string
+  text: string
+}
 
 export interface ChatSession {
   id: string
@@ -54,6 +64,32 @@ const newMsgId = newSessionId
 
 // Each status stays on screen at least this long, "Writing…" included.
 const STATUS_HOLD_MS = 600
+
+/** Human-readable label for each named (non-tool) stage. */
+const NAMED_STAGE_LABELS: Record<Exclude<LiveStage, 'tool'>, string> = {
+  classifying: 'Reading your question…',
+  classes: 'Reading your classes…',
+  deadlines: 'Looking at your deadlines…',
+  writing: 'Writing…',
+}
+
+/** Default label per tool name when the backend does not supply a label. */
+const TOOL_FALLBACK_LABELS: Record<string, string> = {
+  get_current_grades: 'Looking at your grades…',
+  get_grades_period: 'Looking at your grades…',
+  get_report_card: 'Looking at your report card…',
+  get_progress_report: 'Looking at your progress report…',
+  get_transcript: 'Looking at your transcript…',
+  get_attendance: 'Looking at your attendance…',
+  get_gpa: 'Looking up your GPA…',
+  get_assignments: 'Looking at your assignments…',
+  get_profile: 'Looking at your profile…',
+  get_college_list: 'Looking at your college list…',
+  get_college_insights: 'Looking at your college insights…',
+  get_counselor_recommendations: 'Looking at your counselor recommendations…',
+  get_roadmap: 'Looking at your graduation roadmap…',
+  get_app_guide: 'Looking up what I can do…',
+}
 
 // Fire-and-forget save — the UI already reflects the change optimistically via
 // local state, so a transient network failure here just means that one turn
@@ -151,7 +187,7 @@ export function AiChatProvider({ children }: { children: React.ReactNode }) {
     const withUser = [...prior, userMsg]
     setMessages(withUser)
     setSending(true)
-    setLive({ stage: 'classifying', text: '' })
+    setLive({ stage: 'classifying', statusLabel: NAMED_STAGE_LABELS.classifying, text: '' })
 
     const controller = new AbortController()
     abortRef.current = controller
@@ -163,12 +199,14 @@ export function AiChatProvider({ children }: { children: React.ReactNode }) {
     let lastChunkAt = 0
     const reduced = prefersReducedMotionNow()
     let frame = 0
-    // The status on screen. The backend's latest stage (`target`) replaces it
-    // only once it has been up for STATUS_HOLD_MS; intermediate stages that
-    // came and went meanwhile are skipped.
-    let shown: LiveStage = 'classifying'
+    // The status on screen. The backend's latest label (`targetLabel`) replaces
+    // the shown label only once it has been up for STATUS_HOLD_MS; intermediate
+    // labels that came and went meanwhile are skipped.
+    let shownLabel = NAMED_STAGE_LABELS.classifying
+    let shownStage: LiveStage = 'classifying'
     let shownAt = performance.now()
-    let target: LiveStage = 'classifying'
+    let targetLabel = shownLabel
+    let targetStage: LiveStage = 'classifying'
     let holdTimer: ReturnType<typeof setTimeout> | null = null
     // One animation frame: advance the reveal, then render. Keeps running
     // while any received text is still hidden.
@@ -179,22 +217,26 @@ export function AiChatProvider({ children }: { children: React.ReactNode }) {
         : stepPacer(pacer, text, now / 1000, lastChunkAt, streamDone)
       const pending = pacer.shown < text.length
       const visible = text.slice(0, pacer.shown)
-      setLive(l => (l ? { stage: shown, text: visible } : l))
+      setLive(l => (l ? { stage: shownStage, statusLabel: shownLabel, text: visible } : l))
       if (pending) frame = requestAnimationFrame(tick)
     }
     const schedule = () => { if (!frame) frame = requestAnimationFrame(tick) }
     const advance = () => {
       holdTimer = null
-      if (target === shown) return
+      if (targetLabel === shownLabel) return
       const wait = STATUS_HOLD_MS - (performance.now() - shownAt)
       if (wait > 0) { holdTimer = setTimeout(advance, wait); return }
-      shown = target
+      shownLabel = targetLabel
+      shownStage = targetStage
       shownAt = performance.now()
       schedule()
     }
-    const want = (stage: LiveStage) => {
-      if (target === 'writing') return
-      target = stage
+    // Once we have started writing the final answer, block all further label changes.
+    const WRITING_LABEL = NAMED_STAGE_LABELS.writing
+    const want = (stage: LiveStage, label: string) => {
+      if (targetLabel === WRITING_LABEL) return
+      targetLabel = label
+      targetStage = stage
       if (!holdTimer) advance()
     }
 
@@ -208,18 +250,35 @@ export function AiChatProvider({ children }: { children: React.ReactNode }) {
         .map(m => ({ role: m.role === 'ai' ? 'assistant' as const : 'user' as const, content: m.text }))
       await api.chatStream(userMsg.text, history, ({ event, data }) => {
         if (event === 'stage') {
-          if (data.stage === 'classifying' || data.stage === 'classes' || data.stage === 'deadlines') want(data.stage)
+          const stage = data.stage
+          if (stage === 'classifying' || stage === 'classes' || stage === 'deadlines') {
+            want(stage, NAMED_STAGE_LABELS[stage])
+          } else if (stage === 'tool') {
+            const tool = typeof data.tool === 'string' ? data.tool : ''
+            const label = typeof data.label === 'string' && data.label
+              ? data.label
+              : TOOL_FALLBACK_LABELS[tool] ?? 'Looking that up…'
+            want('tool', label)
+          }
         } else if (event === 'token' && typeof data.text === 'string') {
           text += data.text
           lastChunkAt = performance.now() / 1000
-          want('writing')
+          want('writing', WRITING_LABEL)
           schedule()
         } else if (event === 'done' && typeof data.text === 'string') {
-          const counts = data.counts as { classes?: unknown; deadlines?: unknown } | undefined
-          const steps = data.personalized === true && counts && typeof counts.classes === 'number' &&
-            typeof counts.deadlines === 'number' && typeof data.ms === 'number'
-            ? { classes: counts.classes, deadlines: counts.deadlines, ms: Math.round(data.ms) }
+          // New tool-loop format: `done.tools` is an array of executed tool names.
+          const toolsArr = Array.isArray(data.tools)
+            ? (data.tools as unknown[]).filter((t): t is string => typeof t === 'string')
             : undefined
+          // Old snapshot format: `done.counts` with classes/deadlines.
+          const counts = data.counts as { classes?: unknown; deadlines?: unknown } | undefined
+          const steps: Msg['steps'] =
+            toolsArr && toolsArr.length > 0 && typeof data.ms === 'number'
+              ? { tools: toolsArr, ms: Math.round(data.ms) }
+              : data.personalized === true && counts && typeof counts.classes === 'number' &&
+                typeof counts.deadlines === 'number' && typeof data.ms === 'number'
+                ? { classes: counts.classes, deadlines: counts.deadlines, ms: Math.round(data.ms) }
+                : undefined
           final = { text: data.text, steps }
           // The final text is authoritative (it can be cut back to a full
           // sentence); reveal the rest of it, without the trailing-word hold.
@@ -242,11 +301,11 @@ export function AiChatProvider({ children }: { children: React.ReactNode }) {
     // text (at most ~0.6s after the last chunk). Stop or leaving the chat
     // ends the wait at once.
     if (final && !failed) {
-      want('writing')
+      want('writing', WRITING_LABEL)
       await new Promise<void>(resolve => {
         const check = () => {
           const revealed = pacer.shown >= text.length
-          if (controller.signal.aborted || (revealed && shown === 'writing' && performance.now() - shownAt >= STATUS_HOLD_MS)) resolve()
+          if (controller.signal.aborted || (revealed && shownLabel === WRITING_LABEL && performance.now() - shownAt >= STATUS_HOLD_MS)) resolve()
           else setTimeout(check, 40)
         }
         check()

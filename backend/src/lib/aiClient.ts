@@ -296,6 +296,61 @@ export async function createTieredChatCompletion(
   return createAdvancedTierCompletion(params)
 }
 
+// ── Student-data calls: Gemini only ─────────────────────────────────────────
+//
+// The student AI chat (classifier, answers, and anything else that sees a
+// student's message, chat history or records) must never reach OpenRouter's
+// free models or NVIDIA: free third-party models may keep or train on
+// prompts. These helpers call Gemini and nothing else — no fallback chain,
+// whatever AI_PROVIDER says. If Gemini is not configured or fails, the call
+// fails and the caller shows a "try again" message.
+//
+// Tiered/failsafe helpers above remain for features that send no student data.
+
+export class StudentDataProviderUnavailableError extends Error {
+  constructor() {
+    super('GEMINI_API_KEY is not set — student-data AI calls are Gemini-only')
+    this.name = 'StudentDataProviderUnavailableError'
+  }
+}
+
+function requireGeminiClient(): OpenAI {
+  const client = getGeminiClient()
+  if (!client) throw new StudentDataProviderUnavailableError()
+  return client
+}
+
+export async function createStudentDataCompletion(
+  params: Omit<ChatCompletionCreateParamsNonStreaming, 'model'>,
+  options: { signal?: AbortSignal } = {},
+): Promise<ChatCompletion> {
+  const client = requireGeminiClient()
+  return requireContent(await client.chat.completions.create(
+    { ...params, model: getGeminiModel() },
+    options.signal ? { signal: options.signal } : undefined,
+  ))
+}
+
+/** Streaming twin of createStudentDataCompletion. Yields text parts, then one { finishReason }. */
+export async function* streamStudentDataCompletion(
+  params: Omit<ChatCompletionCreateParamsNonStreaming, 'model'>,
+  signal?: AbortSignal,
+): AsyncGenerator<StreamPart> {
+  const client = requireGeminiClient()
+  const stream = await client.chat.completions.create(
+    { ...params, model: getGeminiModel(), stream: true },
+    { signal },
+  )
+  let finishReason: string | null = null
+  for await (const chunk of stream) {
+    const choice = chunk.choices?.[0]
+    const text = choice?.delta?.content
+    if (text) yield { text }
+    if (choice?.finish_reason) finishReason = choice.finish_reason
+  }
+  yield { finishReason }
+}
+
 // ── Streaming (web chat page only) ─────────────────────────────────────────
 
 export type StreamPart = { text: string } | { finishReason: string | null }

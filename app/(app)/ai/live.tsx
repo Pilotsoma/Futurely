@@ -7,24 +7,29 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { LiveStage } from '../../../components/providers/AiChatProvider'
 import { renderRichMarkdown } from './markdown'
 
-// Each label names the step the backend is actually running (Decision 8).
+// Each label names the step the backend is actually running.
+// Kept as a reference map; the provider computes the actual label string
+// (including dynamic tool labels) and passes it via LiveAnswer.statusLabel.
 export const STAGE_LABEL: Record<LiveStage, string> = {
   classifying: 'Reading your question…',
   classes: 'Reading your classes…',
   deadlines: 'Looking at your deadlines…',
   writing: 'Writing…',
+  tool: 'Looking that up…',
 }
 
 const SWAP_MS = 180
 
 /**
- * The status on screen, plus the one fading out during the 180ms crossfade.
- * The provider already holds each status for at least 600ms
- * (AiChatProvider, STATUS_HOLD_MS), so `stage` changes at most that often.
+ * The status label on screen, plus the one fading out during the 180ms
+ * crossfade. Operates on the full label string (not stage enum) so that
+ * consecutive tool calls with different labels each trigger a crossfade.
+ * The provider already holds each label for at least 600ms
+ * (AiChatProvider, STATUS_HOLD_MS), so the label changes at most that often.
  */
-export function useStatusSwap(stage: LiveStage): { current: LiveStage; prev: LiveStage | null } {
-  const [state, setState] = useState<{ current: LiveStage; prev: LiveStage | null }>({ current: stage, prev: null })
-  if (state.current !== stage) setState({ current: stage, prev: state.current })
+export function useStatusSwap(label: string): { current: string; prev: string | null } {
+  const [state, setState] = useState<{ current: string; prev: string | null }>({ current: label, prev: null })
+  if (state.current !== label) setState({ current: label, prev: state.current })
 
   useEffect(() => {
     if (!state.prev) return
@@ -35,13 +40,13 @@ export function useStatusSwap(stage: LiveStage): { current: LiveStage; prev: Liv
   return state
 }
 
-export function StatusLine({ current, prev }: { current: LiveStage; prev: LiveStage | null }) {
+export function StatusLine({ current, prev }: { current: string; prev: string | null }) {
   // The visible line is decorative for screen readers; the page announces the
   // same label once in its own polite live region.
   return (
     <div className="ch-st" aria-hidden="true">
-      {prev && <span key={`out-${prev}`} className="ch-st-t out">{STAGE_LABEL[prev]}</span>}
-      <span key={current} className={`ch-st-t status-shimmer${prev ? ' in' : ''}`}>{STAGE_LABEL[current]}</span>
+      {prev && <span key={`out-${prev}`} className="ch-st-t out">{prev}</span>}
+      <span key={current} className={`ch-st-t status-shimmer${prev ? ' in' : ''}`}>{current}</span>
     </div>
   )
 }

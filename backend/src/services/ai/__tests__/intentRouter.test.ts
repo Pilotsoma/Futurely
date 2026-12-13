@@ -1,14 +1,13 @@
 import { IntentClassificationSchema } from '../intentRouter'
 
 jest.mock('../../../lib/aiClient', () => ({
-  createChatCompletion: jest.fn(),
-  getAiModel: jest.fn(() => 'test-model'),
+  createStudentDataCompletion: jest.fn(),
 }))
 
-import { createChatCompletion } from '../../../lib/aiClient'
+import { createStudentDataCompletion } from '../../../lib/aiClient'
 import { chatIntentRouter } from '../intentRouter'
 
-const mockCreateChatCompletion = createChatCompletion as jest.MockedFunction<typeof createChatCompletion>
+const mockCreateChatCompletion = createStudentDataCompletion as jest.MockedFunction<typeof createStudentDataCompletion>
 
 describe('IntentClassificationSchema refine constraint', () => {
   describe('invalid payloads', () => {
@@ -97,5 +96,27 @@ describe('ChatIntentRouter.analyze fail-open behavior', () => {
     const result = await chatIntentRouter.analyze('How does weighted GPA work?')
     expect(result.allowed).toBe(true)
     expect(result.intent).toBe('surface')
+  })
+})
+
+describe('ChatIntentRouter.analyze provider', () => {
+  beforeEach(() => jest.clearAllMocks())
+
+  it('classifies through the Gemini-only student-data helper, with thinking off and the chat history included', async () => {
+    mockCreateChatCompletion.mockResolvedValueOnce({
+      choices: [{ message: { content: '{"allowed":true,"intent":"personalized","complexityScore":20,"category":"basic_academics"}' } }],
+    } as never)
+
+    const result = await chatIntentRouter.analyze('and last six weeks?', [
+      { role: 'user', content: 'what are my grades' },
+      { role: 'assistant', content: 'Chemistry: A (91%)' },
+    ])
+
+    expect(result.intent).toBe('personalized')
+    expect(mockCreateChatCompletion).toHaveBeenCalledTimes(1)
+    const params = mockCreateChatCompletion.mock.calls[0][0]
+    expect(params).not.toHaveProperty('model')
+    expect(params.reasoning_effort).toBe('none')
+    expect(JSON.stringify(params.messages)).toContain('Chemistry: A (91%)')
   })
 })

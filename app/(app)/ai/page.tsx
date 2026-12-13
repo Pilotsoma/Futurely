@@ -8,7 +8,7 @@ import { api } from '../../../lib/api'
 import { renderRichMarkdown } from './markdown'
 import { usePerformanceMode } from '../../../lib/performanceMode'
 import { useAiChat, AGENT_MSG_PREFIX, type ChatSession, type LiveAnswer } from '../../../components/providers/AiChatProvider'
-import { STAGE_LABEL, StatusLine, StreamingMarkdown, useStatusSwap } from './live'
+import { StatusLine, StreamingMarkdown, useStatusSwap } from './live'
 import { AnswerActions, StepSummary } from './answer'
 import { useAgentSession } from '../../../components/agent/useAgentSession'
 import { MenuIcon7, PlusIcon7, SendIcon7, WarnIcon7 } from '../../../components/v7/icons'
@@ -80,9 +80,8 @@ function LiveTurn({ live, showLabel, reduced, onStatus }: {
   reduced: boolean
   onStatus: (label: string) => void
 }) {
-  const status = useStatusSwap(live.stage)
-  const label = STAGE_LABEL[status.current]
-  useEffect(() => { onStatus(label) }, [label, onStatus])
+  const status = useStatusSwap(live.statusLabel)
+  useEffect(() => { onStatus(status.current) }, [status.current, onStatus])
   return (
     <article className="ch-a enter">
       {showLabel && <div className="ch-nm">Futurely AI</div>}

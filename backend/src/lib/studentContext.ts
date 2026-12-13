@@ -11,6 +11,9 @@ export interface PortalData {
   unweightedGpa: number | null
   classRank: string | null
   courseList: string[]
+  // Name of the grading period courseList comes from (e.g. "2nd Six Weeks"),
+  // as HAC labels it; null when unknown.
+  currentGradingPeriod: string | null
   transcriptSummary: string
   attendanceSummary: string
   // One entry per semester-course from the full HAC transcript history (not
@@ -20,6 +23,16 @@ export interface PortalData {
   // empty Course/Grade tables.
   courseCredits: Array<{ name: string; credits: number; passed: boolean }>
 }
+
+// The cache holds one classwork entry per grading period the student has
+// opened: `classwork:<period>` when a period was picked on the Grades page,
+// and `classwork:__default__` for the portal's default view, which is the
+// current period (background sync rewrites it on every run). Only the
+// default entry is the current period: a `classwork:<period>` entry's own
+// currentPeriod field is just the period that was requested. So the current
+// grades come from this key alone; if it is missing, there are none, rather
+// than grades from some other period.
+export const CURRENT_CLASSWORK_KEY = 'classwork:__default__'
 
 // Read all available portal data from the HAC/PowerSchool cache
 export async function getPortalData(userId: number): Promise<PortalData | null> {
@@ -66,21 +79,22 @@ export async function getPortalData(userId: number): Promise<PortalData | null> 
       }))
     )
 
-    // Current course grades
+    // Current course grades — always the current grading period. See
+    // CURRENT_CLASSWORK_KEY for why no other classwork: entry is used.
     let courseList: string[] = []
-    const classworkKey = Object.keys(cache).find(k => k.startsWith('classwork:'))
-    if (classworkKey) {
-      const classwork = cache[classworkKey].data as {
-        classes?: Array<{ name?: string; average?: string | null; letterGrade?: string | null }>
-      } | undefined
-      if (classwork?.classes) {
-        courseList = classwork.classes
-          .filter(c => c.name && (c.average != null || c.letterGrade != null))
-          .map(c => {
-            const grade = c.letterGrade ? `${c.letterGrade} (${c.average ?? '?'}%)` : `${c.average}%`
-            return `${c.name}: ${grade}`
-          })
-      }
+    let currentGradingPeriod: string | null = null
+    const classwork = cache[CURRENT_CLASSWORK_KEY]?.data as {
+      classes?: Array<{ name?: string; average?: string | null; letterGrade?: string | null }>
+      currentPeriod?: string
+    } | undefined
+    if (classwork?.classes) {
+      courseList = classwork.classes
+        .filter(c => c.name && (c.average != null || c.letterGrade != null))
+        .map(c => {
+          const grade = c.letterGrade ? `${c.letterGrade} (${c.average ?? '?'}%)` : `${c.average}%`
+          return `${c.name}: ${grade}`
+        })
+      currentGradingPeriod = classwork.currentPeriod?.trim() || null
     }
 
     // Attendance summary (month 0 = current month)
@@ -95,7 +109,7 @@ export async function getPortalData(userId: number): Promise<PortalData | null> 
       attendanceSummary = `${month}: ${s.absences} absence(s), ${s.excused} excused, ${s.tardies} tardy(ies)`
     }
 
-    return { weightedGpa, unweightedGpa, classRank, courseList, transcriptSummary, attendanceSummary, courseCredits }
+    return { weightedGpa, unweightedGpa, classRank, courseList, currentGradingPeriod, transcriptSummary, attendanceSummary, courseCredits }
   } catch { return null }
 }
 
