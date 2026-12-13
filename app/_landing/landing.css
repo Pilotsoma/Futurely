@@ -1,0 +1,748 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   myFuturely landing page. Everything is scoped under .lp (or html:has(.lp)),
+   because Next keeps page CSS loaded after client navigation to other routes.
+   Reduced motion = html.lp-static: the OS setting or html.reduce-motion (the app's own toggle).
+   Motion-only starting states live in one block below; the static layout is at the end.
+   ───────────────────────────────────────────────────────────────────────────── */
+
+.lp {
+  /* Night (Scenes 1–3) */
+  --night-0: #0B0C10;
+  --night-1: #15171D;
+  --lamp: #E9A867;
+  --paper: #EFE9DD;
+  /* Dawn (Scene 4) */
+  --dawn-0: #1C2638;
+  --dawn-1: #4E6584;
+  --dawn-2: #A9BCD3;
+  /* Sunrise (Scenes 5–7) */
+  --sun-0: #FBF6EE;
+  --sun-1: #F6DDB4;
+  --sun-2: #EDB872;
+  /* The climb (Scene 4): deep dawn blues to the pale peach at the top of clouds-above-back.webp.
+     Saturated through the middle, so the blend never passes through grey or slate. */
+  --rise-1: #19365F;
+  --rise-2: #24508A;
+  --rise-3: #5C93D0;
+  --rise-4: #B9D7EE;
+  --rise-5: #F1ECE0;
+  --sky-peach: #EDE1CB;
+  /* Ink */
+  --ink: #12141A;
+  --ink-soft: #4A4F5C;
+  --snow: #F4F1EA;
+  --snow-soft: #A7A9B0;
+
+  --sky: var(--night-0);
+  --gutter: 8vw;
+  --nav-h: 72px;
+  --ease-out: cubic-bezier(0.25, 0.46, 0.45, 0.94); /* power2.out */
+  --safe-top: calc(var(--nav-h) + 32px); /* scene text never sits under the nav */
+
+  position: relative;
+  min-height: 100vh;
+  color: var(--snow);
+  font-family: var(--font-gs), ui-sans-serif, system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.55;
+  font-kerning: normal;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Overscroll and the first paint show night, not the app's light theme. */
+html:has(.lp),
+html:has(.lp) body { background: #0B0C10; }
+
+.lp *, .lp *::before, .lp *::after { box-sizing: border-box; }
+:where(.lp) a { color: inherit; text-decoration: none; }
+:where(.lp) :is(ol, ul) { list-style: none; margin: 0; padding: 0; }
+.lp :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 2px; }
+
+/* ── Type scale (section 3) ─────────────────────────────────────────────────── */
+/* 6.2vw: the hero's longest line ("and no idea what comes next.", 13.02em) must fit the 84vw content width. */
+.lp-display { font-size: clamp(56px, 6.2vw, 112px); font-weight: 600; line-height: 0.95; letter-spacing: -0.035em; margin: 0; }
+.lp-h2 { font-size: clamp(40px, 5.5vw, 88px); font-weight: 600; line-height: 1; letter-spacing: -0.03em; margin: 0; }
+.lp-h3 { font-size: clamp(26px, 2.6vw, 40px); font-weight: 500; line-height: 1.1; letter-spacing: -0.02em; margin: 0; }
+.lp-body-lg { font-size: clamp(18px, 1.4vw, 22px); font-weight: 400; line-height: 1.5; letter-spacing: -0.005em; max-width: 34ch; margin: 0; }
+.lp-label { font-size: 14px; font-weight: 500; line-height: 1.3; margin: 0; }
+.lp-line { padding-bottom: 0.04em; } /* keeps descenders inside the reveal mask */
+
+.lp-visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
+
+
+/* ── Sky and grain ──────────────────────────────────────────────────────────── */
+.lp-sky { position: fixed; inset: 0; z-index: 0; background: var(--sky); pointer-events: none; }
+/* Scene 4's clouds (RiseSea.tsx): the real cloud sea and the drifting cut-out clouds, fixed behind the scenes. */
+.lp-rise-sea { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; visibility: hidden; }
+/* The clouds thin out under the nav band, so they never pass behind its text. */
+/* Two masks, multiplied: the clouds thin out under the nav band, and while the line is on screen they
+   fade only in a soft ellipse around it (--thin 0 → 1; position and size measured from the title, RiseSea). */
+.lp-rise__drift {
+  position: absolute; inset: 0;
+  --thin: 0; --tx: 30vw; --trx: 40vw; --try: 25vh;
+  mask-image:
+    linear-gradient(180deg, transparent 16px, rgba(0, 0, 0, 0.45) 90px, #000 190px),
+    radial-gradient(var(--trx) var(--try) at var(--tx) 50%, rgb(0 0 0 / calc(1 - 0.72 * var(--thin))) 58%, #000 100%);
+  mask-composite: intersect;
+}
+/* Left and width are inline (RiseSea's CLOUDS); GSAP moves the wrapper, the art inside is mirrored or blurred. */
+.lp-rise__cloud { position: absolute; top: 0; will-change: transform, opacity; }
+.lp-rise__art { position: relative; }
+/* cloud-1's base is a straight soft band; the ellipse rounds off its ends so it never reads as a strip.
+   The upper silhouette sits well inside the opaque part. */
+.lp-rise__art--1 { mask-image: radial-gradient(60% 75% at 50% 32%, #000 62%, transparent 100%); }
+/* cloud-2's dense right side ends in a feathered oval that runs into the image edge (up to 20% alpha in the
+   last column). A long fade from just past the middle dissolves it into haze, so it never reads as a cut. */
+.lp-rise__art--2 { mask-image: linear-gradient(90deg, #000 55%, transparent 97%); }
+.lp-rise__art img { display: block; width: 100%; height: auto; }
+.lp-rise__art .lp-rise__warm { position: absolute; inset: 0; opacity: 0; }
+/* Dawn-blue glow that rises with the sea, just above and under the photo's faded top edge. Without it
+   the photo's peach sky fades straight into the deep blue and the mix reads grey; with it the edge goes
+   blue → light blue → peach. It ends under the opaque photo, so it has no lower edge of its own, and
+   RiseSea fades it out before the handoff, where the sky has turned peach. */
+.lp-rise__bridge {
+  --w: max(100vw, 125vh);
+  position: absolute; left: 0; right: 0;
+  top: calc(52% - 0.338 * var(--w) / 1.5 - 34vh);
+  height: calc(34vh + 0.26 * var(--w) / 1.5);
+  background: linear-gradient(180deg, transparent, var(--rise-3) 48%, var(--rise-4) 78%);
+}
+.lp main { position: relative; z-index: 1; }
+.lp-grain {
+  position: fixed; inset: -50%; z-index: 60; pointer-events: none; opacity: 0.04;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ── Buttons (section 6) ────────────────────────────────────────────────────── */
+.lp-pill {
+  display: inline-flex; align-items: center; gap: 10px;
+  height: 52px; padding: 0 28px; border-radius: 999px;
+  font-size: 16px; font-weight: 500; line-height: 1; white-space: nowrap;
+  transition: transform 0.3s var(--ease-out), background-color 0.4s ease, color 0.4s ease;
+}
+.lp-pill__arrow { display: inline-block; transition: transform 0.3s var(--ease-out); }
+.lp-pill:hover { transform: scale(1.02); }
+.lp-pill:hover .lp-pill__arrow { transform: translateX(4px); }
+.lp-pill--dark, .lp-nav[data-tone="dark"] .lp-pill--auto { background: var(--snow); color: var(--ink); }
+.lp-pill--light, .lp-nav[data-tone="light"] .lp-pill--auto { background: var(--ink); color: var(--snow); }
+/* The ring takes the pill's own fill, which is the colour that stands out from the scene behind it. */
+.lp-pill--dark:focus-visible, .lp-nav[data-tone="dark"] .lp-pill--auto:focus-visible { outline-color: var(--snow); }
+.lp-pill--light:focus-visible, .lp-nav[data-tone="light"] .lp-pill--auto:focus-visible { outline-color: var(--ink); }
+
+/* ── Nav (section 6) ────────────────────────────────────────────────────────── */
+.lp-nav {
+  position: fixed; inset: 0 0 auto; z-index: 50; height: var(--nav-h);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 var(--gutter);
+  color: var(--snow);
+  transition: color 0.4s ease;
+}
+.lp-nav[data-tone="light"] { color: var(--ink); }
+.lp-nav__mark { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+.lp-nav__links { display: flex; align-items: center; gap: 32px; }
+.lp-nav__link { font-size: 15px; font-weight: 500; padding: 12px 0; }
+.lp-nav__link:hover { opacity: 0.72; }
+.lp-nav__cta { height: 44px; padding: 0 22px; font-size: 15px; }
+
+/* ── Placeholders (section 0) ───────────────────────────────────────────────── */
+.lp-ph {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  text-align: center; padding: 24px;
+  background: #111217; color: rgba(244, 241, 234, 0.55);
+  outline: 1px dashed rgba(244, 241, 234, 0.14); outline-offset: -1px;
+}
+.lp-ph--light { background: #EDE6DA; color: rgba(18, 20, 26, 0.5); outline-color: rgba(18, 20, 26, 0.16); }
+.lp-ph__file { font-size: 15px; font-weight: 500; }
+.lp-ph__note { font-size: 13px; }
+/* Placeholder labels (file names) only with ?debug in the URL (html.lp-debug, staticMode.ts). */
+html:not(.lp-debug) .lp :is(.lp-ph__file, .lp-ph__note, .s-feat__asset) { display: none; }
+
+/* ═════════════════════════════════════════════════════════════════════════════
+   Scenes 1–2: the desk and the transcript
+   ═════════════════════════════════════════════════════════════════════════════ */
+.s-desk__stage { position: relative; height: 100vh; height: 100svh; overflow: hidden; }
+
+/* The night desk photo (desk-night.webp, 16:9), cover-fitted. --img-w/--img-h are its rendered size (set from
+   the frame by laptop.ts; the fallbacks are the same formula), so a point at (x, y) in the photo sits at
+   50% + (x − 0.5) × --img-w across and 50% + (y − 0.5) × --img-h down. */
+.s-desk__media, .s-desk__frame, .s-desk__zoom, .s-desk__ui, .s-desk__photo { position: absolute; inset: 0; width: 100%; height: 100%; }
+.s-desk__frame { --img-w: max(100vw, 177.78vh); --img-h: max(56.25vw, 100vh); overflow: hidden; background: var(--night-0); }
+/* Both layers get the same push-in transform (deskTimeline.ts), origin top-left. The photo layer is a
+   composited bitmap; the screen layer is not, so its text re-rasterises sharp as it grows. */
+.s-desk__zoom, .s-desk__ui { transform-origin: 0 0; }
+.s-desk__zoom { will-change: transform; }
+.s-desk__ui { pointer-events: none; }
+.s-desk__photo { display: block; object-fit: cover; }
+/* The lamp's light on the wall behind the laptop, breathing very slightly (SceneDesk.tsx). */
+.s-desk__lamp {
+  position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
+  background: radial-gradient(calc(0.2 * var(--img-w)) calc(0.3 * var(--img-h)) at calc(50% + 0.14 * var(--img-w)) calc(50% - 0.2 * var(--img-h)),
+    rgba(233, 168, 103, 0.14), rgba(233, 168, 103, 0.04) 55%, transparent 75%);
+}
+
+/* The laptop screen: a browser window laid out at design size (--scr-w × --scr-h, laptop.ts) and scaled by
+   --scr-k onto the photo's display. Dark chrome, a dimmed warm page: never brighter than the lamp-lit wall. */
+.scr {
+  --scr-ink: #D9D3C7; --scr-ink-soft: #8E8B85;
+  position: absolute; left: var(--scr-x, 858.3px); top: var(--scr-y, 322.5px);
+  width: var(--scr-w, 1662.4px); height: var(--scr-h, 1040.2px);
+  transform: scale(var(--scr-k, 0.14336)); transform-origin: 0 0;
+  display: flex; flex-direction: column; overflow: hidden;
+  border-radius: 14px 14px 0 0; background: #15161A; color: var(--scr-ink);
+  font-size: 13px; line-height: 1;
+}
+.scr__tabs { flex: none; height: 40px; display: flex; align-items: flex-end; gap: 2px; padding: 0 12px; background: #0F1013; }
+.scr__tab {
+  flex: 1 1 0; min-width: 0; height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 12px;
+  border-radius: 9px 9px 0 0; color: var(--scr-ink-soft); font-weight: 500;
+}
+.scr__tab + .scr__tab:not(.is-on) { box-shadow: -1px 0 0 rgba(255, 255, 255, 0.07); }
+.scr__tab.is-on { flex-grow: 1.35; background: #22242A; color: var(--scr-ink); box-shadow: none; }
+.scr__fav { flex: none; width: 13px; height: 13px; border-radius: 3px; background: #4A4C53; }
+.scr__tab.is-on .scr__fav { background: #8C8579; }
+.scr__title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.scr__new { flex: none; width: 32px; height: 32px; display: grid; place-items: center; color: var(--scr-ink-soft); font-size: 18px; }
+.scr__bar { flex: none; height: 40px; display: flex; align-items: center; gap: 18px; padding: 0 18px; background: #22242A; }
+.scr__nav { color: var(--scr-ink-soft); font-size: 16px; }
+.scr__url { flex: 1; height: 28px; display: flex; align-items: center; padding: 0 16px; border-radius: 14px; background: #15161A; color: var(--scr-ink); }
+.scr__pages { color: var(--scr-ink-soft); font-variant-numeric: tabular-nums; }
+.scr__view { flex: 1; display: flex; align-items: center; justify-content: center; background: #15161A; }
+/* The page: Scene 2's sheet (.tx) value for value. */
+.scr__page {
+  position: relative; flex: none; width: 640px; height: 492px; border-radius: 2px; color: var(--ink); line-height: normal;
+  background: radial-gradient(120% 90% at 30% 20%, rgba(255, 255, 255, 0.35), transparent 60%), var(--paper);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.3), 0 10px 24px rgba(0, 0, 0, 0.32), 0 40px 90px rgba(0, 0, 0, 0.38);
+}
+.scr__head, .scr__cols, .scr__lines, .scr__rows { position: absolute; left: 44px; right: 44px; }
+.scr__head, .scr__cols { display: flex; justify-content: space-between; font-weight: 500; color: var(--ink-soft); }
+.scr__head { top: 34px; font-size: 14px; }
+.scr__cols { top: 82px; padding-bottom: 8px; font-size: 13px; border-bottom: 1.5px solid rgba(18, 20, 26, 0.55); }
+.scr__lines {
+  top: 112px; height: 336px;
+  background: repeating-linear-gradient(to bottom, transparent 0 47px, rgba(18, 20, 26, 0.14) 47px 48px);
+}
+.scr__rows { top: 112px; margin: 0; padding: 0; list-style: none; }
+.scr__rows li {
+  height: 48px; display: flex; align-items: center; justify-content: space-between;
+  font-size: 17px; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: 0.005em; white-space: nowrap;
+}
+/* Lamp-lit, not backlit: a warm dark veil (lifted during the push-in) and a soft falloff to the edges. */
+.scr__dim {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(90% 90% at 50% 45%, transparent 55%, rgba(8, 5, 2, 0.3)), rgba(38, 20, 2, 0.48);
+}
+/* The screen's light on the bezel and the wall around it, very faint. */
+.scr-glow {
+  position: absolute; pointer-events: none; mix-blend-mode: screen;
+  left: calc(50% + 0.0365 * var(--img-w)); top: calc(50% - 0.226 * var(--img-h));
+  width: calc(0.25 * var(--img-w)); height: calc(0.33 * var(--img-h));
+  background: radial-gradient(closest-side, rgba(214, 204, 186, 0.09), rgba(214, 204, 186, 0.03) 60%, transparent);
+}
+/* One sticky note on the lower bezel (just below the display's edge, so it never shows in the zoomed-in
+   frame), in the same lamp light: no brighter than the wall behind the laptop. */
+.scr-note {
+  position: absolute; left: calc(50% + 0.094 * var(--img-w)); top: calc(50% + 0.0248 * var(--img-h));
+  width: calc(0.0122 * var(--img-w)); height: calc(0.0122 * var(--img-w));
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  padding: calc(0.001 * var(--img-w)); box-sizing: border-box;
+  transform: rotate(-4deg); transform-origin: 50% 0;
+  font-size: calc(0.0021 * var(--img-w)); font-weight: 500; line-height: 1.1; color: rgba(34, 22, 6, 0.85);
+  background: linear-gradient(165deg, #94773A, #725A27);
+  box-shadow: 0 calc(0.0006 * var(--img-w)) calc(0.0016 * var(--img-w)) rgba(0, 0, 0, 0.5);
+}
+
+.s-desk__hero {
+  /* Never lower than the scroll cue's top (28px + cue ≈ 106px) plus breathing room. */
+  position: absolute; left: var(--gutter); right: var(--gutter); bottom: max(12vh, 180px); z-index: 2;
+}
+.s-desk__time { color: var(--lamp); margin-bottom: 22px; font-variant-numeric: tabular-nums; }
+.lp-hero-line { display: block; white-space: nowrap; }
+
+.s-desk__cue {
+  position: absolute; left: 50%; bottom: 28px; z-index: 2; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 12px; color: var(--snow-soft);
+}
+.s-desk__cue i { position: relative; display: block; width: 1px; height: 48px; overflow: hidden; background: rgba(167, 169, 176, 0.28); }
+.s-desk__cue b { position: absolute; left: 0; top: 0; width: 1px; height: 16px; background: var(--snow); }
+
+/* The transcript sheet */
+.tx {
+  --row-h: 48px;
+  --tx-font: 17px;
+  --tx-pad-x: 44px;
+  --tx-head: 112px;
+  position: absolute; z-index: 3; inset: 0;
+  width: min(640px, 88vw); height: fit-content; margin: auto;
+  padding: var(--tx-head) var(--tx-pad-x) 44px;
+  color: var(--ink);
+}
+.tx__sheet {
+  position: absolute; inset: 0; border-radius: 2px;
+  background:
+    radial-gradient(120% 90% at 30% 20%, rgba(255, 255, 255, 0.35), transparent 60%),
+    var(--paper);
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.3),
+    0 10px 24px rgba(0, 0, 0, 0.32),
+    0 40px 90px rgba(0, 0, 0, 0.38);
+}
+.tx__head, .tx__cols {
+  position: absolute; left: var(--tx-pad-x); right: var(--tx-pad-x);
+  display: flex; justify-content: space-between;
+}
+.tx__head { top: 34px; font-size: 14px; font-weight: 500; color: var(--ink-soft); }
+.tx__cols {
+  top: calc(var(--tx-head) - 30px); padding-bottom: 8px;
+  font-size: 13px; font-weight: 500; color: var(--ink-soft);
+  border-bottom: 1.5px solid rgba(18, 20, 26, 0.55);
+}
+.tx__lines {
+  position: absolute; left: var(--tx-pad-x); right: var(--tx-pad-x); top: var(--tx-head);
+  height: calc(var(--row-h) * 7);
+  background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--row-h) - 1px), rgba(18, 20, 26, 0.14) calc(var(--row-h) - 1px) var(--row-h));
+}
+.tx__rows { position: relative; }
+.tx__row {
+  position: relative; height: var(--row-h);
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: var(--tx-font); font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: 0.005em;
+  transform-origin: 50% 50%;
+}
+/* 4px short of the row pitch, so neighbouring strips never touch while they lift (scale 1.03). */
+.tx__strip { position: absolute; inset: 2px -10px 3px; background: var(--paper); border-radius: 1px; }
+.tx__shadow {
+  position: absolute; inset: 0; opacity: 0; border-radius: 1px;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.28), 0 18px 36px rgba(0, 0, 0, 0.22);
+}
+.tx__name, .tx__grade { position: relative; white-space: nowrap; will-change: transform; }
+.tx__thread {
+  position: absolute; left: var(--tx-pad-x); right: var(--tx-pad-x);
+  top: calc(var(--tx-head) + var(--row-h) * var(--thread-row) - 2px);
+  height: 2px; background: var(--lamp); opacity: 0; transform-origin: 0 50%;
+}
+
+/* Scene 2 copy */
+.s-desk__copy,
+.insight {
+  /* Two columns, each centred vertically without transforms (layoutOffset ignores transforms). */
+  position: absolute; top: 0; bottom: 0; height: fit-content; margin: auto 0;
+}
+.s-desk__copy { z-index: 4; left: var(--gutter); width: 44vw; pointer-events: none; }
+.s-desk__sub { color: var(--snow-soft); margin-top: 28px; }
+
+/* Insight view */
+.insight { z-index: 2; right: var(--gutter); width: 38vw; }
+.insight__chart { margin: 0 0 40px; }
+.insight__caption { color: var(--snow-soft); margin-bottom: 8px; }
+.insight__plot { position: relative; }
+.insight__plot svg { display: block; width: 100%; height: auto; overflow: visible; }
+.insight__axis { stroke: rgba(244, 241, 234, 0.16); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.insight__path {
+  fill: none; stroke: var(--snow); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 1;
+}
+.insight__dot { fill: var(--night-0); stroke: var(--snow); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.insight__dot:last-of-type { fill: var(--lamp); stroke: var(--lamp); }
+.insight__value { position: absolute; width: 0; height: 0; }
+.insight__gpa {
+  position: absolute; left: 0; bottom: 12px; transform: translateX(-50%);
+  font-size: 14px; font-weight: 500; color: var(--snow); font-variant-numeric: tabular-nums;
+}
+.insight__terms { position: relative; height: 18px; margin-top: 2px; }
+.insight__terms .insight__value { top: 0; width: auto; height: auto; transform: translateX(-50%); white-space: nowrap; font-size: 13px; color: var(--snow-soft); }
+.insight__groups { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.insight__heading { color: var(--snow-soft); margin-bottom: 14px; }
+.insight__group ul { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.insight__group ul { gap: 12px; }
+/* A strip torn from the transcript: same paper, ragged ends, a soft shadow, a small tilt. */
+.chip {
+  position: relative; display: inline-flex; align-items: center; gap: 14px;
+  height: 44px; padding: 0 18px;
+  font-size: 17px; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: 0.005em; color: var(--ink);
+  transform: rotate(var(--tilt, 0deg));
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.3)) drop-shadow(0 8px 14px rgba(0, 0, 0, 0.32));
+}
+.chip__bg {
+  position: absolute; inset: 0;
+  background: radial-gradient(120% 140% at 30% 20%, rgba(255, 255, 255, 0.3), transparent 60%), var(--paper);
+  clip-path: polygon(3px 0, calc(100% - 2px) 1px, 100% 24%, calc(100% - 3px) 47%, 100% 73%, calc(100% - 1px) 100%,
+    2px calc(100% - 1px), 0 78%, 3px 55%, 1px 31%);
+}
+.chip__name, .chip__grade { position: relative; white-space: nowrap; }
+.chip__grade { color: var(--ink-soft); }
+
+
+/* ── Motion-only starting states (GSAP takes over inline) ───────────────────── */
+/* Not with html.lp-static (reduced motion), where everything starts visible. */
+html:not(.lp-static) .lp [data-reveal] { visibility: hidden; }
+html:not(.lp-static) .lp .s-desk__media { opacity: 0; }
+html:not(.lp-static) .lp .tx { opacity: 0; }
+/* Scenes that overlap their predecessor would sit over the hero until the pins exist (first paint), then
+   jump far down the page (layout shift). Hidden until each scene has set itself up; the stages of
+   Scenes 4–5 stay hidden until their pins start. */
+html:not(.lp-static) .lp .s-path,
+html:not(.lp-static) .lp .s-rise,
+html:not(.lp-static) .lp .s-feat { visibility: hidden; }
+html:not(.lp-static) .lp .s-rise__stage,
+html:not(.lp-static) .lp .s-feat__stage { visibility: hidden; }
+html:not(.lp-static) .lp .chip__name,
+html:not(.lp-static) .lp .chip__grade { visibility: hidden; }
+html:not(.lp-static) .lp .chip__bg,
+html:not(.lp-static) .lp .insight__caption,
+html:not(.lp-static) .lp .insight__heading,
+html:not(.lp-static) .lp .insight__dot,
+html:not(.lp-static) .lp .insight__value,
+html:not(.lp-static) .lp .insight__axis { opacity: 0; }
+html:not(.lp-static) .lp .insight__path { stroke-dashoffset: 1; opacity: 0; }
+html:not(.lp-static) .lp .s-feat__shot,
+html:not(.lp-static) .lp .s-feat__body,
+html:not(.lp-static) .lp .s-end__media,
+html:not(.lp-static) .lp .s-end__follow { opacity: 0; }
+
+/* ═════════════════════════════════════════════════════════════════════════════
+   Scene 3: the line becomes a path
+   ═════════════════════════════════════════════════════════════════════════════ */
+/* Overlaps the last viewport of Scene 2's pin, so the path starts where the glowing line rests. */
+.s-path { position: relative; margin-top: -100vh; margin-top: -100svh; }
+.s-path__stage { position: relative; height: 100vh; height: 100svh; overflow: hidden; isolation: isolate; }
+
+/* The camera: everything on the desk, moved as one piece by the exit. */
+.s-path__camera { position: absolute; inset: 0; will-change: transform, opacity; }
+/* Soft top edge during the exit only (--exit-fade is 0 until then, pathTimeline.ts). */
+html:not(.lp-static) .s-path__camera { mask-image: linear-gradient(180deg, transparent 0, #000 calc(var(--exit-fade, 0) * 1px)); }
+
+/* The desk, drawn in code: warm dark wood fibres and lamp spill. */
+.s-path__desk { position: absolute; inset: 0 auto 0 0; z-index: 0; will-change: transform; }
+.s-path__surface {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(40% 70% at 9% 42%, rgba(233, 168, 103, 0.13), transparent 72%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='900'%3E%3Cfilter id='w' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.0025 0.06' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.42 0 0 0 0 0.3 0 0 0 0 0.2 0 0 0 0.38 -0.09'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E") 0 0 / 900px 900px,
+    linear-gradient(180deg, #1A1611, #110F0C);
+}
+.s-path__shadow {
+  position: absolute; opacity: 0; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0.3) 62%, transparent);
+}
+.s-path__svg { position: absolute; left: 0; top: 0; overflow: visible; }
+/* Pencil: a wobbling main stroke plus a fainter second pass, like a line drawn twice. */
+.s-path__line { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; opacity: 0.9; }
+.s-path__line--ghost { stroke-width: 1.1; opacity: 0.4; }
+
+.s-path__dawn { position: absolute; inset: 0; z-index: 1; background: var(--dawn-0); opacity: 0; pointer-events: none; }
+.s-path__vignette {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: radial-gradient(130% 100% at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.42));
+}
+
+/* The objects: a little faster than the desk. Box, size and angle are set per stop in pathTimeline.ts. */
+.s-path__track { position: absolute; inset: 0 auto 0 0; z-index: 2; will-change: transform; }
+.s-path__stop { position: absolute; }
+.s-path__object { position: absolute; inset: 0; }
+.s-path__scale {
+  position: absolute; left: 50%; top: 50%; width: 340px; height: 300px; margin: -150px 0 0 -170px;
+  transform: rotate(var(--obj-angle, 0deg)) scale(var(--obj-s, 1));
+}
+.s-path__text { position: absolute; width: min(320px, 24vw); }
+.s-path__when { color: var(--lamp); margin-bottom: 6px; }
+.s-path__copy { color: var(--snow); max-width: 16em; text-wrap: balance; }
+
+/* ── Objects: paper in lamplight ─────────────────────────────────────────────── */
+.obj {
+  --obj-paper: #EFE9DD;
+  --obj-white: #F3F0EA;
+  --obj-ink: #2A2D35;
+  --obj-pencil: #5A5E69;
+  --obj-red: #A8432F;
+  --obj-rule: #8FA7C4;
+  position: absolute; inset: 0; color: var(--obj-ink); font-variant-numeric: tabular-nums;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35)) drop-shadow(0 18px 26px rgba(0, 0, 0, 0.45));
+}
+.obj p { margin: 0; }
+.obj-ink { position: absolute; fill: none; stroke: var(--obj-red); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.obj-ink-text { color: var(--obj-red); font-weight: 500; }
+
+/* 1. Torn calendar page */
+.obj-cal__sheet {
+  position: absolute; left: 22px; right: 22px; bottom: 0; height: 270px; padding: 30px 22px 18px;
+  background: linear-gradient(180deg, #F4EFE5, var(--obj-paper));
+  transform: rotate(-2.5deg);
+}
+.obj-cal__month { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 12px !important; }
+.obj-cal__grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 6px; list-style: none; margin: 0; padding: 0; }
+.obj-cal__head { font-size: 10px; font-weight: 500; color: var(--obj-pencil); padding-bottom: 4px; border-bottom: 1px solid rgba(42, 45, 53, 0.15); }
+.obj-cal__day { position: relative; font-size: 12px; font-weight: 500; height: 26px; line-height: 26px; }
+.obj-cal__day--test { color: var(--obj-ink); }
+.obj-cal__circle { left: -14px; top: -6px; width: 42px; height: 34px; transform: rotate(-6deg); }
+.obj-cal__note { position: absolute; right: 18px; top: 26px; font-size: 13px; transform: rotate(-5deg); }
+
+/* 2. Printed acceptance email */
+.obj-mail__sheet {
+  position: absolute; left: 42px; right: 42px; bottom: 0; height: 296px; padding: 14px 20px;
+  background: var(--obj-white); transform: rotate(2deg); overflow: hidden;
+}
+.obj-mail__print { display: flex; justify-content: space-between; font-size: 8px; color: var(--obj-pencil); }
+.obj-mail__foot { position: absolute; left: 20px; right: 20px; bottom: 10px; justify-content: flex-end; }
+.obj-mail__meta { margin: 14px 0 12px; padding-bottom: 10px; border-bottom: 1px solid rgba(42, 45, 53, 0.18); font-size: 9.5px; line-height: 1.6; }
+.obj-mail__meta div { display: flex; gap: 8px; }
+.obj-mail__meta dt { width: 44px; color: var(--obj-pencil); }
+.obj-mail__meta dd { margin: 0; }
+.obj-mail__subject { font-weight: 600; }
+.obj-mail__body { font-size: 10px; line-height: 1.6; display: grid; gap: 8px; }
+.obj-mail__crease {
+  position: absolute; left: 0; right: 0; top: 34%; height: 10px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.5) 45%, rgba(0, 0, 0, 0.04));
+}
+
+/* 3. Essay draft and the college list */
+.obj-essay__sheet {
+  position: absolute; left: 0; width: 250px; bottom: 16px; height: 280px; padding: 18px 34px 16px 20px;
+  background: var(--obj-white); transform: rotate(-2deg);
+}
+.obj-essay__title { font-size: 10px; font-weight: 600; color: var(--obj-pencil); margin-bottom: 10px !important; }
+.obj-essay__text { font-size: 9.5px; line-height: 2.05; margin-bottom: 6px !important; }
+/* Extra leading on the edited paragraph leaves room for the insertion between lines. */
+.obj-essay__text:not(.obj-essay__fade) { line-height: 2.4; }
+.obj-essay__fade { opacity: 0.55; }
+.obj-strike { text-decoration: line-through; text-decoration-color: var(--obj-red); text-decoration-thickness: 1.4px; }
+.obj-caret { position: relative; display: inline-block; width: 0; height: 22px; }
+/* The caret box rises 22px above the baseline, opening its line a little: the mark hangs at the baseline, the insertion floats in the gap above. */
+.obj-caret::before { content: '‸'; position: absolute; left: -3px; top: 18px; color: var(--obj-red); font-size: 11px; line-height: 1; }
+.obj-caret__ins { position: absolute; left: -16px; top: 1px; font-size: 8.5px; line-height: 1; white-space: nowrap; transform: rotate(-2deg); }
+.obj-essay__margin { position: absolute; right: -6px; top: 64px; width: 40px; font-size: 9.5px; line-height: 1.25; transform: rotate(6deg); }
+.obj-essay__bracket { right: 30px; top: 56px; width: 8px; height: 56px; }
+.obj-card {
+  position: absolute; right: 0; bottom: 0; width: 176px; height: 118px; padding: 12px 14px;
+  background:
+    linear-gradient(180deg, transparent 27px, rgba(168, 67, 47, 0.55) 27px 28px, transparent 28px),
+    repeating-linear-gradient(180deg, transparent 0 17px, rgba(143, 167, 196, 0.5) 17px 18px) 0 28px / 100% calc(100% - 28px) no-repeat,
+    #FBFAF6;
+  transform: rotate(4deg);
+}
+.obj-card__title { font-size: 11px; font-weight: 600; margin-bottom: 7px !important; }
+.obj-card ol { list-style: none; margin: 0; padding: 0; font-size: 9.5px; line-height: 18px; font-weight: 500; }
+
+/* 4. Envelope, letter sliding out */
+.obj-env { --env-w: 300px; --env-h: 168px; }
+.obj-env__back, .obj-env__front, .obj-env__flap { position: absolute; left: 20px; width: var(--env-w); }
+.obj-env__back { bottom: 0; height: var(--env-h); background: #DCCFB8; }
+.obj-env__flap {
+  bottom: var(--env-h); height: 92px; background: #D3C5AC;
+  clip-path: polygon(0 100%, 50% 0, 100% 100%);
+}
+.obj-env__letter {
+  position: absolute; left: 36px; width: calc(var(--env-w) - 32px); bottom: 12px; height: 236px; padding: 16px 18px;
+  background: var(--obj-white); box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.04);
+}
+.obj-env__from { font-size: 9px; font-weight: 600; color: var(--obj-pencil); margin-bottom: 14px !important; }
+.obj-env__line { font-size: 10px; line-height: 1.6; }
+.obj-env__big { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; margin: 4px 0 !important; }
+.obj-env__front { bottom: 0; height: 120px; overflow: visible; }
+.obj-env__pocket { fill: #E6DAC4; }
+.obj-env__fold { fill: none; stroke: rgba(42, 45, 53, 0.12); stroke-width: 1; }
+
+/* ═════════════════════════════════════════════════════════════════════════════
+   Scene 4: rising
+   ═════════════════════════════════════════════════════════════════════════════ */
+/* Overlaps Scene 3's last viewport, so the climb starts the moment Scene 3's pin ends. */
+.s-rise { position: relative; margin-top: -100vh; margin-top: -100svh; }
+.s-rise__stage { position: relative; height: 100vh; height: 100svh; overflow: hidden; }
+.s-rise__title { position: absolute; left: var(--gutter); top: 50%; transform: translateY(-50%); max-width: 14ch; color: var(--snow); }
+/* A very soft, wide shadow behind the line, in the sky's own deep blue, so it reads over passing white clouds.
+   It fades in with the reveal (--shade, SceneRise); the transform above keeps it behind the letters. */
+.s-rise__title::before {
+  content: ''; position: absolute; inset: -70% -28%; z-index: -1; pointer-events: none;
+  background: radial-gradient(closest-side, rgb(13 31 62 / 0.34), rgb(13 31 62 / 0.18) 50%, rgb(13 31 62 / 0.06) 78%, transparent);
+  opacity: var(--shade, 0);
+}
+
+/* ═════════════════════════════════════════════════════════════════════════════
+   Scene 5: above the clouds
+   ═════════════════════════════════════════════════════════════════════════════ */
+/* Overlaps Scene 4's last viewport, so this pin starts where Scene 4's ends; its layers fade in over the rise's clouds. */
+.s-feat { position: relative; color: var(--ink); margin-top: -100vh; margin-top: -100svh; }
+.s-feat__stage { position: relative; height: 100vh; height: 100svh; overflow: hidden; isolation: isolate; }
+/* Gold haze along the horizon, where the cloud sea meets the sky. */
+.s-feat__glow {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(130% 46% at 50% 60%, rgba(246, 221, 180, 0.9), rgba(246, 221, 180, 0.4) 50%, rgba(246, 221, 180, 0) 78%);
+}
+/* Distant cloud sea: its tops sit just above the screenshots' lower edge. */
+.s-feat__back { position: absolute; left: -4vw; right: -4vw; top: 54%; height: 60%; will-change: transform; }
+/* The photo (clouds-above-back.webp) is a whole frame, sky included, with its horizon 33.8% down.
+   It is placed so the horizon sits at 52% of the screen, where the rise's cloud sea ends, and its own
+   pale sky fades into the cream one above. Width covers the screen and keeps the cloud sea below the
+   bottom edge through the scene's upward drift. */
+.s-feat__back--photo { inset: 0; height: auto; }
+.s-feat__back--photo img {
+  --w: max(100vw, 125vh);
+  position: absolute; left: 50%; top: calc(52% - 0.338 * var(--w) / 1.5);
+  width: var(--w); max-width: none; height: auto;
+  transform: translateX(-50%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 24%);
+}
+.s-feat__sea {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(9% 12% at 4% 14%, rgba(255, 253, 248, 0.95), rgba(255, 253, 248, 0.6) 50%, transparent 74%),
+    radial-gradient(12% 14% at 15% 9%, rgba(255, 253, 248, 0.95), rgba(255, 253, 248, 0.6) 50%, transparent 74%),
+    radial-gradient(10% 12% at 27% 15%, rgba(255, 253, 248, 0.95), rgba(255, 253, 248, 0.6) 50%, transparent 74%),
+    radial-gradient(13% 13% at 40% 8%, rgba(255, 253, 248, 0.95), rgba(255, 253, 248, 0.6) 50%, transparent 74%),
+    radial-gradient(11% 12% at 53% 13%, rgba(255, 253, 248, 0.95), rgba(255, 253, 248, 0.6) 50%, transparent 74%),
+    radial-gradient(12% 14% at 66% 7%, rgba(255, 253, 248, 0.95), rgba(255, 253, 248, 0.6) 50%, transparent 74%),
+    radial-gradient(10% 12% at 78% 12%, rgba(255, 253, 248, 0.95), rgba(255, 253, 248, 0.6) 50%, transparent 74%),
+    radial-gradient(13% 14% at 91% 9%, rgba(255, 253, 248, 0.95), rgba(255, 253, 248, 0.6) 50%, transparent 74%),
+    radial-gradient(14% 10% at 15% 20%, rgba(150, 140, 128, 0.16), transparent 72%),
+    radial-gradient(14% 10% at 40% 19%, rgba(150, 140, 128, 0.16), transparent 72%),
+    radial-gradient(14% 10% at 66% 18%, rgba(150, 140, 128, 0.16), transparent 72%),
+    radial-gradient(14% 10% at 91% 20%, rgba(150, 140, 128, 0.16), transparent 72%),
+    linear-gradient(180deg, transparent 12%, rgba(255, 252, 246, 0.85) 24%, #FFFCF6 60%);
+}
+
+/* All three features share the stage; the timeline brings one up at a time. */
+.s-feat__items { position: absolute; inset: 0; z-index: 2; }
+.s-feat__item {
+  position: absolute; inset: 0;
+  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 5vw; align-items: center;
+  padding: var(--safe-top) var(--gutter) 10vh;
+}
+.s-feat__text { will-change: transform, opacity; }
+.s-feat__title { max-width: 9.5em; text-wrap: balance; }
+.s-feat__body { color: var(--ink-soft); margin-top: 24px; }
+.s-feat__shot { margin: 0; justify-self: end; width: min(100%, calc(62vh * 1.6)); will-change: transform, opacity; }
+.s-feat__img {
+  display: block; width: 100%; height: auto; border-radius: 16px;
+  box-shadow: 0 2px 6px rgba(18, 20, 26, 0.05), 0 40px 90px -24px rgba(18, 20, 26, 0.2);
+  outline: 1px solid rgba(18, 20, 26, 0.06); outline-offset: -1px;
+}
+.s-feat__img.lp-ph { aspect-ratio: 16 / 10; outline-style: dashed; }
+
+/* Front wisps, in two pieces that part around the rising screenshot. Over its lower fifth when parted. */
+.s-feat__front { position: absolute; left: 0; right: 0; top: 53%; height: 60%; z-index: 3; pointer-events: none; will-change: transform; }
+.s-feat__wisp { position: absolute; inset: 0 -10vw; will-change: transform; }
+.s-feat__wisp img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+.s-feat__wisp--l img { mask-image: linear-gradient(90deg, #000 56%, transparent 70%); }
+.s-feat__wisp--r img { mask-image: linear-gradient(90deg, transparent 58%, #000 72%); }
+.s-feat__wisp-ph { position: absolute; inset: 0; }
+.s-feat__wisp--l .s-feat__wisp-ph {
+  background:
+    radial-gradient(14% 14% at 14% 34%, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.5) 48%, transparent 72%),
+    radial-gradient(18% 16% at 28% 30%, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.5) 48%, transparent 72%),
+    radial-gradient(16% 15% at 44% 33%, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.5) 48%, transparent 72%),
+    radial-gradient(13% 12% at 57% 16%, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.4) 48%, transparent 72%),
+    radial-gradient(20% 10% at 30% 40%, rgba(150, 140, 128, 0.12), transparent 72%),
+    linear-gradient(180deg, transparent 34%, rgba(255, 255, 255, 0.7) 48%, rgba(255, 253, 248, 0.94) 66%);
+  mask-image: linear-gradient(90deg, #000 52%, transparent 68%);
+}
+.s-feat__wisp--r .s-feat__wisp-ph {
+  background:
+    radial-gradient(12% 13% at 62% 9%, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.38) 48%, transparent 72%),
+    radial-gradient(16% 15% at 72% 12%, rgba(255, 255, 255, 0.86), rgba(255, 255, 255, 0.44) 48%, transparent 72%),
+    radial-gradient(14% 14% at 84% 8%, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.4) 48%, transparent 72%),
+    radial-gradient(15% 15% at 95% 14%, rgba(255, 255, 255, 0.86), rgba(255, 255, 255, 0.44) 48%, transparent 72%),
+    radial-gradient(20% 9% at 78% 20%, rgba(150, 140, 128, 0.1), transparent 72%),
+    linear-gradient(180deg, transparent 14%, rgba(255, 255, 255, 0.7) 30%, rgba(255, 253, 248, 0.94) 52%);
+  mask-image: linear-gradient(90deg, transparent 54%, #000 66%);
+}
+.s-feat__asset { position: absolute; z-index: 4; right: var(--gutter); bottom: 18px; margin: 0; font-size: 12px; color: rgba(18, 20, 26, 0.42); }
+
+/* ═════════════════════════════════════════════════════════════════════════════
+   Scene 7: the ending
+   ═════════════════════════════════════════════════════════════════════════════ */
+/* 10vw: "Different view." is the longest line (≈ 7em), so it fits with room at every desktop width. */
+.lp-display--end { font-size: clamp(64px, 10vw, 148px); }
+.lp-end-line { display: block; white-space: nowrap; }
+
+.s-end { position: relative; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; color: var(--ink); }
+/* Fixed behind the page: the sunrise stays put while Scene 5 fades and scrolls away above it (SceneEnding.tsx). */
+.s-end__media { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+/* clouds-above-back.webp exactly where Scene 5 leaves it: the same geometry as .s-feat__back--photo img
+   (horizon at 52% of the screen), lifted by Scene 5's full background drift (DRIFT_VH.back, -3vh). */
+.s-end__sky { position: absolute; inset: 0; transform: translateY(-3vh); }
+.s-end__sky img {
+  --w: max(100vw, 125vh);
+  position: absolute; left: 50%; top: calc(52% - 0.338 * var(--w) / 1.5);
+  width: var(--w); max-width: none; height: auto;
+  transform: translateX(-50%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 24%);
+}
+.s-end__content {
+  position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: var(--safe-top) var(--gutter) 6vh; text-align: center;
+}
+.s-end__title { margin-bottom: 48px; }
+.s-end__privacy { color: var(--ink-soft); margin-top: 20px; }
+.s-end__footer {
+  position: relative; display: flex; justify-content: space-between; align-items: center;
+  padding: 20px var(--gutter) 24px; color: var(--ink-soft);
+}
+.s-end__mark { font-weight: 600; color: var(--ink); }
+.s-end__footer a { padding: 12px 0; }
+.s-end__footer a:hover { color: var(--ink); }
+
+/* ═════════════════════════════════════════════════════════════════════════════
+   Static story (reduced motion). html.lp-static is set before paint when the OS asks for reduced
+   motion or the app's own setting is on (page.tsx, Landing.tsx). No pinning, no scrubbing, no Lenis:
+   each scene is a full-bleed block with its own sky, its image and its text; text fades in (0.4s).
+   ═════════════════════════════════════════════════════════════════════════════ */
+html.lp-static .lp-sky,
+html.lp-static .lp-rise-sea { display: none; }
+/* The nav can't hide on scroll here (that is motion), so it stays at the top of the hero instead of sitting over the scenes. */
+html.lp-static .lp-nav { position: absolute; }
+
+/* Scene 1: the first desk frame fills the first screen, headline at its lower left. */
+html.lp-static .lp .s-desk { background: var(--night-0); }
+html.lp-static .lp .s-desk__stage {
+  height: auto; overflow: visible; padding-bottom: 16vh;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 6vw; align-items: start;
+}
+html.lp-static .lp .s-desk__media { position: relative; height: 100vh; height: 100svh; grid-column: 1 / -1; }
+html.lp-static .lp .s-desk__hero {
+  top: 0; bottom: auto; height: 100vh; height: 100svh;
+  display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: max(12vh, 180px);
+}
+html.lp-static .lp .s-desk__cue { display: none; }
+/* Scene 2: the transcript, then the two columns of the insight view. */
+html.lp-static .lp .tx { position: relative; inset: auto; grid-column: 1 / -1; transform: rotate(0.5deg); margin: 16vh auto 14vh; }
+html.lp-static .lp .s-desk__copy,
+html.lp-static .lp .insight { position: relative; inset: auto; width: auto; height: auto; margin: 0; }
+html.lp-static .lp .s-desk__copy { margin-left: var(--gutter); }
+html.lp-static .lp .insight { margin-right: var(--gutter); max-width: 560px; }
+
+/* Scene 3: the four objects on the desk, two by two. */
+html.lp-static .lp .s-path,
+html.lp-static .lp .s-rise,
+html.lp-static .lp .s-feat { margin-top: 0; }
+html.lp-static .lp .s-path__camera { position: static; }
+html.lp-static .lp .s-path__stage { height: auto; overflow: visible; padding: 16vh var(--gutter); }
+html.lp-static .lp .s-path__desk { width: auto !important; inset: 0; }
+html.lp-static .lp .s-path__svg,
+html.lp-static .lp .s-path__track { position: relative; width: auto !important; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12vh 6vw; }
+html.lp-static .lp .s-path__stop { position: relative; }
+html.lp-static .lp .s-path__object { position: relative; height: 300px; }
+html.lp-static .lp .s-path__text { position: static; margin-top: 28px; }
+
+/* Scene 4: one frame of the climb on a dawn sky. The line sits where the sky is still dark. */
+html.lp-static .lp .s-rise__stage {
+  background: linear-gradient(180deg, var(--dawn-0), var(--rise-1) 22%, var(--rise-2) 52%, var(--rise-3) 70%, var(--rise-4) 84%, var(--rise-5) 92%, var(--sky-peach));
+}
+html.lp-static .lp .s-rise__title { top: 36%; }
+
+/* Scene 5: the three features one under another, above a sea of clouds. */
+html.lp-static .lp .s-feat { background: linear-gradient(180deg, var(--sun-1), var(--sun-0) 26%); }
+html.lp-static .lp .s-feat__stage { height: auto; padding-bottom: 34vh; }
+html.lp-static .lp .s-feat__glow,
+html.lp-static .lp .s-feat__front { display: none; }
+html.lp-static .lp .s-feat__back { top: auto; bottom: 0; height: 44vh; }
+/* The photo sits behind the first feature, its horizon a little below the headline, and fades out below. */
+html.lp-static .lp .s-feat__back--photo { inset: 0; height: auto; }
+html.lp-static .lp .s-feat__back--photo img { top: calc(52vh - 0.338 * var(--w) / 1.5); mask-image: linear-gradient(180deg, transparent 0, #000 24%, #000 70%, transparent 100%); }
+html.lp-static .lp .s-feat__items { position: relative; inset: auto; }
+html.lp-static .lp .s-feat__item { position: relative; inset: auto; padding: 18vh var(--gutter) 0; }
+
+/* Scene 7: the sunrise clouds sit in the scene instead of fading in behind the page. */
+html.lp-static .lp .s-end { background: var(--sun-0); }
+html.lp-static .lp .s-end__media { position: absolute; z-index: 0; }
