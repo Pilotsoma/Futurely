@@ -979,6 +979,9 @@ function parseClassBlock(
 
   $el.find('.sg-content-grid > .sg-asp-table > tbody > .sg-asp-table-data-row, tr.sg-asp-table-data-row, tbody tr')
     .filter((_j, row) => $(row).closest(QUICK_VIEW_SELECTOR).length === 0)
+    // HAC builds the header row out of <td> cells, so it matches `tbody tr` too
+    // and would otherwise come through as an assignment named "Assignment".
+    .filter((_j, row) => !$(row).hasClass('sg-asp-table-header-row'))
     .each((_j, row) => {
     const cells = $(row).find('td')
     if (cells.length < 2) return
@@ -992,6 +995,7 @@ function parseClassBlock(
     const pctRaw   = pctIdx   >= 0 ? cells.eq(pctIdx).text().trim()  : cells.eq(9).text().trim() || cells.eq(6).text().trim()
 
     if (!aName || aName.toLowerCase().includes('no assignment')) return
+    if (aName.toLowerCase() === 'assignment' && category.toLowerCase() === 'category') return
 
     scores.push({
       name: aName,

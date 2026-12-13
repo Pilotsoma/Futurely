@@ -54,6 +54,37 @@ function sameTeacher(a: string, b: string): boolean {
   return small.every(t => big.includes(t))
 }
 
+/**
+ * Older synced data has HAC's table header row stored as an assignment
+ * ("Assignment", "Category", due "Date Due"); drop it.
+ */
+const isHeaderRow = (a: Assignment) =>
+  (a.name ?? '').trim().toLowerCase() === 'assignment' && (a.category ?? '').trim().toLowerCase() === 'category'
+
+const squash = (s: string) => (s ?? '').replace(/\s+/g, '').toUpperCase()
+
+/**
+ * HAC's assignments page has no teacher, period or room for a class, but the
+ * schedule does, keyed by course code ("0231A - 10"). Classwork names start
+ * with that same code ("0231A - 10 AP PRE CALC GT A"), so match on it.
+ */
+function withSchedule(courses: Course[], schedule: Record<string, string>[]): Course[] {
+  if (!schedule.length) return courses
+  return courses.map(c => {
+    // Exact code match, so "0277A - 1" never matches a class coded "0277A - 13".
+    const code = squash(/^\s*(\S+\s*-\s*\d+)/.exec(c.name ?? '')?.[1] ?? '')
+    const hit = (code ? schedule.find(s => squash(s.courseCode ?? '') === code) : undefined)
+      ?? schedule.find(s => s.courseName && squash(c.name).endsWith(squash(s.courseName)))
+    if (!hit) return c
+    return {
+      ...c,
+      teacher: c.teacher || (hit.teacher ?? '').trim(),
+      period: c.period || (hit.period ?? '').trim(),
+      room: c.room || (hit.room ?? '').trim(),
+    }
+  })
+}
+
 const roomLabel = (r: string) => (!r ? '' : /^\d/.test(r) ? `Rm ${r}` : r)
 
 function nextDueText(c: Course): string {
@@ -117,7 +148,7 @@ function AssignmentRow({ a, c }: { a: Assignment; c: Course }) {
 }
 
 export default function GradesTab() {
-  const [courses, setCourses] = useState<Course[]>([])
+  const [rawCourses, setCourses] = useState<Course[]>([])
   const [availablePeriods, setAvailablePeriods] = useState<string[]>([])
   const [selectedPeriod, setSelectedPeriod] = useState('')
   const [loading, setLoading] = useState(true)
@@ -126,7 +157,9 @@ export default function GradesTab() {
   const [resyncing, setResyncing] = useState(false)
   const [expanded, setExpanded] = useState<Set<number>>(new Set())
   const [contacts, setContacts] = useState<Contact[]>([])
+  const [schedule, setSchedule] = useState<Record<string, string>[]>([])
   const [savedLevels, setSavedLevels] = useState<Record<string, CourseLevel>>({})
+  const courses = useMemo(() => withSchedule(rawCourses, schedule), [rawCourses, schedule])
 
   const loadPeriod = useCallback((period?: string) => {
     if (period) setPeriodLoading(true)
@@ -134,7 +167,7 @@ export default function GradesTab() {
     setError(null)
     api.portalClasswork(period)
       .then(json => {
-        setCourses((json.classes ?? []) as Course[])
+        setCourses(((json.classes ?? []) as Course[]).map(c => ({ ...c, scores: (c.scores ?? []).filter(a => !isHeaderRow(a)) })))
         setAvailablePeriods(json.availablePeriods ?? [])
         if (!period) setSelectedPeriod(json.currentPeriod ?? '')
       })
@@ -143,6 +176,15 @@ export default function GradesTab() {
   }, [])
 
   useEffect(() => { loadPeriod() }, [loadPeriod])
+
+  // Teacher, period and room come from the schedule; failing to load it only leaves them blank.
+  useEffect(() => {
+    let alive = true
+    api.portalSchedule()
+      .then(r => { if (alive) setSchedule(r.schedule ?? []) })
+      .catch(() => { /* optional */ })
+    return () => { alive = false }
+  }, [])
 
   // Levels the student set in the GPA what-if; without them the card reads levels from course names.
   useEffect(() => {
