@@ -21,8 +21,8 @@ const router = Router()
 // 'off'  → nobody gets the tool loop.
 function chatToolsFlag(): 'off' | 'demo' | 'all' {
   const v = process.env.AI_CHAT_TOOLS
-  if (v === 'off' || v === 'all') return v
-  return 'demo' // default
+  if (v === 'off' || v === 'demo') return v
+  return 'all' // default: on for every account (owner decision, 2026-12-13)
 }
 
 function toolsEnabledForUser(flag: 'off' | 'demo' | 'all', isDemoAccount: boolean): boolean {

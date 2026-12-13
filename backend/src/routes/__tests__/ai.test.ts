@@ -337,6 +337,10 @@ function postStream(message: unknown) {
 }
 
 describe('POST /ai/chat/stream', () => {
+  // These cover the original (no-lookup) path, so pin the flag off.
+  beforeEach(() => { process.env.AI_CHAT_TOOLS = 'off' })
+  afterAll(() => { delete process.env.AI_CHAT_TOOLS })
+
   it('returns 400 JSON for an empty message, before streaming', async () => {
     const res = await postStream('  ')
     expect(res.status).toBe(400)
@@ -423,7 +427,15 @@ describe('POST /ai/chat/stream — look-it-up tools (AI_CHAT_TOOLS)', () => {
     expect(mockStream).not.toHaveBeenCalled()
   })
 
-  it('real account (default flag): old snapshot path, no tool loop', async () => {
+  it('real account (default flag): tool loop is on', async () => {
+    asUser({ isDemoAccount: false, dateOfBirth: 'enc', coppaConsentStatus: 'NOT_REQUIRED' })
+    mockAnalyze.mockResolvedValue(personalizedAnalysis())
+    await postStream('what did I get in the 2nd six weeks')
+    expect(mockRunToolLoop).toHaveBeenCalledTimes(1)
+  })
+
+  it('real account with AI_CHAT_TOOLS=demo: old snapshot path, no tool loop', async () => {
+    process.env.AI_CHAT_TOOLS = 'demo'
     asUser({ isDemoAccount: false })
     mockAnalyze.mockResolvedValue(personalizedAnalysis())
     mockStream.mockReturnValue(streamOf([{ text: 'Nothing is due.' }, { finishReason: 'stop' }]))
