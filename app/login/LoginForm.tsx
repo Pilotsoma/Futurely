@@ -73,6 +73,11 @@ export default function LoginForm() {
   const [otpCode, setOtpCode]       = useState('')
   const [otpLoading, setOtpLoading] = useState(false)
   const [otpError, setOtpError]     = useState<string | null>(null)
+  // Visual state of the code boxes: a shake on a short code, a green wave + drawn check on submit.
+  const [otpAnim, setOtpAnim]       = useState<'idle' | 'checking' | 'shake' | 'success'>('idle')
+  const [otpFocused, setOtpFocused] = useState(false)
+  const otpTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => () => { if (otpTimer.current) clearTimeout(otpTimer.current) }, [])
 
   useEffect(() => {
     function onOutsideClick(e: MouseEvent) {
@@ -166,7 +171,7 @@ export default function LoginForm() {
   function selectOther() {
     setSelectedIsd(null); setHacUrl(''); setUseCustomUrl(true); setIsdSearch(''); setIsdOpen(false)
   }
-  function reset() { setError(null); setHacError(null); setPortalDisconnected(false); setRegisterStep('form'); setOtpCode(''); setOtpError(null); setSchoolQuery(''); setSchoolResults([]); setSchoolOpen(false) }
+  function reset() { setError(null); setHacError(null); setPortalDisconnected(false); setRegisterStep('form'); setOtpCode(''); setOtpError(null); setOtpAnim('idle'); setSchoolQuery(''); setSchoolResults([]); setSchoolOpen(false) }
   function fullReset() { reset(); setInstitution(''); setApplyAsCounselor(false) }
   // Top account-type box. On login it just records the preference for when they
   // sign up; on signup it switches which role's fields are shown immediately.
@@ -187,7 +192,7 @@ export default function LoginForm() {
     }
     // Registration — validate first
     if (password !== confirmPassword) { setError('Passwords do not match'); return }
-    if (password.length < 6)          { setError('Password must be at least 6 characters'); return }
+    if (password.length < 8)          { setError('Password must be at least 8 characters'); return }
     if (mode === 'register-student') {
       if (!dateOfBirth) { setError('Please enter your birthday'); return }
       if (!hacUsername.trim() || !hacPassword.trim()) { setError('School portal credentials are required'); return }
@@ -210,14 +215,51 @@ export default function LoginForm() {
   async function handleVerifyOtp(e: React.FormEvent) {
     e.preventDefault()
     setOtpError(null)
+    if (otpAnim === 'success' || otpAnim === 'checking') return
+    if (otpTimer.current) clearTimeout(otpTimer.current)
+    const shake = (message: string) => {
+      setOtpError(message)
+      setOtpAnim('shake')
+      otpTimer.current = setTimeout(() => setOtpAnim('idle'), 450)
+    }
     if (!otpCode.trim() || otpCode.trim().length !== 6) {
-      setOtpError('Enter the 6-digit code we sent to your email.')
+      shake('Enter the 6-digit code we sent to your email.')
       return
     }
-    setAgreedPrivacy(false)
-    setAgreedTos(false)
-    setAgreedAge(false)
-    setShowPrivacyModal(true)
+    // Ask the server whether the code is right before showing the check.
+    setOtpAnim('checking')
+    try {
+      await api.checkOtp(email.trim(), otpCode.trim())
+    } catch (err) {
+      if (err instanceof ApiError && err.code === 'INVALID_OTP') {
+        shake('That code isn\'t right, or it has expired. Check the email and try again.')
+      } else {
+        shake(err instanceof Error ? err.message : 'Could not check the code. Try again.')
+      }
+      return
+    }
+    // Play the success wave and check, then move on to the terms.
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      || document.documentElement.classList.contains('reduce-motion')
+    setOtpAnim('success')
+    otpTimer.current = setTimeout(() => {
+      setAgreedPrivacy(false)
+      setAgreedTos(false)
+      setAgreedAge(false)
+      setShowPrivacyModal(true)
+      setOtpAnim('idle')
+    }, reduce ? 300 : 1250)
+  }
+
+  function onOtpChange(value: string) {
+    setOtpCode(value.replace(/\D/g, '').slice(0, 6))
+    if (otpError) setOtpError(null)
+  }
+
+  // Keep the hidden input's caret at the end, so typing always fills the next box.
+  function pinOtpCaret(el: HTMLInputElement) {
+    const end = el.value.length
+    if (el.selectionStart !== end || el.selectionEnd !== end) el.setSelectionRange(end, end)
   }
 
   async function doRegisterOrLogin() {
@@ -400,18 +442,57 @@ export default function LoginForm() {
               </div>
               <div className="lg-field">
                 <label className="lg-label" htmlFor="lg-otp">Verification code</label>
-                <input
-                  id="lg-otp" className="lg-input lg-input--code"
-                  type="text" inputMode="numeric" maxLength={6} autoFocus
-                  value={otpCode} onChange={e => setOtpCode(e.target.value.replace(/\D/g, ''))}
-                  placeholder="000000"
-                />
+                <div className={`lg-otp lg-otp--${otpAnim}${otpError ? ' lg-otp--error' : ''}`}>
+                  <input
+                    id="lg-otp" className="lg-otp__input"
+                    type="text" inputMode="numeric" autoComplete="one-time-code"
+                    maxLength={6} autoFocus spellCheck={false}
+                    value={otpCode}
+                    readOnly={otpAnim === 'success' || otpAnim === 'checking'}
+                    onChange={e => onOtpChange(e.target.value)}
+                    onSelect={e => pinOtpCaret(e.currentTarget)}
+                    onFocus={e => { setOtpFocused(true); pinOtpCaret(e.currentTarget) }}
+                    onBlur={() => setOtpFocused(false)}
+                    aria-invalid={otpError ? true : undefined}
+                  />
+                  <div className="lg-otp__cells" aria-hidden="true">
+                    {Array.from({ length: 6 }, (_, i) => {
+                      const ch = otpCode[i]
+                      const active = otpFocused && otpAnim !== 'success' && i === Math.min(otpCode.length, 5)
+                      return (
+                        <span
+                          key={i}
+                          className={`lg-otp__cell${ch ? ' is-filled' : ''}${active ? ' is-active' : ''}`}
+                          style={{ '--i': i } as React.CSSProperties}
+                        >
+                          {ch
+                            ? <span key={`${i}-${ch}`} className="lg-otp__digit">{ch}</span>
+                            : active && <span className="lg-otp__caret" />}
+                        </span>
+                      )
+                    })}
+                  </div>
+                </div>
                 {otpError && <p className="lg-error" role="alert">{otpError}</p>}
               </div>
-              <button type="submit" className="lg-btn">
-                <span>Verify code</span><span className="lg-btn__arrow" aria-hidden="true">→</span>
+              <button
+                type="submit"
+                className={`lg-btn${otpAnim === 'success' ? ' lg-btn--ok' : ''}`}
+                disabled={otpAnim === 'success' || otpAnim === 'checking'}
+              >
+                {otpAnim === 'success' ? (
+                  <span className="lg-btn__ok" role="status">
+                    <svg className="lg-tick" viewBox="0 0 24 24" aria-hidden="true">
+                      <circle className="lg-tick__ring" cx="12" cy="12" r="10" />
+                      <path className="lg-tick__mark" d="M7.5 12.5l3 3 6-6.5" />
+                    </svg>
+                    <span>Verified</span>
+                  </span>
+                ) : (
+                  <><span>{otpAnim === 'checking' ? 'Checking...' : 'Verify code'}</span>{otpAnim !== 'checking' && <span className="lg-btn__arrow" aria-hidden="true">→</span>}</>
+                )}
               </button>
-              <button type="button" onClick={() => setRegisterStep('form')} className="lg-link lg-link--center">
+              <button type="button" onClick={() => { setRegisterStep('form'); setOtpAnim('idle') }} className="lg-link lg-link--center">
                 ← Back to change your email
               </button>
             </form>
@@ -440,8 +521,8 @@ export default function LoginForm() {
               <div className="lg-field">
                 <label className="lg-label" htmlFor="lg-password">Password</label>
                 <input id="lg-password" className="lg-input" type="password" value={password} onChange={e => setPassword(e.target.value)}
-                  placeholder={mode !== 'login' ? 'At least 6 characters' : '••••••••'}
-                  required minLength={mode !== 'login' ? 6 : undefined} />
+                  placeholder={mode !== 'login' ? 'At least 8 characters' : '••••••••'}
+                  required minLength={mode !== 'login' ? 8 : undefined} />
               </div>
 
               {mode !== 'login' && (

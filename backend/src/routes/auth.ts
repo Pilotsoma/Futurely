@@ -4,11 +4,13 @@ import jwt from 'jsonwebtoken'
 import crypto from 'crypto'
 import { promises as dnsPromises } from 'dns'
 import rateLimit from 'express-rate-limit'
+import { z } from 'zod'
 import { AccountStatus } from '@prisma/client'
 import { prisma } from '../lib/prisma'
 import { requireAuth, AuthRequest } from '../middleware/auth'
 import { filterUsername } from '../lib/contentFilter'
 import { sendEmail } from '../lib/email'
+import { codeEmail, verifyEmail, resetEmail } from '../lib/emailTemplate'
 import { logger } from '../common/logger'
 import { validateDobInput, encryptDob, MAX_DOB_CORRECTION_ATTEMPTS, liftExpiredBanIfNeeded } from '../lib/dobVerification'
 import { passwordSchema } from '../modules/auth/validators/password.validator'
@@ -147,17 +149,7 @@ async function issueRefreshToken(userId: number): Promise<string> {
 async function sendVerificationEmail(email: string, token: string): Promise<void> {
   const appUrl = process.env.APP_URL ?? 'https://myfuturely.ai'
   const link = `${appUrl}/verify-email?token=${token}`
-  await sendEmail({
-    to: email,
-    subject: 'Verify your myFuturely email',
-    html: `
-      <p>Welcome to myFuturely!</p>
-      <p>Please verify your email address by clicking the link below:</p>
-      <p><a href="${link}">Verify Email</a></p>
-      <p>This link expires in ${VERIFY_TOKEN_EXPIRY_HOURS} hours.</p>
-      <p>If you didn't create an account, you can safely ignore this email.</p>
-    `,
-  })
+  await sendEmail({ to: email, ...verifyEmail(link, VERIFY_TOKEN_EXPIRY_HOURS) })
 }
 
 // Returns false only when DNS conclusively confirms the domain has no mail handler.
@@ -178,57 +170,7 @@ async function hasValidMailDomain(email: string): Promise<boolean> {
 async function sendPasswordResetEmail(email: string, token: string): Promise<void> {
   const appUrl = process.env.APP_URL ?? 'https://myfuturely.ai'
   const link = `${appUrl}/reset-password?token=${token}`
-  await sendEmail({
-    to: email,
-    subject: 'Reset your myFuturely password',
-    html: `
-<!DOCTYPE html>
-<html lang="en">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body style="margin:0;padding:0;background:#F0F4FF;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background:#F0F4FF;padding:40px 20px;">
-    <tr><td align="center">
-      <table width="100%" style="max-width:480px;background:#ffffff;border-radius:18px;border:1px solid #C0CCE8;box-shadow:0 8px 40px rgba(26,21,14,0.08);overflow:hidden;">
-        <tr>
-          <td style="padding:36px 40px 28px;text-align:center;border-bottom:1px solid #C0CCE8;">
-            <span style="font-size:28px;font-weight:700;color:#050B18;letter-spacing:-0.5px;">myFuturely</span>
-          </td>
-        </tr>
-        <tr>
-          <td style="padding:36px 40px 28px;">
-            <h1 style="margin:0 0 12px;font-size:22px;font-weight:700;color:#050B18;">Reset your password</h1>
-            <p style="margin:0 0 24px;font-size:15px;color:#3D4F72;line-height:1.6;">
-              We received a request to reset your myFuturely password. Click the button below — this link expires in <strong>${RESET_TOKEN_EXPIRY_MINUTES} minutes</strong>.
-            </p>
-            <table width="100%" cellpadding="0" cellspacing="0">
-              <tr>
-                <td align="center">
-                  <a href="${link}" style="display:inline-block;background:#2979FF;color:#ffffff;text-decoration:none;font-size:15px;font-weight:600;padding:14px 36px;border-radius:10px;letter-spacing:0.1px;">
-                    Reset my password
-                  </a>
-                </td>
-              </tr>
-            </table>
-            <p style="margin:28px 0 0;font-size:13px;color:#7B8DB0;line-height:1.6;">
-              If the button doesn't work, copy and paste this link into your browser:<br>
-              <a href="${link}" style="color:#2979FF;word-break:break-all;">${link}</a>
-            </p>
-          </td>
-        </tr>
-        <tr>
-          <td style="padding:20px 40px;border-top:1px solid #C0CCE8;text-align:center;">
-            <p style="margin:0;font-size:12px;color:#7B8DB0;line-height:1.5;">
-              If you didn't request a password reset, you can safely ignore this email.<br>
-              Your password won't change.
-            </p>
-          </td>
-        </tr>
-      </table>
-    </td></tr>
-  </table>
-</body>
-</html>`,
-  })
+  await sendEmail({ to: email, ...resetEmail(link, RESET_TOKEN_EXPIRY_MINUTES) })
 }
 
 // ── POST /auth/register ───────────────────────────────────────────────────────
@@ -1277,22 +1219,62 @@ router.post('/send-otp', otpLimiter, async (req: Request, res: Response): Promis
   await prisma.emailOTP.updateMany({ where: { email, usedAt: null }, data: { usedAt: new Date() } })
   await prisma.emailOTP.create({ data: { email, codeHash, expiresAt } })
 
-  await sendEmail({
-    to: email,
-    subject: 'Your myFuturely verification code',
-    html: `
-      <div style="font-family:-apple-system,sans-serif;max-width:480px;margin:0 auto;padding:40px 20px;background:#F0F4FF;">
-        <div style="background:#fff;border-radius:16px;border:1px solid #C0CCE8;padding:36px 40px;text-align:center;">
-          <div style="font-size:26px;font-weight:800;color:#050B18;margin-bottom:24px;">myFuturely</div>
-          <div style="font-size:16px;font-weight:600;color:#050B18;margin-bottom:8px;">Your verification code</div>
-          <div style="font-size:42px;font-weight:800;letter-spacing:10px;color:#2979FF;margin:24px 0;">${code}</div>
-          <div style="font-size:13px;color:#7B8DB0;">This code expires in ${OTP_EXPIRY_MINUTES} minutes.<br>If you didn't request this, ignore this email.</div>
-        </div>
-      </div>
-    `,
-  })
+  await sendEmail({ to: email, ...codeEmail(code, OTP_EXPIRY_MINUTES) })
 
   res.json({ data: { sent: true } })
+})
+
+// ── POST /auth/check-otp ─────────────────────────────────────────────────────
+// Lets the sign-up form confirm the code before showing the terms. It does NOT
+// use the code up: /register still checks it again and marks it used. Two
+// limiters (per IP and per email) cap guessing at 10 tries per 15 minutes,
+// against a code that expires after 10 minutes.
+const CheckOtpDto = z.object({
+  email: z.string().email('Valid email required.'),
+  otp: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code.'),
+})
+const checkOtpTooMany = {
+  data: null,
+  error: { code: 'TOO_MANY_REQUESTS', message: 'Too many tries. Wait 15 minutes, or request a new code.' },
+}
+const checkOtpIpLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: checkOtpTooMany,
+})
+const checkOtpEmailLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: false,
+  legacyHeaders: false,
+  keyGenerator: (req: Request) => `check-otp:${String(req.body?.email ?? '').trim().toLowerCase()}`,
+  message: checkOtpTooMany,
+})
+
+router.post('/check-otp', checkOtpIpLimiter, checkOtpEmailLimiter, async (req: Request, res: Response): Promise<void> => {
+  const parsed = CheckOtpDto.safeParse(req.body)
+  if (!parsed.success) {
+    res.status(400).json({ data: null, error: { code: 'VALIDATION_ERROR', message: parsed.error.errors[0]?.message ?? 'Validation error' } })
+    return
+  }
+  const { email, otp } = parsed.data
+  try {
+    const codeHash = crypto.createHash('sha256').update(otp).digest('hex')
+    const record = await prisma.emailOTP.findFirst({
+      where: { email, codeHash, usedAt: null, expiresAt: { gt: new Date() } },
+      select: { id: true },
+    })
+    if (!record) {
+      res.status(400).json({ data: null, error: { code: 'INVALID_OTP', message: 'That code isn\'t right, or it has expired.' } })
+      return
+    }
+    res.json({ data: { valid: true } })
+  } catch (e) {
+    logger.error('auth.error', { event: 'check_otp', error: e instanceof Error ? e.message : String(e) })
+    res.status(500).json({ data: null, error: { code: 'INTERNAL_ERROR', message: 'Could not check the code. Try again.' } })
+  }
 })
 
 export default router

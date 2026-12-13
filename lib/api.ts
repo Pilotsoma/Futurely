@@ -329,6 +329,11 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ email }),
     }),
+  checkOtp: (email: string, otp: string) =>
+    request<{ valid: boolean }>('/api/auth/check-otp', {
+      method: 'POST',
+      body: JSON.stringify({ email, otp }),
+    }),
   forgotPassword: (email: string) =>
     request<{ message: string }>('/api/auth/forgot-password', {
       method: 'POST',
