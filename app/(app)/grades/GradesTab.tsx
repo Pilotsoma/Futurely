@@ -118,17 +118,13 @@ const round1 = (n: number) => Math.round(n * 10) / 10
 function AssignmentRow({ a, c }: { a: Assignment; c: Course }) {
   const d = parsePortalDate(a.dateDue)
   const graded = a.score !== null
-  let score: React.ReactNode = '-'
   let pct: React.ReactNode = '-'
   let pctClass = ''
   if (graded && a.totalPoints !== null && a.totalPoints > 0) {
-    score = `${round1(a.score as number)} / ${round1(a.totalPoints)}`
     pct = round1(((a.score as number) / a.totalPoints) * 100)
   } else if (graded) {
-    score = String(a.score)
-    pct = a.percentage ? a.percentage.replace('%', '') : '-'
+    pct = a.percentage ? a.percentage.replace('%', '') : String(a.score)
   } else {
-    score = a.totalPoints ? `out of ${round1(a.totalPoints)}` : '-'
     if (a.percentage) pct = a.percentage.replace('%', '')
     else if (d && dayDiff(d, startOfToday()) === 0) { pct = 'Due tonight'; pctClass = 'cl-due' }
     else { pct = 'Not graded'; pctClass = 'cl-mut' }
@@ -141,7 +137,6 @@ function AssignmentRow({ a, c }: { a: Assignment; c: Course }) {
       <td className="cl-asg-n">{a.name}</td>
       <td>{catText}</td>
       <td>{fmtDue(d, a.dateDue)}</td>
-      <td className={`r cl-num${graded ? '' : ' cl-mut'}`}>{score}</td>
       <td className={`r${graded ? ' cl-num' : ''} ${pctClass}`}>{pct}</td>
     </tr>
   )
@@ -338,11 +333,11 @@ export default function GradesTab() {
                               <div className="cl-exc cl-asg">
                                 <table>
                                   <thead>
-                                    <tr><th>Assignment</th><th>Category</th><th>Due</th><th className="r">Score</th><th className="r">Percent</th></tr>
+                                    <tr><th>Assignment</th><th>Category</th><th>Due</th><th className="r">Percent</th></tr>
                                   </thead>
                                   <tbody>
                                     {assignments.length === 0 ? (
-                                      <tr><td colSpan={5} className="cl-mut">No assignments found for this grading period.</td></tr>
+                                      <tr><td colSpan={4} className="cl-mut">No assignments found for this grading period.</td></tr>
                                     ) : assignments.map((a, j) => <AssignmentRow key={j} a={a} c={c} />)}
                                   </tbody>
                                 </table>
