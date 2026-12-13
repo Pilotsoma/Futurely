@@ -245,6 +245,16 @@ const DATA_REPAIRS: string[] = [
   // ── Demo account flag ─────────────────────────────────────────────────────
   `ALTER TABLE "User"
     ADD COLUMN IF NOT EXISTS "isDemoAccount" BOOLEAN NOT NULL DEFAULT false`,
+
+  // ── AI chat thumbs feedback (no message text stored) ─────────────────────
+  `CREATE TABLE IF NOT EXISTS "AiChatFeedback" (
+    "id"        SERIAL PRIMARY KEY,
+    "userId"    INTEGER NOT NULL REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+    "messageId" TEXT NOT NULL,
+    "rating"    TEXT NOT NULL,
+    "ratedAt"   TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "AiChatFeedback_userId_messageId_key" ON "AiChatFeedback" ("userId", "messageId")`,
 ]
 
 let patchPromise: Promise<void> | null = null
@@ -287,6 +297,8 @@ export function ensureSchema(): Promise<void> {
       await prisma.$queryRawUnsafe(`SELECT "lastGpaCheckinWeighted", "lastGpaCheckinUnweighted" FROM "Profile" LIMIT 0`)
       // Demo account flag — probe added 2026-08-10
       await prisma.$queryRawUnsafe(`SELECT "isDemoAccount" FROM "User" LIMIT 0`)
+      // AI chat thumbs feedback — probe added 2026-12-12
+      await prisma.$queryRawUnsafe(`SELECT 1 FROM "AiChatFeedback" LIMIT 0`)
       // Visible on every cold start so a stale/incomplete probe (or a warm instance that
       // never re-checks) shows up in logs instead of failing silently — this is the exact
       // gap that let reminderSentAt stay missing in production undetected.

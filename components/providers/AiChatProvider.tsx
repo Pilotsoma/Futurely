@@ -1,7 +1,8 @@
 'use client'
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../../lib/api'
+import { INITIAL_PACER, prefersReducedMotionNow, stepPacer, type PacerState } from '../../lib/textPacer'
 
 // ── Exported types (moved from app/(app)/ai/page.tsx) ────────────────────────
 
@@ -10,7 +11,25 @@ import { api } from '../../lib/api'
 // detectable; exported so the page can use the same constant for detection.
 export const AGENT_MSG_PREFIX = '​[AGENT]'
 
-export interface Msg { id: string; role: 'user' | 'ai'; text: string }
+export interface Msg {
+  id: string
+  role: 'user' | 'ai'
+  text: string
+  /** The student stopped this answer partway; `text` is what had arrived. */
+  stopped?: boolean
+  /** The request failed; `text` is whatever arrived before it did. */
+  error?: boolean
+  /** The student's thumbs rating. */
+  rating?: 'up' | 'down'
+  /** What a personalized answer read, for its step summary. Real counts only. */
+  steps?: { classes: number; deadlines: number; ms: number }
+}
+
+/** What the backend is doing right now (POST /api/ai/chat/stream stages). */
+export type LiveStage = 'classifying' | 'classes' | 'deadlines' | 'writing'
+
+/** The answer currently being generated. Null when nothing is in flight. */
+export interface LiveAnswer { stage: LiveStage; text: string }
 
 export interface ChatSession {
   id: string
@@ -29,6 +48,13 @@ function newSessionId() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 }
 
+// Message ids only need to be unique within a session; the random part stops
+// a user message and its answer (or a quick follow-up) sharing a timestamp id.
+const newMsgId = newSessionId
+
+// Each status stays on screen at least this long, "Writing…" included.
+const STATUS_HOLD_MS = 600
+
 // Fire-and-forget save — the UI already reflects the change optimistically via
 // local state, so a transient network failure here just means that one turn
 // doesn't make it to the server; it's retried implicitly on the next turn's
@@ -46,6 +72,14 @@ interface AiChatContextValue {
   activeId: string | null
   messages: Msg[]
   sending: boolean
+  /** The in-flight answer: its current stage and the text streamed so far. */
+  live: LiveAnswer | null
+  /** Stop the in-flight answer, keeping the text that already arrived. */
+  stop: () => void
+  /** Ask the latest question again, replacing its answer (Regenerate and Retry). */
+  regenerate: () => Promise<void>
+  /** Set or clear the thumbs rating on an answer in the open chat. */
+  rate: (msgId: string, rating: 'up' | 'down' | null) => void
   handleSend: (text: string) => Promise<void>
   submitPendingMessage: (msg: string) => void
   startNewChat: () => void
@@ -101,82 +135,208 @@ export function AiChatProvider({ children }: { children: React.ReactNode }) {
     })
   }, [])
 
-  // handleSend — adapted from page's handleSend. Takes `text` directly (no
-  // `input` state here). The page passes its composer value and clears its own
-  // input state. scrollIntoView is handled by the page via a messages-watching
-  // effect instead of living inside this async function.
+  // ── Streaming turn ─────────────────────────────────────────────────────────
+  // One answer at a time. Tokens are buffered and flushed to state once per
+  // animation frame, so markdown re-renders at most 60×/s however fast the
+  // model sends text.
+  const [live, setLive] = useState<LiveAnswer | null>(null)
+  const abortRef = useRef<AbortController | null>(null)
+  // The session on screen. A turn whose session is no longer open still
+  // finishes and saves, but doesn't overwrite what's on screen.
+  const activeIdRef = useRef<string | null>(null)
+  useEffect(() => { activeIdRef.current = activeId }, [activeId])
+
+  /** Sends `userMsg` after `prior` and streams the answer in. */
+  const runTurn = useCallback(async (prior: Msg[], userMsg: Msg, sessionId: string, title: string): Promise<void> => {
+    const withUser = [...prior, userMsg]
+    setMessages(withUser)
+    setSending(true)
+    setLive({ stage: 'classifying', text: '' })
+
+    const controller = new AbortController()
+    abortRef.current = controller
+    // `text` is everything received; the pacer reveals it word by word
+    // (lib/textPacer.ts), or all at once with reduced motion.
+    let text = ''
+    let streamDone = false
+    let pacer: PacerState = INITIAL_PACER
+    let lastChunkAt = 0
+    const reduced = prefersReducedMotionNow()
+    let frame = 0
+    // The status on screen. The backend's latest stage (`target`) replaces it
+    // only once it has been up for STATUS_HOLD_MS; intermediate stages that
+    // came and went meanwhile are skipped.
+    let shown: LiveStage = 'classifying'
+    let shownAt = performance.now()
+    let target: LiveStage = 'classifying'
+    let holdTimer: ReturnType<typeof setTimeout> | null = null
+    // One animation frame: advance the reveal, then render. Keeps running
+    // while any received text is still hidden.
+    const tick = (now: number) => {
+      frame = 0
+      pacer = reduced
+        ? { ...INITIAL_PACER, shown: text.length }
+        : stepPacer(pacer, text, now / 1000, lastChunkAt, streamDone)
+      const pending = pacer.shown < text.length
+      const visible = text.slice(0, pacer.shown)
+      setLive(l => (l ? { stage: shown, text: visible } : l))
+      if (pending) frame = requestAnimationFrame(tick)
+    }
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(tick) }
+    const advance = () => {
+      holdTimer = null
+      if (target === shown) return
+      const wait = STATUS_HOLD_MS - (performance.now() - shownAt)
+      if (wait > 0) { holdTimer = setTimeout(advance, wait); return }
+      shown = target
+      shownAt = performance.now()
+      schedule()
+    }
+    const want = (stage: LiveStage) => {
+      if (target === 'writing') return
+      target = stage
+      if (!holdTimer) advance()
+    }
+
+    // Assigned inside the event callback, so TypeScript can't narrow it.
+    let final = null as { text: string; steps?: Msg['steps'] } | null
+    let failed = false
+    try {
+      const history = prior
+        .filter(m => !m.error && m.text.trim())
+        .slice(-10)
+        .map(m => ({ role: m.role === 'ai' ? 'assistant' as const : 'user' as const, content: m.text }))
+      await api.chatStream(userMsg.text, history, ({ event, data }) => {
+        if (event === 'stage') {
+          if (data.stage === 'classifying' || data.stage === 'classes' || data.stage === 'deadlines') want(data.stage)
+        } else if (event === 'token' && typeof data.text === 'string') {
+          text += data.text
+          lastChunkAt = performance.now() / 1000
+          want('writing')
+          schedule()
+        } else if (event === 'done' && typeof data.text === 'string') {
+          const counts = data.counts as { classes?: unknown; deadlines?: unknown } | undefined
+          const steps = data.personalized === true && counts && typeof counts.classes === 'number' &&
+            typeof counts.deadlines === 'number' && typeof data.ms === 'number'
+            ? { classes: counts.classes, deadlines: counts.deadlines, ms: Math.round(data.ms) }
+            : undefined
+          final = { text: data.text, steps }
+          // The final text is authoritative (it can be cut back to a full
+          // sentence); reveal the rest of it, without the trailing-word hold.
+          text = data.text
+          pacer = { ...pacer, shown: Math.min(pacer.shown, text.length) }
+          if (!lastChunkAt) lastChunkAt = performance.now() / 1000
+          streamDone = true
+          schedule()
+        } else if (event === 'error') {
+          failed = true
+        }
+      }, controller.signal)
+      if (!final) failed = true
+    } catch {
+      if (!controller.signal.aborted) failed = true
+    }
+
+    // A finished answer always shows "Writing…" for at least the hold time,
+    // even when it came back faster than that, and finishes revealing its
+    // text (at most ~0.6s after the last chunk). Stop or leaving the chat
+    // ends the wait at once.
+    if (final && !failed) {
+      want('writing')
+      await new Promise<void>(resolve => {
+        const check = () => {
+          const revealed = pacer.shown >= text.length
+          if (controller.signal.aborted || (revealed && shown === 'writing' && performance.now() - shownAt >= STATUS_HOLD_MS)) resolve()
+          else setTimeout(check, 40)
+        }
+        check()
+      })
+    }
+    if (holdTimer) clearTimeout(holdTimer)
+    if (frame) cancelAnimationFrame(frame)
+    if (abortRef.current === controller) abortRef.current = null
+
+    const done: { text: string; steps?: Msg['steps'] } | null = failed ? null : final
+    let aiMsg: Msg
+    if (done) {
+      // Done arrived, so the answer is complete even if Stop came during the hold.
+      aiMsg = { id: newMsgId(), role: 'ai', text: done.text, ...(done.steps ? { steps: done.steps } : {}) }
+    } else if (controller.signal.aborted) {
+      // Keep what the student had seen when they pressed Stop.
+      aiMsg = { id: newMsgId(), role: 'ai', text: text.slice(0, pacer.shown), stopped: true }
+    } else {
+      // Keep whatever arrived before the failure; the page adds the error line.
+      aiMsg = { id: newMsgId(), role: 'ai', text, error: true }
+    }
+    const finalMsgs = [...withUser, aiMsg]
+    if (activeIdRef.current === sessionId) setMessages(finalMsgs)
+    persistMessages(finalMsgs, sessionId, title)
+    setLive(null)
+    setSending(false)
+  }, [persistMessages])
+
+  const stop = useCallback((): void => { abortRef.current?.abort() }, [])
+
+  // handleSend — the page passes its composer value and clears its own input.
+  // Scrolling is handled by the page.
   const handleSend = useCallback(async (text: string): Promise<void> => {
     const msg = text.trim()
     if (!msg || sending) return
 
-    const userMsg: Msg = { id: Date.now().toString(), role: 'user', text: msg }
-    const withUser = [...messages, userMsg]
-    setMessages(withUser)
-    setSending(true)
-
-    // Determine or create session
     let sessionId = activeId
     let sessionTitle = msg.length > 40 ? msg.slice(0, 40) + '…' : msg
     if (!sessionId) {
       sessionId = newSessionId()
       setActiveId(sessionId)
+      activeIdRef.current = sessionId
     } else {
       const existing = sessions.find(s => s.id === sessionId)
       if (existing) sessionTitle = existing.title
     }
+    await runTurn(messages, { id: newMsgId(), role: 'user', text: msg }, sessionId, sessionTitle)
+  }, [messages, sessions, activeId, sending, runTurn])
 
-    try {
-      const history = messages.slice(-10).map(m => ({
-        role: m.role === 'ai' ? 'assistant' as const : 'user' as const,
-        content: m.text,
-      }))
-      const { reply } = await api.chat(msg, history)
-      const aiMsg: Msg = { id: (Date.now() + 1).toString(), role: 'ai', text: reply }
-      const finalMsgs = [...withUser, aiMsg]
-      setMessages(finalMsgs)
-      persistMessages(finalMsgs, sessionId, sessionTitle)
-    } catch {
-      const errMsg: Msg = { id: (Date.now() + 1).toString(), role: 'ai', text: 'Something went wrong. Please try again.' }
-      const finalMsgs = [...withUser, errMsg]
-      setMessages(finalMsgs)
-      persistMessages(finalMsgs, sessionId, sessionTitle)
-    } finally {
-      setSending(false)
-    }
-  }, [messages, sessions, activeId, sending, persistMessages])
+  // Regenerate and Retry: re-ask the latest question, replacing its answer.
+  const regenerate = useCallback(async (): Promise<void> => {
+    const sessionId = activeIdRef.current
+    if (sending || !sessionId || messages[messages.length - 1]?.role !== 'ai') return
+    let i = messages.length - 1
+    while (i >= 0 && messages[i].role !== 'user') i--
+    if (i < 0) return
+    const title = sessions.find(s => s.id === sessionId)?.title ?? messages[i].text.slice(0, 40)
+    await runTurn(messages.slice(0, i), messages[i], sessionId, title)
+  }, [messages, sessions, sending, runTurn])
 
-  // submitPendingMessage — adapted from the page's auto-send effect body, but
-  // as a standalone function. Called once per page mount when ai_pending_msg is
-  // present in sessionStorage. No AbortController is intentional: the fetch
-  // completing after navigation is exactly what keeps the reply alive.
+  // Thumbs: kept on the message (so it shows after a reload) and sent to the
+  // feedback endpoint, which stores only the message id, rating, user and time.
+  const rate = useCallback((msgId: string, rating: 'up' | 'down' | null): void => {
+    const sessionId = activeIdRef.current
+    if (!sessionId) return
+    const next = messages.map(m => {
+      if (m.id !== msgId || m.role !== 'ai') return m
+      const copy: Msg = { ...m }
+      if (rating) copy.rating = rating
+      else delete copy.rating
+      return copy
+    })
+    setMessages(next)
+    persistMessages(next, sessionId, '')
+    api.aiFeedback(`${sessionId}:${msgId}`, rating).catch(err => {
+      console.warn('[AI CHAT] Failed to save feedback:', err instanceof Error ? err.message : String(err))
+    })
+  }, [messages, persistMessages])
+
+  // submitPendingMessage — called once per page mount when ai_pending_msg is
+  // present in sessionStorage (sent from the dashboard AiBar). The request
+  // lives in this provider, so it keeps going across navigations.
   const submitPendingMessage = useCallback((msg: string): void => {
     if (sending) return
-
     const sessionId = newSessionId()
     const title = msg.length > 40 ? msg.slice(0, 40) + '…' : msg
-    const userMsg: Msg = { id: Date.now().toString(), role: 'user', text: msg }
-
-    setMessages([userMsg])
-    setSending(true)
     setActiveId(sessionId)
-
-    api.chat(msg)
-      .then(({ reply }) => {
-        const aiMsg: Msg = { id: (Date.now() + 1).toString(), role: 'ai', text: reply }
-        const finalMsgs = [userMsg, aiMsg]
-        setMessages(finalMsgs)
-        persistMessages(finalMsgs, sessionId, title)
-      })
-      .catch(() => {
-        const errMsg: Msg = { id: (Date.now() + 1).toString(), role: 'ai', text: 'Something went wrong. Please try again.' }
-        const finalMsgs = [userMsg, errMsg]
-        setMessages(finalMsgs)
-        persistMessages(finalMsgs, sessionId, title)
-      })
-      .finally(() => {
-        setSending(false)
-      })
-  }, [sending, persistMessages])
+    activeIdRef.current = sessionId
+    void runTurn([], { id: newMsgId(), role: 'user', text: msg }, sessionId, title)
+  }, [sending, runTurn])
 
   // persistAgentTurn — saves a completed agent-mode exchange to the server
   // and updates the running session list so the sidebar reflects it immediately.
@@ -203,6 +363,8 @@ export function AiChatProvider({ children }: { children: React.ReactNode }) {
   // startNewChat — only handles provider-owned state. Page-local state (input,
   // historyOpen) is cleared by the page's own wrapper around this function.
   const startNewChat = useCallback((): void => {
+    abortRef.current?.abort()
+    activeIdRef.current = null
     setActiveId(null)
     setMessages([])
   }, [])
@@ -210,6 +372,8 @@ export function AiChatProvider({ children }: { children: React.ReactNode }) {
   // openSession — only handles provider-owned state. Page-local state is
   // cleared by the page's own wrapper.
   const openSession = useCallback((session: ChatSession): void => {
+    abortRef.current?.abort()
+    activeIdRef.current = session.id
     setActiveId(session.id)
     setMessages(session.messages)
   }, [])
@@ -219,12 +383,16 @@ export function AiChatProvider({ children }: { children: React.ReactNode }) {
     activeId,
     messages,
     sending,
+    live,
+    stop,
+    regenerate,
+    rate,
     handleSend,
     submitPendingMessage,
     startNewChat,
     openSession,
     persistAgentTurn,
-  }), [sessions, activeId, messages, sending, handleSend, submitPendingMessage, startNewChat, openSession, persistAgentTurn])
+  }), [sessions, activeId, messages, sending, live, stop, regenerate, rate, handleSend, submitPendingMessage, startNewChat, openSession, persistAgentTurn])
 
   return <AiChatContext.Provider value={value}>{children}</AiChatContext.Provider>
 }

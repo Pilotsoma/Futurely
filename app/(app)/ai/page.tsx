@@ -1,26 +1,30 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, Suspense } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, Suspense } from 'react'
 import Link from 'next/link'
-import { motion, useReducedMotion } from 'framer-motion'
+import { useReducedMotion } from 'framer-motion'
 import './chat.css'
 import { api } from '../../../lib/api'
-import { renderChatMarkdown } from '../../../lib/chatMarkdown'
+import { renderRichMarkdown } from './markdown'
 import { usePerformanceMode } from '../../../lib/performanceMode'
-import { useAiChat, AGENT_MSG_PREFIX, type ChatSession } from '../../../components/providers/AiChatProvider'
+import { useAiChat, AGENT_MSG_PREFIX, type ChatSession, type LiveAnswer } from '../../../components/providers/AiChatProvider'
+import { STAGE_LABEL, StatusLine, StreamingMarkdown, useStatusSwap } from './live'
+import { AnswerActions, StepSummary } from './answer'
 import { useAgentSession } from '../../../components/agent/useAgentSession'
-import { AiSymbol, MenuIcon7, PlusIcon7, SendIcon7, WarnIcon7 } from '../../../components/v7/icons'
+import { MenuIcon7, PlusIcon7, SendIcon7, WarnIcon7 } from '../../../components/v7/icons'
 
-const CHIPS = [
-  'What is my GPA?',
-  'Upcoming assignments?',
-  'College prep advice',
-  'Study tips for finals',
-  'Weakest subject?',
+const SUGGESTIONS = [
+  "What's due this week?",
+  'Which class needs the most attention?',
+  'How can I raise my lowest grade?',
+  "What's my GPA right now?",
 ]
 
 // Rendering helpers. AGENT_MSG_PREFIX is imported from AiChatProvider so
 // the stored tag and the detection logic always stay in sync.
+
+// Failed answers saved before Phase 3 carry this text instead of the error flag.
+const LEGACY_ERROR_TEXT = 'Something went wrong. Please try again.'
 
 function isAgentMessage(text: string): boolean {
   return text.startsWith(AGENT_MSG_PREFIX)
@@ -65,13 +69,34 @@ const ClockIcon = () => (
   </svg>
 )
 
+const StopIcon = () => (
+  <svg viewBox="0 0 10 10" aria-hidden="true"><rect width="10" height="10" rx="2.5" fill="currentColor" /></svg>
+)
+
+/** The answer being generated: streamed text, then the status line under it. */
+function LiveTurn({ live, showLabel, reduced, onStatus }: {
+  live: LiveAnswer
+  showLabel: boolean
+  reduced: boolean
+  onStatus: (label: string) => void
+}) {
+  const status = useStatusSwap(live.stage)
+  const label = STAGE_LABEL[status.current]
+  useEffect(() => { onStatus(label) }, [label, onStatus])
+  return (
+    <article className="ch-a enter">
+      {showLabel && <div className="ch-nm">Futurely AI</div>}
+      {live.text && <StreamingMarkdown text={live.text} reduced={reduced} />}
+      <StatusLine current={status.current} prev={reduced ? null : status.prev} />
+    </article>
+  )
+}
+
 const PulseIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
   </svg>
 )
-
-const Sym = () => <span className="ch-sym" aria-hidden="true"><AiSymbol /></span>
 
 function AIChatInner() {
   const {
@@ -79,6 +104,10 @@ function AIChatInner() {
     activeId,
     messages,
     sending,
+    live,
+    stop,
+    regenerate,
+    rate,
     handleSend,
     startNewChat: ctxStartNewChat,
     openSession: ctxOpenSession,
@@ -120,16 +149,29 @@ function AIChatInner() {
     reset: resetAgent,
   } = useAgentSession()
 
-  // Read and immediately clear the curtain-enter flag written by the dashboard
-  // when the user submits a query via AiBar. When set, the page rises from below
-  // to continue the upward-sweep motion started by the dashboard exit animation.
-  // Lazy initializer runs once on first client render, safe for SSR.
-  const [curtainEnter] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false
-    const flag = sessionStorage.getItem('ai_curtain_enter') === '1'
-    if (flag) sessionStorage.removeItem('ai_curtain_enter')
-    return flag
-  })
+  // Messages already on screen when the page mounts or a saved chat opens
+  // appear without the entry animation; only newly sent ones animate.
+  const [staticIds, setStaticIds] = useState<Set<string>>(() => new Set(messages.map(m => m.id)))
+
+  // Fill the screen below wherever the panels start (the test-account banner
+  // and the 0.92 page zoom at 1440px+ both move that point), leaving 24px.
+  const shellRef = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = shellRef.current
+    if (!el) return
+    function fit() {
+      if (!el || window.innerWidth < 761) { el?.style.removeProperty('height'); return }
+      const rect = el.getBoundingClientRect()
+      const zoom = el.offsetHeight ? rect.height / el.offsetHeight : 1
+      const h = Math.max(560, Math.floor((window.innerHeight - rect.top - 24) / zoom))
+      if (el.style.height !== `${h}px`) el.style.height = `${h}px`
+    }
+    fit()
+    const ro = new ResizeObserver(fit)
+    ro.observe(document.documentElement)
+    window.addEventListener('resize', fit)
+    return () => { ro.disconnect(); window.removeEventListener('resize', fit) }
+  }, [])
 
   // Last school sync time, shown in the "reads your data" line. Optional: no time when it fails.
   useEffect(() => {
@@ -143,7 +185,7 @@ function AIChatInner() {
     const el = textareaRef.current
     if (!el) return
     el.style.height = 'auto'
-    el.style.height = `${Math.min(el.scrollHeight, 160)}px`
+    el.style.height = `${Math.min(el.scrollHeight, 172)}px`
   }, [input])
 
   // Auto-send a message passed from the dashboard AiBar via sessionStorage.
@@ -160,13 +202,60 @@ function AIChatInner() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Keep the newest turn in view. Scrolls the conversation only, never the page.
-  useEffect(() => {
+  // Follow the conversation only while the reader is near the bottom (80px).
+  // If they've scrolled up, leave them there and offer "Jump to latest".
+  const colRef = useRef<HTMLDivElement>(null)
+  const atBottom = useRef(true)
+  const jumping = useRef(false)
+  const [showJump, setShowJump] = useState(false)
+
+  function onBodyScroll() {
     const el = bodyRef.current
     if (!el) return
-    const t = setTimeout(() => el.scrollTo({ top: el.scrollHeight, behavior: prefersReducedMotion ? 'auto' : 'smooth' }), 60)
-    return () => clearTimeout(t)
-  }, [messages.length, sending, agentPhase, prefersReducedMotion])
+    const near = el.scrollHeight - el.scrollTop - el.clientHeight <= 80
+    if (jumping.current) {
+      if (near) jumping.current = false
+      return
+    }
+    atBottom.current = near
+    setShowJump(!near)
+  }
+
+  function jumpToLatest() {
+    const el = bodyRef.current
+    if (!el) return
+    atBottom.current = true
+    jumping.current = true
+    setShowJump(false)
+    el.scrollTo({ top: el.scrollHeight, behavior: prefersReducedMotion ? 'auto' : 'smooth' })
+    setTimeout(() => { jumping.current = false }, 1000)
+  }
+
+  // Sending a message or opening a chat always goes to the bottom.
+  const lastRole = messages[messages.length - 1]?.role
+  useEffect(() => {
+    if (lastRole === 'user' || messages.length === 0) { atBottom.current = true; setShowJump(false) }
+  }, [lastRole, messages.length, activeId])
+
+  const isEmptyView = messages.length === 0 && agentPhase === 'idle' && !sending
+  useEffect(() => {
+    const el = bodyRef.current
+    const col = colRef.current
+    if (!el || !col) return
+    // Content grew (new message, streamed text, status line): stay pinned if
+    // the reader was at the bottom, otherwise show the pill.
+    const ro = new ResizeObserver(() => {
+      if (atBottom.current) el.scrollTop = el.scrollHeight
+      else if (el.scrollHeight - el.scrollTop - el.clientHeight > 80) setShowJump(true)
+    })
+    ro.observe(col)
+    return () => ro.disconnect()
+  }, [isEmptyView])
+
+  // The status line is announced from here, outside the conversation log,
+  // which stays quiet (aria-busy) until the answer is complete.
+  const [statusText, setStatusText] = useState('')
+  useEffect(() => { if (!live) setStatusText('') }, [live])
 
   // Close the mobile history drawer with Escape.
   useEffect(() => {
@@ -179,6 +268,7 @@ function AIChatInner() {
   // Page-local wrappers add UI cleanup (input, history panel) on top of the
   // provider-owned state changes.
   function startNewChat() {
+    setStaticIds(new Set())
     ctxStartNewChat()
     resetAgent()
     setInput('')
@@ -187,6 +277,7 @@ function AIChatInner() {
   }
 
   function openSession(session: ChatSession) {
+    setStaticIds(new Set(session.messages.map(m => m.id)))
     ctxOpenSession(session)
     resetAgent()
     setInput('')
@@ -228,7 +319,7 @@ function AIChatInner() {
     }
   }, [agentPhase, agentFinalResponse, lastAgentUserMsg, persistAgentTurn, resetAgent])
 
-  const isEmpty = messages.length === 0 && agentPhase === 'idle' && !sending
+  const isEmpty = isEmptyView
   const agentActive = agentPhase !== 'idle'
   const busy = sending || agentPhase === 'running' || agentPhase === 'awaiting_confirm'
   const groups = useMemo(() => groupSessions(sessions), [sessions])
@@ -240,8 +331,10 @@ function AIChatInner() {
     setAgentMode(agent)
   }
 
-  function submit() {
-    const text = input.trim()
+  // The composer stays enabled while an answer is coming so it keeps focus;
+  // sending is what's blocked.
+  function sendText(raw: string) {
+    const text = raw.trim()
     if (!text || busy) return
     if (agentMode) {
       void handleAgentSend(text)
@@ -249,39 +342,30 @@ function AIChatInner() {
       setInput('')
       void handleSend(text)
     }
+    textareaRef.current?.focus()
   }
 
-  // Curtain-rise entry: when coming from dashboard AiBar submit, the page rises
-  // from below to continue the upward sweep. Otherwise a simple fade suffices.
-  const shellInitial = curtainEnter && !prefersReducedMotion
-    ? { y: 56, opacity: 0 }
-    : { opacity: 0 }
-  const shellTransition = curtainEnter && !prefersReducedMotion
-    ? { duration: 0.48, ease: [0.19, 1, 0.22, 1] as [number, number, number, number] }
-    : { duration: 0.22, ease: 'easeOut' as const }
+  function submit() { sendText(input) }
 
   const modeToggle = canUseAgent ? (
-    <div className="t7-vs ch-mode" role="group" aria-label="AI mode">
+    <div className="ch-seg" role="group" aria-label="AI mode">
       <button type="button" className={agentMode ? '' : 'on'} aria-pressed={!agentMode} onClick={() => setMode(false)}>Quick AI</button>
       <button type="button" className={agentMode ? 'on' : ''} aria-pressed={agentMode} onClick={() => setMode(true)} title="Deeper analysis. Changes need your approval.">Agent</button>
     </div>
   ) : null
 
+  const canSend = !busy && input.trim().length > 0
+
   return (
-    <motion.div
-      className="ch-shell"
-      initial={shellInitial}
-      animate={{ y: 0, opacity: 1 }}
-      transition={shellTransition}
-    >
+    <div className="ch-shell" ref={shellRef}>
       {/* Chat history (a drawer on phones) */}
-      <aside className={`t7-panel ch-side${historyOpen ? ' open' : ''}`} aria-label="Chat history">
-        <button type="button" onClick={startNewChat} className="t7-btn pri ch-new"><PlusIcon7 />New chat</button>
+      <aside className={`ch-panel ch-side${historyOpen ? ' open' : ''}`} aria-label="Chat history">
+        <button type="button" onClick={startNewChat} className="ch-new"><PlusIcon7 />New chat</button>
         <div className="ch-list">
           {groups.length === 0 ? (
             <p className="ch-none">No chats yet. Ask something and it shows up here.</p>
           ) : groups.map(g => (
-            <div key={g.label}>
+            <div key={g.label} className="ch-grp">
               <h2 className="ch-g">{g.label}</h2>
               {g.items.map(s => (
                 <button
@@ -308,11 +392,11 @@ function AIChatInner() {
       {historyOpen && <button type="button" className="ch-scrim" onClick={() => setHistoryOpen(false)} aria-label="Close chat history" />}
 
       {/* Conversation */}
-      <section className="t7-panel ch-main" aria-label="Conversation">
-        <header className={`ch-h${isEmpty ? ' bare' : ''}${isEmpty && !canUseAgent ? ' nodesk' : ''}`}>
+      <section className="ch-panel ch-main" aria-label="Conversation">
+        <header className="ch-h">
           <button
             type="button"
-            className="t7-x ch-hb"
+            className="ch-hb"
             onClick={() => setHistoryOpen(v => !v)}
             aria-label={historyOpen ? 'Close chat history' : 'Open chat history'}
             aria-expanded={historyOpen}
@@ -320,61 +404,75 @@ function AIChatInner() {
             <MenuIcon7 />
           </button>
           <div className="ch-hi">
-            <Sym />
-            <div>
-              <h1 className="ch-title">Futurely AI</h1>
-              <span className="ch-sub">Reads your classes, deadlines and plan{sync ? ` ${sync}` : ''}. It can be wrong, so check a number before you act on it.</span>
-            </div>
+            <h1 className="ch-title">Futurely AI</h1>
+            <p className="ch-sub">Reads your classes, grades and upcoming deadlines{sync ? ` ${sync}` : ''}. It can be wrong, so check a number before you act on it.</p>
           </div>
           {modeToggle}
         </header>
 
         {isEmpty ? (
           <div className="ch-e">
-            <Sym />
-            <h1>Ask about tonight, a class or your plan.</h1>
-            <p>Uses AI. Reads your classes and grades, this week&apos;s deadlines and your study plan{sync ? `, ${sync}` : ''}.</p>
-            <div className="t7-sug">
-              {CHIPS.map(chip => (
-                <button type="button" key={chip} onClick={() => void handleSend(chip)} disabled={sending}>{chip}</button>
+            <h2>What do you want to figure out?</h2>
+            <div className="ch-chips">
+              {SUGGESTIONS.map(chip => (
+                <button type="button" key={chip} onClick={() => sendText(chip)} disabled={busy}>{chip}</button>
               ))}
             </div>
           </div>
         ) : (
-          <div className="ch-body" ref={bodyRef} role="log" aria-live="polite" aria-label="Conversation">
-            {messages.map(m => {
-              const isAgent = m.role === 'ai' && isAgentMessage(m.text)
-              const displayText = isAgent ? stripAgentPrefix(m.text) : m.text
-              if (m.role === 'user') return <div key={m.id} className="ch-u ch-row">{displayText}</div>
-              return (
-                <div key={m.id} className="ch-a ch-row">
-                  <Sym />
-                  <div>
-                    <div className="nm">Futurely AI{isAgent && <span className="ch-ag">Agent</span>}</div>
-                    <div className="tx" dangerouslySetInnerHTML={{ __html: renderChatMarkdown(displayText) }} />
-                  </div>
-                </div>
-              )
-            })}
+          <div className="ch-body" ref={bodyRef} onScroll={onBodyScroll} role="log" aria-live="polite" aria-busy={!!live} aria-label="Conversation">
+            <div className="ch-col" ref={colRef}>
+              {messages.map((m, idx) => {
+                // Index in the key: ids are Date.now()-based and can repeat.
+                const key = `${idx}-${m.id}`
+                if (m.role === 'user') {
+                  return <div key={key} className={`ch-u${staticIds.has(m.id) ? '' : ' enter'}`}>{m.text}</div>
+                }
+                // Answers already faded in while they were generated, so the
+                // finished one replaces the live turn without a second fade.
+                const isAgent = isAgentMessage(m.text)
+                const showLabel = messages[idx - 1]?.role !== 'ai'
+                const latest = idx === messages.length - 1 && !live
+                const failed = !!m.error || m.text === LEGACY_ERROR_TEXT
+                const body = m.text === LEGACY_ERROR_TEXT ? '' : stripAgentPrefix(m.text)
+                return (
+                  <article key={key} className={`ch-a${latest ? ' latest' : ''}`}>
+                    {showLabel && <div className="ch-nm">Futurely AI{isAgent && <span className="ch-ag">Agent</span>}</div>}
+                    {m.steps && !failed && <StepSummary steps={m.steps} />}
+                    {body && <div className="ch-md" dangerouslySetInnerHTML={{ __html: renderRichMarkdown(body) }} />}
+                    {m.stopped && <p className="ch-stopped">Stopped</p>}
+                    {failed ? (
+                      <p className="ch-err" role="alert">
+                        Something went wrong.
+                        {latest && !busy && <> <button type="button" className="ch-retry" onClick={() => void regenerate()}>Retry</button></>}
+                      </p>
+                    ) : (
+                      <AnswerActions
+                        text={body}
+                        rating={m.rating}
+                        canRegenerate={latest && !isAgent && !busy}
+                        onRegenerate={() => void regenerate()}
+                        onRate={r => rate(m.id, r)}
+                        onCopied={() => setStatusText('Copied to clipboard')}
+                      />
+                    )}
+                  </article>
+                )
+              })}
 
-            {/* Agent session: running */}
-            {agentPhase === 'running' && (
-              <div className="ch-a ch-row">
-                <Sym />
-                <div>
-                  <div className="nm">Futurely AI<span className="ch-ag">Agent</span></div>
-                  <div className="tx wait" aria-label="The Agent is working"><span className="ch-spin" aria-hidden="true" />Thinking</div>
-                </div>
-              </div>
-            )}
+              {/* Agent session: running */}
+              {agentPhase === 'running' && (
+                <article className="ch-a enter">
+                  <div className="ch-nm">Futurely AI<span className="ch-ag">Agent</span></div>
+                  <div className="ch-md ch-wait" aria-label="The Agent is working"><span className="ch-dots" aria-hidden="true"><i /><i /><i /></span></div>
+                </article>
+              )}
 
-            {/* Agent session: waiting for the student to approve a change */}
-            {agentPhase === 'awaiting_confirm' && (
-              <div className="ch-a ch-row">
-                <Sym />
-                <div>
-                  <div className="nm">Futurely AI<span className="ch-ag">Agent</span></div>
-                  <div className="tx">I will not change anything until you approve.</div>
+              {/* Agent session: waiting for the student to approve a change */}
+              {agentPhase === 'awaiting_confirm' && (
+                <article className="ch-a enter">
+                  <div className="ch-nm">Futurely AI<span className="ch-ag">Agent</span></div>
+                  <div className="ch-md"><p>I will not change anything until you approve.</p></div>
                   {agentPendingConfirm && (
                     <div className="ch-ap" role="alert">
                       <div className="ch-ap-h"><WarnIcon7 />Needs approval</div>
@@ -383,75 +481,82 @@ function AIChatInner() {
                         <small>Cancel stops this session.</small>
                       </div>
                       <div className="ch-ap-f">
-                        <button type="button" className="t7-btn pri" onClick={() => void handleConfirmAgent(true)} disabled={confirmLoading}>
+                        <button type="button" className="ch-btn pri" onClick={() => void handleConfirmAgent(true)} disabled={confirmLoading}>
                           {confirmLoading ? 'Approving' : 'Approve'}
                         </button>
-                        <button type="button" className="t7-btn" onClick={() => void handleConfirmAgent(false)} disabled={confirmLoading}>Cancel</button>
+                        <button type="button" className="ch-btn" onClick={() => void handleConfirmAgent(false)} disabled={confirmLoading}>Cancel</button>
                       </div>
                     </div>
                   )}
-                </div>
-              </div>
-            )}
+                </article>
+              )}
 
-            {/* Agent session: completed, shown inline until it is persisted and reset */}
-            {agentPhase === 'completed' && agentFinalResponse && (
-              <div className="ch-a ch-row">
-                <Sym />
-                <div>
-                  <div className="nm">Futurely AI<span className="ch-ag">Agent</span></div>
-                  <div className="tx" dangerouslySetInnerHTML={{ __html: renderChatMarkdown(agentFinalResponse) }} />
-                </div>
-              </div>
-            )}
+              {/* Agent session: completed, shown inline until it is persisted and reset */}
+              {agentPhase === 'completed' && agentFinalResponse && (
+                <article className="ch-a">
+                  <div className="ch-nm">Futurely AI<span className="ch-ag">Agent</span></div>
+                  <div className="ch-md" dangerouslySetInnerHTML={{ __html: renderRichMarkdown(agentFinalResponse) }} />
+                </article>
+              )}
 
-            {/* Agent session: error or COPPA block */}
-            {(agentPhase === 'failed' || agentPhase === 'coppa_blocked') && (
-              <div className="ch-a ch-row">
-                <Sym />
-                <div>
-                  <div className="nm">Futurely AI<span className="ch-ag">Agent</span></div>
-                  <div className="tx err" role="alert">
+              {/* Agent session: error or COPPA block */}
+              {(agentPhase === 'failed' || agentPhase === 'coppa_blocked') && (
+                <article className="ch-a">
+                  <div className="ch-nm">Futurely AI<span className="ch-ag">Agent</span></div>
+                  <p className="ch-err" role="alert">
                     {agentPhase === 'coppa_blocked'
                       ? 'This feature requires parental consent. Please ask a parent or guardian to approve AI Check-ins in the Parent Portal.'
                       : (agentErrorMessage ?? 'The AI Agent encountered an error. Please try again.')}
-                  </div>
-                </div>
-              </div>
-            )}
+                  </p>
+                </article>
+              )}
 
-            {sending && (
-              <div className="ch-a ch-row">
-                <Sym />
-                <div>
-                  <div className="nm">Futurely AI</div>
-                  <div className="tx" aria-label="Futurely AI is thinking"><span className="ch-dots" aria-hidden="true"><i /><i /><i /></span></div>
-                </div>
-              </div>
-            )}
+              {/* The answer being generated */}
+              {live && (
+                <LiveTurn
+                  live={live}
+                  showLabel={messages[messages.length - 1]?.role !== 'ai'}
+                  reduced={prefersReducedMotion}
+                  onStatus={setStatusText}
+                />
+              )}
+            </div>
           </div>
         )}
 
-        <form className="ch-f" onSubmit={e => { e.preventDefault(); submit() }}>
-          <textarea
-            ref={textareaRef}
-            rows={1}
-            value={input}
-            onChange={e => setInput(e.target.value)}
-            onKeyDown={e => {
-              if (e.key === 'Enter' && !e.shiftKey) {
+        <p className="ch-sr" aria-live="polite">{statusText}</p>
+
+        <div className="ch-dock">
+          {showJump && !isEmpty && (
+            <button type="button" className="ch-jump" onClick={jumpToLatest}>Jump to latest ↓</button>
+          )}
+          <form className="ch-in" onSubmit={e => { e.preventDefault(); submit() }}>
+            <textarea
+              ref={textareaRef}
+              rows={1}
+              value={input}
+              onChange={e => setInput(e.target.value)}
+              onKeyDown={e => {
+                // Enter sends, Shift+Enter is a new line. Never send mid-IME composition.
+                if (e.key !== 'Enter' || e.shiftKey) return
+                if (e.nativeEvent.isComposing || e.keyCode === 229) return
                 e.preventDefault()
                 submit()
-              }
-            }}
-            placeholder={agentMode ? 'Ask the Agent for a deeper look' : 'Ask about a class, a deadline or your plan'}
-            disabled={busy}
-            aria-label={agentMode ? 'Message the Agent' : 'Message Futurely AI'}
-          />
-          <button type="submit" disabled={busy || !input.trim()} aria-label="Send message"><SendIcon7 /></button>
-        </form>
+              }}
+              placeholder={agentMode ? 'Ask the Agent for a deeper look' : 'Ask about a class, a deadline or your plan'}
+              aria-label={agentMode ? 'Message the Agent' : 'Message Futurely AI'}
+            />
+            {live ? (
+              <button type="button" className="ch-send ch-stop" onClick={() => { stop(); textareaRef.current?.focus() }} aria-label="Stop answering" title="Stop">
+                <StopIcon />
+              </button>
+            ) : (
+              <button type="submit" className="ch-send" disabled={!canSend} aria-label="Send message"><SendIcon7 /></button>
+            )}
+          </form>
+        </div>
       </section>
-    </motion.div>
+    </div>
   )
 }
 

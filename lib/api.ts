@@ -123,6 +123,60 @@ async function request<T>(path: string, options?: RequestInit, _retried = false,
   return data
 }
 
+/** One server-sent event from POST /api/ai/chat/stream. */
+export interface ChatStreamEvent { event: string; data: Record<string, unknown> }
+
+/**
+ * POST a chat turn to the streaming endpoint and call `onEvent` for every
+ * server-sent event as it arrives. Resolves when the stream ends. Aborting
+ * `signal` stops the request (the server stops generating too). Same cookie
+ * auth as request<T>, with one silent refresh on 401.
+ */
+async function streamChat(
+  body: unknown,
+  onEvent: (e: ChatStreamEvent) => void,
+  signal: AbortSignal,
+  _retried = false,
+): Promise<void> {
+  const res = await fetch(`${BASE}/api/ai/chat/stream`, {
+    method: 'POST',
+    signal,
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json', 'X-Client-Platform': 'web', Accept: 'text/event-stream' },
+    body: JSON.stringify(body),
+  })
+  if (res.status === 401 && !_retried) {
+    if (await silentRefresh()) return streamChat(body, onEvent, signal, true)
+  }
+  if (!res.ok || !res.body) {
+    const parsed = await res.json().catch(() => ({})) as { error?: { message?: string; code?: string } }
+    throw new ApiError(parsed?.error?.message ?? `HTTP ${res.status}`, parsed?.error?.code, undefined, res.status)
+  }
+
+  const reader = res.body.getReader()
+  const decoder = new TextDecoder()
+  let buf = ''
+  for (;;) {
+    const { value, done } = await reader.read()
+    if (done) break
+    buf += decoder.decode(value, { stream: true })
+    // Events are separated by a blank line.
+    let cut: number
+    while ((cut = buf.indexOf('\n\n')) !== -1) {
+      const block = buf.slice(0, cut)
+      buf = buf.slice(cut + 2)
+      let event = 'message'
+      const data: string[] = []
+      for (const line of block.split('\n')) {
+        if (line.startsWith('event:')) event = line.slice(6).trim()
+        else if (line.startsWith('data:')) data.push(line.slice(5).replace(/^ /, ''))
+      }
+      if (!data.length) continue
+      try { onEvent({ event, data: JSON.parse(data.join('\n')) as Record<string, unknown> }) } catch { /* skip a malformed event */ }
+    }
+  }
+}
+
 // Like request<T> but preserves the `meta` envelope field that request<T>
 // silently discards. Use this for paginated endpoints that return
 // { data: T, meta: { nextCursor, hasNextPage, ... } }.
@@ -315,6 +369,19 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ message, history, renderMarkdown: true }),
     }, false, 95000),
+  // Web chat page only. Streams stages and tokens (see backend routes/ai.ts).
+  chatStream: (
+    message: string,
+    history: Array<{ role: 'user' | 'assistant'; content: string }>,
+    onEvent: (e: ChatStreamEvent) => void,
+    signal: AbortSignal,
+  ) => streamChat({ message, history, renderMarkdown: true }, onEvent, signal),
+  // Thumbs on a web chat answer. Stores only the message id, rating, user and time.
+  aiFeedback: (messageId: string, rating: 'up' | 'down' | null) =>
+    request<{ messageId: string; rating: 'up' | 'down' | null }>('/api/ai/feedback', {
+      method: 'PUT',
+      body: JSON.stringify({ messageId, rating }),
+    }),
   aiChatSessions: () =>
     request<Array<{ id: string; title: string; messages: unknown; createdAt: number; updatedAt: number }>>('/api/ai/sessions'),
   saveAiChatSession: (id: string, title: string, messages: unknown) =>

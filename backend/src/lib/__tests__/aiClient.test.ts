@@ -18,12 +18,11 @@ jest.mock('../../common/logger', () => ({
 
 import OpenAI from 'openai'
 import type { ChatCompletion } from 'openai/resources/chat/completions'
-import { resolveTierForScore, createTieredChatCompletion } from '../aiClient'
-import { shouldSkipPrimaryModel, markFallbackUsed } from '../aiRequestContext'
+import { resolveTierForScore, createTieredChatCompletion, streamTieredChatCompletion, StreamPart } from '../aiClient'
+import { shouldSkipPrimaryModel } from '../aiRequestContext'
 
 const MockOpenAI = jest.mocked(OpenAI)
 const mockShouldSkip = jest.mocked(shouldSkipPrimaryModel)
-const mockMarkFallback = jest.mocked(markFallbackUsed)
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -225,111 +224,92 @@ describe('createTieredChatCompletion', () => {
     )
   })
 
-  // (d) advanced tier primary throws → retries with the reliable fallback model
-  it('(d) advanced tier primary NVIDIA call failure triggers retry with fallback model', async () => {
-    const FALLBACK_MODEL = 'meta/llama-3.1-70b-instruct'
-
+  // (d) The retired NVIDIA model is gone: with NVIDIA_API_KEY set but no
+  //     NVIDIA_MODEL, the advanced tier must not call NVIDIA at all.
+  it('(d) advanced tier with NVIDIA_API_KEY but no NVIDIA_MODEL skips NVIDIA and uses the basic tier', async () => {
     restoreEnv = setEnv({
       NVIDIA_API_KEY: 'nvapi-test-key',
-      // Use a primary model different from the fallback so hasFallback=true
-      NVIDIA_MODEL: 'nvidia/deepseek-test',
+      NVIDIA_MODEL: undefined,
+      GEMINI_API_KEY: undefined,
       OPENROUTER_API_KEY: 'or-test-key',
+      AI_MODEL_BASIC: 'test/basic-model',
     })
 
-    const fallbackResult = makeFakeChatCompletion('fallback response')
-    const mockCreate = jest.fn()
-      // First call (primary) → throws
-      .mockRejectedValueOnce(new Error('NIM capacity overloaded'))
-      // Second call (fallback) → succeeds
-      .mockResolvedValueOnce(fallbackResult)
-
+    const mockCreate = jest.fn().mockResolvedValue(makeFakeChatCompletion())
     MockOpenAI.mockImplementation(() => makeClientStub(mockCreate))
 
-    const result = await createTieredChatCompletion('advanced', BASIC_PARAMS)
-
-    // Two calls total
-    expect(mockCreate).toHaveBeenCalledTimes(2)
-
-    // First call: primary model with fail-fast timeout
-    expect(mockCreate).toHaveBeenNthCalledWith(
-      1,
-      expect.objectContaining({ model: 'nvidia/deepseek-test' }),
-      expect.objectContaining({ timeout: expect.any(Number) }),
-    )
-
-    // Second call: reliable fallback model
-    expect(mockCreate).toHaveBeenNthCalledWith(
-      2,
-      expect.objectContaining({ model: FALLBACK_MODEL }),
-    )
-
-    // markFallbackUsed must have been called
-    expect(mockMarkFallback).toHaveBeenCalled()
-
-    // Final result is the fallback response
-    expect(result.choices[0]?.message?.content).toBe('fallback response')
-  })
-
-  // (e) circuit breaker opened by a primary failure causes the NEXT, separate
-  //     call to skip the primary entirely and go straight to the fallback.
-  //     This is the key guarantee that distinguishes a real circuit breaker
-  //     from a simple within-call retry — Bug 1 fix.
-  it('(e) a subsequent advanced-tier call made while the circuit is open skips the primary and goes straight to the fallback model', async () => {
-    const PRIMARY_MODEL = 'nvidia/deepseek-test'
-    const FALLBACK_MODEL = 'meta/llama-3.1-70b-instruct'
-
-    restoreEnv = setEnv({
-      NVIDIA_API_KEY: 'nvapi-test-key',
-      NVIDIA_MODEL: PRIMARY_MODEL,
-      OPENROUTER_API_KEY: 'or-test-key',
-    })
-
-    const fallbackResult = makeFakeChatCompletion('fallback response from open circuit')
-    const mockCreate = jest.fn()
-      // Call 1 within the first request: primary throws, opening the circuit
-      .mockRejectedValueOnce(new Error('NIM capacity overloaded'))
-      // All subsequent calls (the in-request fallback + the second request's
-      // single call) succeed with the fallback result
-      .mockResolvedValue(fallbackResult)
-
-    MockOpenAI.mockImplementation(() => makeClientStub(mockCreate))
-
-    // ── First request: primary throws, circuit opens ──────────────────────
-    // Fake time is at currentTestTime (set in beforeEach). After this call,
-    // advancedTierCircuitOpenUntil = currentTestTime + CIRCUIT_COOLDOWN_MS.
     await createTieredChatCompletion('advanced', BASIC_PARAMS)
 
-    // Verify the circuit is open: the first request consumed 2 create() calls
-    // (1 primary failure + 1 in-request fallback retry).
-    expect(mockCreate).toHaveBeenCalledTimes(2)
-
-    // ── Isolate the second request's calls ────────────────────────────────
-    // Clear call history WITHOUT advancing fake time — Date.now() is still
-    // inside the circuit's cooldown window.
-    mockCreate.mockClear()
-    jest.clearAllMocks()
-    // Re-apply shouldSkipPrimaryModel = false so the per-request context
-    // signal doesn't influence the result (we want to prove only the shared
-    // circuit state drives the skip).
-    mockShouldSkip.mockReturnValue(false)
-
-    // ── Second request: circuit is still open ────────────────────────────
-    const result = await createTieredChatCompletion('advanced', BASIC_PARAMS)
-
-    // Exactly ONE create() call for the entire second request — the primary
-    // model was skipped entirely, not attempted first.
     expect(mockCreate).toHaveBeenCalledTimes(1)
+    expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ model: 'test/basic-model' }))
+    expect(mockCreate).not.toHaveBeenCalledWith(expect.objectContaining({ model: 'meta/llama-3.1-70b-instruct' }))
+  })
 
-    // That single call must have used the reliable fallback, not the primary.
-    expect(mockCreate).toHaveBeenCalledWith(
-      expect.objectContaining({ model: FALLBACK_MODEL }),
-    )
-    expect(mockCreate).not.toHaveBeenCalledWith(
-      expect.objectContaining({ model: PRIMARY_MODEL }),
-      expect.anything(),
-    )
+  // (e) An empty answer (e.g. a reasoning model that spent its whole budget
+  //     on hidden reasoning) counts as a failure, so the Gemini failsafe runs.
+  it('(e) an empty basic-tier answer falls back to Gemini instead of being returned', async () => {
+    restoreEnv = setEnv({
+      AI_PROVIDER: undefined,
+      GEMINI_API_KEY: 'gemini-test-key',
+      OPENROUTER_API_KEY: 'or-test-key',
+      AI_MODEL_BASIC: 'test/basic-model',
+    })
 
-    expect(result.choices[0]?.message?.content).toBe('fallback response from open circuit')
+    const openRouterCreate = jest.fn().mockResolvedValue(makeFakeChatCompletion(null as unknown as string))
+    const geminiCreate = jest.fn().mockResolvedValue(makeFakeChatCompletion('gemini answer'))
+    MockOpenAI.mockImplementation((opts) =>
+      makeClientStub(opts?.baseURL === 'https://generativelanguage.googleapis.com/v1beta/openai/' ? geminiCreate : openRouterCreate))
+
+    const result = await createTieredChatCompletion('basic', BASIC_PARAMS)
+
+    expect(openRouterCreate).toHaveBeenCalledTimes(1)
+    expect(geminiCreate).toHaveBeenCalledTimes(1)
+    expect(result.choices[0]?.message?.content).toBe('gemini answer')
+  })
+
+  // (e2) A reply with tool calls but no text (agent mode) is not empty.
+  it('(e2) a tool-call reply with no text is returned, not treated as empty', async () => {
+    restoreEnv = setEnv({
+      AI_PROVIDER: undefined,
+      GEMINI_API_KEY: 'gemini-test-key',
+      OPENROUTER_API_KEY: 'or-test-key',
+      AI_MODEL_BASIC: 'test/basic-model',
+    })
+
+    const toolReply = makeFakeChatCompletion(null as unknown as string)
+    toolReply.choices[0].message.tool_calls = [{ id: 't1', type: 'function', function: { name: 'x', arguments: '{}' } }]
+    const openRouterCreate = jest.fn().mockResolvedValue(toolReply)
+    const geminiCreate = jest.fn()
+    MockOpenAI.mockImplementation((opts) =>
+      makeClientStub(opts?.baseURL === 'https://generativelanguage.googleapis.com/v1beta/openai/' ? geminiCreate : openRouterCreate))
+
+    const result = await createTieredChatCompletion('basic', BASIC_PARAMS)
+
+    expect(geminiCreate).not.toHaveBeenCalled()
+    expect(result.choices[0]?.message?.tool_calls).toHaveLength(1)
+  })
+
+  // (e3) AI_PROVIDER=gemini: an empty Gemini answer on the basic tier moves on
+  //      to the basic-tier client rather than being returned.
+  it('(e3) with AI_PROVIDER=gemini, an empty Gemini basic-tier answer moves on to the next provider', async () => {
+    restoreEnv = setEnv({
+      AI_PROVIDER: 'gemini',
+      GEMINI_API_KEY: 'gemini-test-key',
+      OPENROUTER_API_KEY: 'or-test-key',
+      AI_MODEL_BASIC: 'test/basic-model',
+    })
+
+    const geminiCreate = jest.fn()
+      .mockResolvedValueOnce(makeFakeChatCompletion('   '))
+      .mockResolvedValue(makeFakeChatCompletion('unused'))
+    const openRouterCreate = jest.fn().mockResolvedValue(makeFakeChatCompletion('openrouter answer'))
+    MockOpenAI.mockImplementation((opts) =>
+      makeClientStub(opts?.baseURL === 'https://generativelanguage.googleapis.com/v1beta/openai/' ? geminiCreate : openRouterCreate))
+
+    const result = await createTieredChatCompletion('basic', BASIC_PARAMS)
+
+    expect(openRouterCreate).toHaveBeenCalledTimes(1)
+    expect(result.choices[0]?.message?.content).toBe('openrouter answer')
   })
 
   // (f) Regression: Gemini configured as the advanced-tier primary previously
@@ -361,5 +341,102 @@ describe('createTieredChatCompletion', () => {
     expect(geminiCreate).toHaveBeenCalledTimes(1)
     expect(nvidiaCreate).toHaveBeenCalled()
     expect(result.choices[0]?.message?.content).toBe('nvidia fallback response')
+  })
+})
+
+// ---------------------------------------------------------------------------
+// streamTieredChatCompletion (web chat streaming)
+// ---------------------------------------------------------------------------
+
+const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/openai/'
+
+function chunk(content: string | null, finish: string | null = null) {
+  return { choices: [{ index: 0, delta: content === null ? {} : { content }, finish_reason: finish }] }
+}
+
+async function* chunksOf(parts: unknown[], failAfter?: Error) {
+  for (const p of parts) yield p
+  if (failAfter) throw failAfter
+}
+
+async function collect(gen: AsyncGenerator<StreamPart>): Promise<StreamPart[]> {
+  const out: StreamPart[] = []
+  for await (const p of gen) out.push(p)
+  return out
+}
+
+describe('streamTieredChatCompletion', () => {
+  let restoreEnv: () => void = () => {}
+  let geminiCreate: jest.Mock
+  let openRouterCreate: jest.Mock
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockShouldSkip.mockReturnValue(false)
+    restoreEnv = setEnv({
+      AI_PROVIDER: 'gemini',
+      GEMINI_API_KEY: 'gemini-test-key',
+      OPENROUTER_API_KEY: 'or-test-key',
+      AI_MODEL_BASIC: 'test/basic-model',
+    })
+    geminiCreate = jest.fn()
+    openRouterCreate = jest.fn().mockResolvedValue(makeFakeChatCompletion('fallback answer'))
+    MockOpenAI.mockImplementation((opts) => makeClientStub(opts?.baseURL === GEMINI_URL ? geminiCreate : openRouterCreate))
+  })
+
+  afterEach(() => restoreEnv())
+
+  it('streams Gemini text as it arrives, then the finish reason, with no fallback call', async () => {
+    geminiCreate.mockResolvedValue(chunksOf([chunk('Hello'), chunk(' there.'), chunk(null, 'stop')]))
+
+    const parts = await collect(streamTieredChatCompletion('basic', BASIC_PARAMS))
+
+    expect(parts).toEqual([{ text: 'Hello' }, { text: ' there.' }, { finishReason: 'stop' }])
+    expect(geminiCreate).toHaveBeenCalledTimes(1)
+    expect(geminiCreate.mock.calls[0][0]).toMatchObject({ stream: true })
+    expect(openRouterCreate).not.toHaveBeenCalled()
+  })
+
+  it('switches to the non-streaming chain when the Gemini stream fails before any text', async () => {
+    // First call: the stream request fails. Later calls: the chain's own Gemini attempt fails too.
+    geminiCreate.mockRejectedValue(new Error('Gemini capacity exceeded'))
+
+    const parts = await collect(streamTieredChatCompletion('basic', BASIC_PARAMS))
+
+    expect(parts).toEqual([{ text: 'fallback answer' }, { finishReason: 'stop' }])
+    expect(openRouterCreate).toHaveBeenCalledTimes(1)
+  })
+
+  it('switches to the non-streaming chain when the Gemini stream ends with no text', async () => {
+    geminiCreate
+      .mockResolvedValueOnce(chunksOf([chunk(null), chunk('', 'stop')]))
+      .mockRejectedValue(new Error('still down'))
+
+    const parts = await collect(streamTieredChatCompletion('basic', BASIC_PARAMS))
+
+    expect(parts).toEqual([{ text: 'fallback answer' }, { finishReason: 'stop' }])
+    expect(openRouterCreate).toHaveBeenCalledTimes(1)
+  })
+
+  it('throws, with no fallback, when Gemini fails after text has started', async () => {
+    geminiCreate.mockResolvedValue(chunksOf([chunk('Partial')], new Error('connection reset')))
+
+    const seen: StreamPart[] = []
+    await expect((async () => {
+      for await (const p of streamTieredChatCompletion('basic', BASIC_PARAMS)) seen.push(p)
+    })()).rejects.toThrow('connection reset')
+
+    expect(seen).toEqual([{ text: 'Partial' }])
+    expect(openRouterCreate).not.toHaveBeenCalled()
+  })
+
+  it('uses the non-streaming chain directly when Gemini is not first in line', async () => {
+    restoreEnv()
+    restoreEnv = setEnv({ AI_PROVIDER: undefined, GEMINI_API_KEY: undefined, OPENROUTER_API_KEY: 'or-test-key', AI_MODEL_BASIC: 'test/basic-model' })
+
+    const parts = await collect(streamTieredChatCompletion('basic', BASIC_PARAMS))
+
+    expect(parts).toEqual([{ text: 'fallback answer' }, { finishReason: 'stop' }])
+    expect(geminiCreate).not.toHaveBeenCalled()
   })
 })

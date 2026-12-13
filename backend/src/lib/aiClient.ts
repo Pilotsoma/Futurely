@@ -1,7 +1,6 @@
 import OpenAI from 'openai'
 import type { ChatCompletion, ChatCompletionCreateParamsNonStreaming } from 'openai/resources/chat/completions'
 import { logger } from '../common/logger'
-import { shouldSkipPrimaryModel, markFallbackUsed } from './aiRequestContext'
 
 // Provider-agnostic LLM client. Switch providers for local testing via
 // AI_PROVIDER=openrouter|nvidia|gemini — defaults to openrouter (production).
@@ -23,11 +22,10 @@ const PROVIDERS: Record<'openrouter' | 'nvidia' | 'gemini', ProviderConfig> = {
     baseURL: 'https://integrate.api.nvidia.com/v1',
     apiKeyEnv: 'NVIDIA_API_KEY',
     modelEnv: 'NVIDIA_MODEL',
-    // deepseek-v4-pro (and other newer/trendier NIM models) are frequently
-    // capacity-overloaded on the free tier; llama-3.1-70b-instruct has
-    // reliably stayed available while still producing good instruction
-    // following and tutoring-quality output.
-    defaultModel: 'meta/llama-3.1-70b-instruct',
+    // No built-in model: NVIDIA retires NIM models without notice (the old
+    // default, meta/llama-3.1-70b-instruct, now returns 410 Gone). Set
+    // NVIDIA_MODEL explicitly to use this provider.
+    defaultModel: '',
   },
   gemini: {
     // Google AI Studio exposes an OpenAI-compatible endpoint, so it drops
@@ -60,7 +58,9 @@ export function getAiClient(): OpenAI {
 
 export function getAiModel(): string {
   const provider = activeProvider()
-  return process.env[provider.modelEnv] ?? provider.defaultModel
+  const model = process.env[provider.modelEnv] ?? provider.defaultModel
+  if (!model) throw new Error(`${provider.modelEnv} is not set — cannot call the LLM`)
+  return model
 }
 
 // ── Tier type ──────────────────────────────────────────────────────────────
@@ -118,86 +118,74 @@ function getGeminiModel(): string {
   return process.env.GEMINI_MODEL ?? PROVIDERS.gemini.defaultModel
 }
 
+// ── Empty answers count as failures ─────────────────────────────────────────
+//
+// A provider can "succeed" with nothing in it: OpenRouter's free auto-router
+// sometimes lands on a reasoning model that spends the whole max_tokens budget
+// on hidden reasoning and returns content: null. Treat that like an error, so
+// the next provider in the chain answers instead of the caller showing
+// "Sorry, I could not generate a response". A reply that carries tool calls
+// (agent mode) is not empty even when it has no text.
+export class EmptyCompletionError extends Error {
+  constructor(model: string | undefined) {
+    super(`Model ${model ?? 'unknown'} returned an empty response`)
+    this.name = 'EmptyCompletionError'
+  }
+}
+
+function requireContent(completion: ChatCompletion): ChatCompletion {
+  const message = completion.choices?.[0]?.message
+  const hasText = typeof message?.content === 'string' && message.content.trim().length > 0
+  const hasToolCalls = Array.isArray(message?.tool_calls) && message.tool_calls.length > 0
+  if (!hasText && !hasToolCalls) throw new EmptyCompletionError(completion.model)
+  return completion
+}
+
+function errorType(err: unknown): string {
+  return err instanceof Error ? err.constructor.name : 'UnknownError'
+}
+
 // Last-resort failsafe shared by every AI feature (chat, roadmap insights,
 // college insights, parent AI, GPA check-in, the agent orchestrator — they
 // all funnel through this file). If whatever provider/tier a call was
-// configured for fails outright (bad key, dead model, outage), and a Gemini
-// key is present, retry once against Gemini rather than surfacing a 500 to
-// the feature. If GEMINI_API_KEY is unset this is a no-op passthrough.
+// configured for fails outright (bad key, dead model, outage) or answers with
+// nothing, and a Gemini key is present, retry once against Gemini rather than
+// surfacing a 500 to the feature. If GEMINI_API_KEY is unset this is a no-op
+// passthrough. Gemini's own answer is returned as it is: there is nothing
+// left to fall back to.
 async function withGeminiFailsafe(
   params: Omit<ChatCompletionCreateParamsNonStreaming, 'model'>,
   attempt: () => Promise<ChatCompletion>
 ): Promise<ChatCompletion> {
   try {
-    return await attempt()
+    return requireContent(await attempt())
   } catch (err) {
     const geminiClient = getGeminiClient()
     if (!geminiClient) throw err
     logger.warn('AI call failed on all configured providers, falling back to Gemini failsafe', {
-      errorType: err instanceof Error ? err.constructor.name : 'UnknownError',
+      errorType: errorType(err),
     })
     return await geminiClient.chat.completions.create({ ...params, model: getGeminiModel() })
   }
 }
 
-const NVIDIA_RELIABLE_FALLBACK_MODEL = PROVIDERS.nvidia.defaultModel // meta/llama-3.1-70b-instruct
-
-// When a fallback model is available, don't make the caller wait the full
-// 30s client timeout to find out the primary is down — every observed
-// failure has hung for the entire window rather than erroring quickly, so a
-// shorter fail-fast timeout on just the primary attempt gets us to the
-// (already-fast, ~10-15s) fallback sooner without giving up on the primary
-// model as the first choice.
+// NVIDIA is only used when both NVIDIA_API_KEY and NVIDIA_MODEL are set.
+// There is deliberately no built-in NVIDIA model any more: the old default
+// and same-provider retry target, meta/llama-3.1-70b-instruct, was retired by
+// NVIDIA (410 Gone), and retrying into it turned every transient Gemini
+// hiccup into a 500.
+//
+// The primary attempt still gets a shorter timeout than the client default,
+// so a hung NVIDIA call reaches the Gemini failsafe sooner.
 const PRIMARY_FAIL_FAST_TIMEOUT_MS = 18000
-
-// ── Circuit breaker for the configured NVIDIA model ────────────────────────
-//
-// Once the primary model fails, skip straight to the reliable fallback for a
-// cooldown window instead of eating another timeout on every subsequent call
-// — e.g. deepseek-v4-pro being capacity-overloaded doesn't clear up between
-// one request and the next a few seconds later.
-//
-// NOTE: this is in-memory, scoped to a single warm serverless instance (this
-// backend runs as a Vercel function, not a persistent server) — it resets on
-// cold start and isn't shared across concurrently-running instances. Still a
-// meaningful win in practice since Vercel reuses a warm instance across
-// requests that land close together in time (e.g. the messages in one chat
-// conversation). A fully consistent version would need a shared store
-// (Redis/DB row) — not worth that infra for this stage.
-const CIRCUIT_COOLDOWN_MS = 3 * 60 * 1000 // 3 minutes
-
-// Circuit breaker used by createChatCompletion (AI_PROVIDER=nvidia path).
-let circuitOpenUntil = 0
-
-function isCircuitOpen(): boolean {
-  return Date.now() < circuitOpenUntil
-}
-
-// Separate circuit breaker for the advanced tier — completely independent
-// from circuitOpenUntil above so the two code paths can't interfere.
-let advancedTierCircuitOpenUntil = 0
 
 /**
  * Drop-in replacement for `getAiClient().chat.completions.create({ model: getAiModel(), ... })`.
- * If the configured NVIDIA model fails (newer/trendier NIM models like
- * deepseek-v4-pro are frequently capacity-overloaded on the free tier — see
- * PROVIDERS.nvidia above), automatically falls back to the known-reliable
- * llama-3.1-70b-instruct model, and remembers the failure for a cooldown
- * window so subsequent calls skip the bad model entirely rather than paying
- * for another timeout first. OpenRouter calls are unaffected — no equivalent
- * documented failure mode to fall back from.
+ * Calls the configured provider (AI_PROVIDER) and, on an error or an empty
+ * answer, falls back once to Gemini when GEMINI_API_KEY is set.
  *
- * Also honors a per-request "skip the primary model" signal (see
- * aiRequestContext.ts) — set when the client itself already saw a fallback
- * happen earlier in the browser session and asked to skip straight to the
- * reliable model for the rest of that session, regardless of the shared
- * circuit breaker's state.
- *
- * Pass `retryOnFailure: false` for latency-sensitive calls that already have
- * their own fast, safe failure handling (e.g. a classifier that fails open) —
- * such a call still benefits from an already-open circuit (skips the bad
- * model preemptively) and still contributes to opening the circuit on
- * failure, it just won't itself retry-in-place after a fresh failure.
+ * `retryOnFailure` is kept for call-site compatibility; there is no longer a
+ * same-provider retry, so it no longer changes behavior.
  */
 export async function createChatCompletion(
   params: Omit<ChatCompletionCreateParamsNonStreaming, 'model'> & {
@@ -209,42 +197,13 @@ export async function createChatCompletion(
     // content null/truncated even though the call "succeeded".
     reasoning?: { enabled?: boolean }
   },
-  options: { retryOnFailure?: boolean } = {}
+  _options: { retryOnFailure?: boolean } = {}
 ): Promise<ChatCompletion> {
-  const { retryOnFailure = true } = options
   const client = getAiClient()
   const { model: modelOverride, ...rest } = params
-  const primaryModel = modelOverride ?? getAiModel()
-  const isNvidia = process.env.AI_PROVIDER === 'nvidia'
-  const hasFallback = isNvidia && primaryModel !== NVIDIA_RELIABLE_FALLBACK_MODEL
-
-  return withGeminiFailsafe(rest, async () => {
-    if (hasFallback && (isCircuitOpen() || shouldSkipPrimaryModel())) {
-      markFallbackUsed()
-      return await client.chat.completions.create({ ...rest, model: NVIDIA_RELIABLE_FALLBACK_MODEL })
-    }
-
-    try {
-      const primaryOptions = hasFallback ? { timeout: PRIMARY_FAIL_FAST_TIMEOUT_MS } : undefined
-      const result = await client.chat.completions.create({ ...rest, model: primaryModel }, primaryOptions)
-      if (hasFallback) circuitOpenUntil = 0 // primary recovered — close the circuit
-      return result
-    } catch (err) {
-      if (hasFallback) {
-        circuitOpenUntil = Date.now() + CIRCUIT_COOLDOWN_MS
-        markFallbackUsed()
-        logger.warn('AI call failed on configured NVIDIA model, opening circuit breaker', {
-          errorType: err instanceof Error ? err.constructor.name : 'UnknownError',
-          retrying: retryOnFailure,
-          cooldownMs: CIRCUIT_COOLDOWN_MS,
-        })
-        if (retryOnFailure) {
-          return await client.chat.completions.create({ ...rest, model: NVIDIA_RELIABLE_FALLBACK_MODEL })
-        }
-      }
-      throw err
-    }
-  })
+  const model = modelOverride ?? getAiModel()
+  const timeout = process.env.AI_PROVIDER === 'nvidia' ? { timeout: PRIMARY_FAIL_FAST_TIMEOUT_MS } : undefined
+  return withGeminiFailsafe(rest, () => client.chat.completions.create({ ...rest, model }, timeout))
 }
 
 // ── Tier-specific completion helpers ──────────────────────────────────────
@@ -264,10 +223,10 @@ async function createBasicTierCompletion(
     const geminiClient = getGeminiClient()
     if (geminiClient) {
       try {
-        return await geminiClient.chat.completions.create({ ...params, model: getGeminiModel() })
+        return requireContent(await geminiClient.chat.completions.create({ ...params, model: getGeminiModel() }))
       } catch (err) {
         logger.warn('AI call failed on Gemini (basic tier primary), falling back to configured basic tier client', {
-          errorType: err instanceof Error ? err.constructor.name : 'UnknownError',
+          errorType: errorType(err),
         })
         // Fall through to the basic-tier client below.
       }
@@ -282,85 +241,50 @@ async function createBasicTierCompletion(
 }
 
 async function createAdvancedTierCompletion(
-  params: Omit<ChatCompletionCreateParamsNonStreaming, 'model'>,
-  options?: { retryOnFailure?: boolean }
+  params: Omit<ChatCompletionCreateParamsNonStreaming, 'model'>
 ): Promise<ChatCompletion> {
-  // NVIDIA NIM's free tier has proven unreliable in practice — models get
-  // sunset without notice (410 Gone) and even "live" ones can hang for
-  // minutes with no timeout error, unlike a clean failure. Rather than pay
-  // that latency on every advanced-tier call, prefer Gemini directly
-  // whenever it's configured; NVIDIA is now only the fallback if Gemini
-  // isn't set up. IMPORTANT: this must stay wrapped in try/catch — a bare
-  // call here previously threw straight through on any transient Gemini
-  // failure (rate limit, capacity, timeout) with zero fallback, even though
-  // a working NVIDIA client and circuit breaker were sitting right below,
-  // unused. That surfaced in production as "LLM call failed" in agent mode
-  // and occasional chat failures whenever Gemini so much as hiccuped.
+  // NVIDIA NIM's free tier has proven unreliable in practice (models get
+  // sunset without notice, live ones can hang), so Gemini is preferred
+  // whenever it's configured. This must stay wrapped in try/catch: a
+  // transient Gemini failure has to reach the fallbacks below, not throw.
   const geminiClient = getGeminiClient()
   if (geminiClient) {
     try {
-      return await geminiClient.chat.completions.create({ ...params, model: getGeminiModel() })
+      return requireContent(await geminiClient.chat.completions.create({ ...params, model: getGeminiModel() }))
     } catch (err) {
       logger.warn('AI call failed on Gemini (advanced tier primary), falling back to NVIDIA/basic', {
-        errorType: err instanceof Error ? err.constructor.name : 'UnknownError',
+        errorType: errorType(err),
       })
       // Fall through to the NVIDIA/basic-tier logic below.
     }
   }
 
   const advancedClient = getAdvancedTierClient()
-  if (advancedClient === null) {
-    // NVIDIA key is absent — this is a permanent config gap, not a transient
-    // failure. Per the architect's ruling, never block chat over config gaps,
-    // so fall through to the basic tier instead of throwing.
-    logger.warn('advanced_tier_nvidia_key_missing', { tier: 'advanced', action: 'fallback_to_basic' })
+  const advancedModel = getAdvancedTierModel()
+  if (advancedClient === null || !advancedModel) {
+    // NVIDIA isn't configured (no key or no model) — a config gap, not a
+    // transient failure. Per the architect's ruling, never block chat over
+    // config gaps, so fall through to the basic tier instead of throwing.
+    logger.warn('advanced_tier_nvidia_not_configured', { tier: 'advanced', action: 'fallback_to_basic' })
     return createBasicTierCompletion(params)
   }
 
-  const primaryModel = getAdvancedTierModel()
-  const hasFallback = primaryModel !== NVIDIA_RELIABLE_FALLBACK_MODEL
-
-  return withGeminiFailsafe(params, async () => {
-    if (hasFallback && (advancedTierCircuitOpenUntil > Date.now() || shouldSkipPrimaryModel())) {
-      markFallbackUsed()
-      return advancedClient.chat.completions.create({ ...params, model: NVIDIA_RELIABLE_FALLBACK_MODEL })
-    }
-
-    try {
-      const primaryOptions = hasFallback ? { timeout: PRIMARY_FAIL_FAST_TIMEOUT_MS } : undefined
-      const result = await advancedClient.chat.completions.create({ ...params, model: primaryModel }, primaryOptions)
-      if (hasFallback) advancedTierCircuitOpenUntil = 0
-      return result
-    } catch (err) {
-      if (hasFallback) {
-        advancedTierCircuitOpenUntil = Date.now() + CIRCUIT_COOLDOWN_MS
-        markFallbackUsed()
-        logger.warn('AI call failed on configured NVIDIA model, opening circuit breaker', {
-          errorType: err instanceof Error ? err.constructor.name : 'UnknownError',
-          retrying: options?.retryOnFailure !== false,
-          cooldownMs: CIRCUIT_COOLDOWN_MS,
-        })
-        if (options?.retryOnFailure !== false) {
-          return await advancedClient.chat.completions.create({ ...params, model: NVIDIA_RELIABLE_FALLBACK_MODEL })
-        }
-      }
-      throw err
-    }
-  })
+  return withGeminiFailsafe(params, () =>
+    advancedClient.chat.completions.create({ ...params, model: advancedModel }, { timeout: PRIMARY_FAIL_FAST_TIMEOUT_MS }))
 }
 
 /**
  * Routes a chat completion to the correct provider tier based on the
  * complexity score assigned by the intent classifier.
  *
- * undefined → delegate to createChatCompletion (existing provider routing, unchanged)
- * 'basic'   → OpenRouter client + AI_MODEL_BASIC / AI_MODEL / provider default
- * 'advanced' → NVIDIA NIM client + NVIDIA_MODEL, with fallback to
- *              meta/llama-3.1-70b-instruct on primary failure or key absence.
+ * undefined  → createChatCompletion (AI_PROVIDER routing)
+ * 'basic'    → Gemini first when AI_PROVIDER=gemini, else OpenRouter
+ *              (AI_MODEL_BASIC / AI_MODEL / provider default)
+ * 'advanced' → Gemini first when GEMINI_API_KEY is set, then NVIDIA when
+ *              NVIDIA_API_KEY and NVIDIA_MODEL are both set, else the basic tier.
  *
- * An NVIDIA primary + fallback double-failure propagates as a 500 — the
- * advanced tier does NOT silently downgrade to OpenRouter on transient
- * failures (only the permanent "key missing" case does, per architect ruling).
+ * Every step treats an error or an empty answer as a failure and moves on,
+ * ending with one Gemini failsafe attempt when GEMINI_API_KEY is set.
  */
 export async function createTieredChatCompletion(
   tier: ChatTier | undefined,
@@ -369,5 +293,58 @@ export async function createTieredChatCompletion(
 ): Promise<ChatCompletion> {
   if (tier === undefined) return createChatCompletion(params, options)
   if (tier === 'basic') return createBasicTierCompletion(params)
-  return createAdvancedTierCompletion(params, options)
+  return createAdvancedTierCompletion(params)
+}
+
+// ── Streaming (web chat page only) ─────────────────────────────────────────
+
+export type StreamPart = { text: string } | { finishReason: string | null }
+
+/**
+ * Streams a chat answer for POST /ai/chat/stream. Same provider order as
+ * createTieredChatCompletion: when that chain would try Gemini first
+ * (AI_PROVIDER=gemini, or the 'advanced' tier with GEMINI_API_KEY set), the
+ * Gemini answer is streamed as it arrives. If Gemini fails or stays empty
+ * before any text, or the chain doesn't start with Gemini, the existing
+ * non-streaming chain answers and its whole reply comes through as one part.
+ * A failure after text has started is thrown: that text is already on screen.
+ *
+ * Yields text parts, then one final { finishReason }.
+ */
+export async function* streamTieredChatCompletion(
+  tier: ChatTier | undefined,
+  params: Omit<ChatCompletionCreateParamsNonStreaming, 'model'>,
+  signal?: AbortSignal,
+): AsyncGenerator<StreamPart> {
+  const gemini = getGeminiClient()
+  if (gemini && (isGeminiPrimary() || tier === 'advanced')) {
+    let started = false
+    try {
+      const stream = await gemini.chat.completions.create(
+        { ...params, model: getGeminiModel(), stream: true },
+        { signal },
+      )
+      let finishReason: string | null = null
+      for await (const chunk of stream) {
+        const choice = chunk.choices?.[0]
+        const text = choice?.delta?.content
+        if (text) { started = true; yield { text } }
+        if (choice?.finish_reason) finishReason = choice.finish_reason
+      }
+      if (started) { yield { finishReason }; return }
+      logger.warn('AI stream from Gemini was empty, falling back to the non-streaming chain', { tier })
+    } catch (err) {
+      if (started || signal?.aborted) throw err
+      logger.warn('AI stream from Gemini failed before any text, falling back to the non-streaming chain', {
+        tier,
+        errorType: errorType(err),
+      })
+    }
+  }
+
+  const completion = await createTieredChatCompletion(tier, params)
+  const choice = completion.choices[0]
+  const text = choice?.message?.content ?? ''
+  if (text) yield { text }
+  yield { finishReason: choice?.finish_reason ?? null }
 }

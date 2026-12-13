@@ -131,6 +131,7 @@ model User {
   agentWriteRateLimits        AgentWriteRateLimit[]
   autonomousAgentJobs         AutonomousAgentJob[]
   aiChatSessions               AiChatSession[]
+  aiChatFeedback               AiChatFeedback[]
   // ── DOB verification against HAC (school portal) record ──────────────────────
   // hacDateOfBirth is encrypted at rest the same way as dateOfBirth (AES-256-GCM,
   // CREDENTIAL_ENCRYPTION_KEY). Populated from the school's official record during
@@ -852,6 +853,19 @@ model AiChatSession {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, updatedAt])
+}
+
+// Thumbs up/down on a Futurely AI answer (web chat). Deliberately holds no
+// message text: only which message, the rating, who and when.
+model AiChatFeedback {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  messageId String
+  rating    String   // 'up' | 'down'
+  ratedAt   DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, messageId])
 }
 
 model AgentWriteRateLimit {

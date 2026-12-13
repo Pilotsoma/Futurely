@@ -2,7 +2,14 @@
 
 import React, { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { AGENT_MSG_PREFIX, useAiChat } from '@/components/providers/AiChatProvider'
+import { AGENT_MSG_PREFIX, useAiChat, type Msg } from '@/components/providers/AiChatProvider'
+
+// A failed answer keeps any text that arrived; the panel adds the error line.
+function panelText(m: Msg): string {
+  const text = m.text.replace(AGENT_MSG_PREFIX, '')
+  if (!m.error) return text
+  return text ? `${text}\n\nSomething went wrong. Please try again.` : 'Something went wrong. Please try again.'
+}
 import { renderChatMarkdown } from '@/lib/chatMarkdown'
 import { AiSymbol, ChevIcon7, CloseIcon7, SendIcon7 } from '@/components/v7/icons'
 
@@ -18,7 +25,7 @@ const SUGGESTIONS = [
  * same conversation.
  */
 export default function AiPanel({ open, onToggle, onClose }: { open: boolean; onToggle: () => void; onClose: () => void }) {
-  const { messages, sending, handleSend } = useAiChat()
+  const { messages, sending, live, handleSend } = useAiChat()
   const [input, setInput] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
@@ -42,7 +49,7 @@ export default function AiPanel({ open, onToggle, onClose }: { open: boolean; on
   useEffect(() => {
     const el = listRef.current
     if (el) el.scrollTop = el.scrollHeight
-  }, [messages.length, sending, open])
+  }, [messages.length, sending, open, live?.text])
 
   function send(text: string) {
     const t = text.trim()
@@ -62,7 +69,7 @@ export default function AiPanel({ open, onToggle, onClose }: { open: boolean; on
             <Link href="/ai" className="t7-ofc" onClick={onClose}>Open full chat<ChevIcon7 /></Link>
             <button type="button" className="t7-x" onClick={onClose} aria-label="Close"><CloseIcon7 /></button>
           </div>
-          <div className="t7-chat-b" ref={listRef} aria-live="polite">
+          <div className="t7-chat-b" ref={listRef} aria-live="polite" aria-busy={sending}>
             {messages.length === 0 ? (
               <>
                 <p>Uses AI. It can read your classes, grades and deadlines. It can be wrong, so check a number in Classes before you act on it.</p>
@@ -78,9 +85,12 @@ export default function AiPanel({ open, onToggle, onClose }: { open: boolean; on
                 {messages.map(m => (
                   m.role === 'user'
                     ? <div key={m.id} className="t7-msg u">{m.text}</div>
-                    : <div key={m.id} className="t7-msg a" dangerouslySetInnerHTML={{ __html: renderChatMarkdown(m.text.replace(AGENT_MSG_PREFIX, '')) }} />
+                    : <div key={m.id} className="t7-msg a" dangerouslySetInnerHTML={{ __html: renderChatMarkdown(panelText(m)) }} />
                 ))}
-                {sending && <div className="t7-msg a wait">Thinking</div>}
+                {/* The answer as it is revealed word by word; "Thinking" until the first words. */}
+                {sending && (live?.text
+                  ? <div className="t7-msg a" dangerouslySetInnerHTML={{ __html: renderChatMarkdown(live.text) }} />
+                  : <div className="t7-msg a wait">Thinking</div>)}
               </>
             )}
           </div>

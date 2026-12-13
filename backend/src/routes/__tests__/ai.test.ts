@@ -15,6 +15,10 @@ jest.mock('../../lib/prisma', () => ({
     assignment: {
       findMany: jest.fn().mockResolvedValue([]),
     },
+    aiChatFeedback: {
+      upsert: jest.fn().mockResolvedValue({}),
+      deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
     complianceAuditLog: {
       create: jest.fn().mockResolvedValue({}),
     },
@@ -38,6 +42,7 @@ jest.mock('../../lib/prisma', () => ({
 jest.mock('../../lib/aiClient', () => ({
   createChatCompletion: jest.fn(),
   createTieredChatCompletion: jest.fn(),
+  streamTieredChatCompletion: jest.fn(),
   resolveTierForScore: jest.fn().mockReturnValue(undefined),
   getAiClient: jest.fn(),
   getAiModel: jest.fn().mockReturnValue('test-model'),
@@ -63,7 +68,7 @@ import request from 'supertest'
 import jwt from 'jsonwebtoken'
 import { AccountStatus } from '@prisma/client'
 import app from '../../app'
-import { createTieredChatCompletion, resolveTierForScore } from '../../lib/aiClient'
+import { createTieredChatCompletion, resolveTierForScore, streamTieredChatCompletion } from '../../lib/aiClient'
 import { chatIntentRouter } from '../../services/ai/intentRouter'
 import { writeAuditLog } from '../../lib/auditLog'
 import { prisma } from '../../lib/prisma'
@@ -95,6 +100,7 @@ const FAKE_CONSENTED_USER = {
 
 const mockCreateTieredChatCompletion = jest.mocked(createTieredChatCompletion)
 const mockResolveTierForScore = jest.mocked(resolveTierForScore)
+const mockStream = jest.mocked(streamTieredChatCompletion)
 const mockAnalyze = jest.mocked(chatIntentRouter.analyze)
 const mockWriteAuditLog = jest.mocked(writeAuditLog)
 
@@ -291,5 +297,114 @@ describe('POST /ai/chat', () => {
       'basic',
       expect.any(Object),
     )
+  })
+})
+
+// ---------------------------------------------------------------------------
+// POST /ai/chat/stream (web chat page)
+// ---------------------------------------------------------------------------
+
+type StreamPart = { text: string } | { finishReason: string | null }
+
+function streamOf(parts: StreamPart[]) {
+  return (async function* () { for (const p of parts) yield p })()
+}
+
+/** Parses an SSE body into [event, data] pairs. */
+function parseEvents(body: string): Array<[string, Record<string, unknown>]> {
+  return body.split('\n\n').filter(Boolean).map(block => {
+    const event = /^event: (.*)$/m.exec(block)?.[1] ?? 'message'
+    const data = JSON.parse(/^data: (.*)$/m.exec(block)?.[1] ?? '{}') as Record<string, unknown>
+    return [event, data]
+  })
+}
+
+function postStream(message: unknown) {
+  return request(app)
+    .post('/ai/chat/stream')
+    .set('Authorization', `Bearer ${makeAuthToken()}`)
+    .buffer(true)
+    .parse((res, cb) => { let d = ''; res.on('data', (c: Buffer) => { d += c.toString() }); res.on('end', () => cb(null, d)) })
+    .send({ message, renderMarkdown: true })
+}
+
+describe('POST /ai/chat/stream', () => {
+  it('returns 400 JSON for an empty message, before streaming', async () => {
+    const res = await postStream('  ')
+    expect(res.status).toBe(400)
+    expect(mockAnalyze).not.toHaveBeenCalled()
+  })
+
+  it('streams a refusal without loading data or writing an audit log', async () => {
+    mockAnalyze.mockResolvedValue(blockedAnalysis())
+    const res = await postStream('write my essay for me')
+    expect(res.headers['content-type']).toMatch(/text\/event-stream/)
+    const events = parseEvents(res.body as string)
+    expect(events.map(e => e[0])).toEqual(['stage', 'token', 'done'])
+    expect(events[2][1].text).toBe("I can't help with that here.")
+    expect(mockWriteAuditLog).not.toHaveBeenCalled()
+    expect(mockStream).not.toHaveBeenCalled()
+  })
+
+  it('surface question: classifying, then tokens, no data stages', async () => {
+    mockAnalyze.mockResolvedValue(surfaceAnalysis())
+    mockStream.mockReturnValue(streamOf([{ text: 'Try a ' }, { text: 'study timer.' }, { finishReason: 'stop' }]))
+    const events = parseEvents((await postStream('Any study tips?')).body as string)
+    expect(events.map(e => e[0])).toEqual(['stage', 'token', 'token', 'done'])
+    expect(events[0][1]).toEqual({ stage: 'classifying' })
+    expect(events[3][1]).toMatchObject({ text: 'Try a study timer.', personalized: false, truncated: false })
+  })
+
+  it('personalized question: audit log, classes then deadlines stages, counts in done', async () => {
+    mockAnalyze.mockResolvedValue(personalizedAnalysis())
+    mockStream.mockReturnValue(streamOf([{ text: 'Nothing is due.' }, { finishReason: 'stop' }]))
+    const events = parseEvents((await postStream("What's due this week?")).body as string)
+    expect(mockWriteAuditLog).toHaveBeenCalledTimes(1)
+    expect(events.filter(e => e[0] === 'stage').map(e => e[1].stage)).toEqual(['classifying', 'classes', 'deadlines'])
+    expect(events[events.length - 1]).toEqual(['done', expect.objectContaining({ personalized: true, counts: { classes: 0, deadlines: 0 } })])
+  })
+
+  it('cut-off answer ends at the last full sentence with no second call', async () => {
+    mockAnalyze.mockResolvedValue(surfaceAnalysis())
+    mockStream.mockReturnValue(streamOf([{ text: 'First point. Second point is cut' }, { finishReason: 'length' }]))
+    const events = parseEvents((await postStream('Explain everything')).body as string)
+    expect(events[events.length - 1][1]).toMatchObject({ text: 'First point.', truncated: true })
+    expect(mockStream).toHaveBeenCalledTimes(1)
+    expect(mockCreateTieredChatCompletion).not.toHaveBeenCalled()
+  })
+
+  it('a failure after streaming starts sends an error event', async () => {
+    mockAnalyze.mockResolvedValue(surfaceAnalysis())
+    mockStream.mockReturnValue((async function* () { yield { text: 'Partial' }; throw new Error('boom') })())
+    const events = parseEvents((await postStream('Hi')).body as string)
+    expect(events[events.length - 1]).toEqual(['error', { code: 'INTERNAL_ERROR' }])
+  })
+})
+
+describe('PUT /ai/feedback', () => {
+  const upsert = () => prisma.aiChatFeedback.upsert as unknown as jest.Mock
+  const del = () => prisma.aiChatFeedback.deleteMany as unknown as jest.Mock
+  const put = (body: unknown) => request(app).put('/ai/feedback').set('Authorization', `Bearer ${makeAuthToken()}`).send(body)
+
+  it('stores only the message ID, rating and user', async () => {
+    const res = await put({ messageId: 'session-1:42', rating: 'up', text: 'should be ignored' })
+    expect(res.status).toBe(200)
+    expect(upsert()).toHaveBeenCalledWith({
+      where: { userId_messageId: { userId: TEST_USER_ID, messageId: 'session-1:42' } },
+      create: { userId: TEST_USER_ID, messageId: 'session-1:42', rating: 'up' },
+      update: { rating: 'up', ratedAt: expect.any(Date) },
+    })
+  })
+
+  it('a null rating removes it', async () => {
+    const res = await put({ messageId: 'session-1:42', rating: null })
+    expect(res.status).toBe(200)
+    expect(del()).toHaveBeenCalledWith({ where: { userId: TEST_USER_ID, messageId: 'session-1:42' } })
+    expect(upsert()).not.toHaveBeenCalled()
+  })
+
+  it('rejects an unknown rating', async () => {
+    const res = await put({ messageId: 'x', rating: 'meh' })
+    expect(res.status).toBe(400)
   })
 })
