@@ -1,4 +1,5 @@
 import type { StudentData } from '@/lib/api'
+import { isEvening } from '@/lib/theme'
 
 /** Pure helpers for the Today screen: class colours, short names, date and minute labels. */
 
@@ -77,9 +78,10 @@ export function minutesLabel(min: number): string {
 const PRIORITY_RANK: Record<string, number> = { HIGH: 0, MEDIUM: 1, LOW: 2 }
 export const priorityRank = (p?: string | null): number => PRIORITY_RANK[(p ?? '').toUpperCase()] ?? 3
 
+/** "evening" exactly when the Auto theme is Navy (5 PM to 6 AM), so the two always agree. */
 export function greetingWord(now: Date): string {
-  const h = now.getHours()
-  return h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening'
+  if (isEvening(now)) return 'evening'
+  return now.getHours() < 12 ? 'morning' : 'afternoon'
 }
 
 export function firstNameOf(name: string | null | undefined): string {

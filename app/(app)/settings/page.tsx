@@ -12,6 +12,7 @@ import { CHANGELOG, CURRENT_VERSION } from '../../../lib/changelog'
 import { setReducedMotionEnabled, usePerformanceMode } from '../../../lib/performanceMode'
 import { ChevIcon7 } from '../../../components/v7/icons'
 import { Section, Row, Switch } from './parts'
+import { applyTheme, readThemePref, THEME_KEY, type ThemePref } from '../../../lib/theme'
 
 type SystemType = 'HAC' | 'PowerSchool'
 interface PortalStatus { connected: boolean; systemType: string | null; districtUrl: string | null; sessionExpiresIn: number; lastSynced: string | null }
@@ -141,7 +142,7 @@ function DeleteAccountModal({ onClose, hasPassword }: { onClose: () => void; has
 export default function SettingsPage() {
   const router = useRouter()
   const reduced = usePerformanceMode()
-  const [theme, setTheme]                   = useState<'dark' | 'light'>('dark')
+  const [theme, setTheme]                   = useState<ThemePref>('auto')
   const [reduceMotion, setReduceMotion]     = useState(false)
 
   const [gradeColors, setGradeColors]       = useState<Record<string, string>>(DEFAULT_GRADE_COLORS)
@@ -213,7 +214,7 @@ export default function SettingsPage() {
   }
 
   useEffect(() => {
-    setTheme((localStorage.getItem('ns_theme') as 'dark' | 'light') || 'light')
+    setTheme(readThemePref())
     setHideGpa(localStorage.getItem('ns_hide_gpa') === '1')
     setReduceMotion(localStorage.getItem('rm') === '1')
     setIdleLogoutEnabled(localStorage.getItem('ns_idle_logout_enabled') !== '0')
@@ -249,10 +250,10 @@ export default function SettingsPage() {
     applyGradeColors(DEFAULT_GRADE_COLORS)
   }
 
-  function chooseTheme(next: 'dark' | 'light') {
+  function chooseTheme(next: ThemePref) {
     setTheme(next)
-    localStorage.setItem('ns_theme', next)
-    document.documentElement.setAttribute('data-theme', next)
+    localStorage.setItem(THEME_KEY, next)
+    applyTheme(next)
   }
 
   const isDefaultGradeColors = Object.entries(gradeColors).every(
@@ -815,11 +816,11 @@ export default function SettingsPage() {
 
           {/* Appearance */}
           <Section id="appearance" title="Appearance">
-            <Row title="Theme" desc="Light or Navy. It applies everywhere.">
+            <Row title="Theme" desc="Auto switches to Navy at 5 PM and back to Light at 6 AM. It applies everywhere.">
               <div className="st-themes" role="group" aria-label="Theme">
-                {([['light', 'Light'], ['dark', 'Navy']] as const).map(([value, name]) => (
+                {([['auto', 'Auto'], ['light', 'Light'], ['dark', 'Navy']] as const).map(([value, name]) => (
                   <button
-                    key={value} type="button" className={`st-th ${value === 'dark' ? 'navy' : 'light'}${theme === value ? ' on' : ''}`}
+                    key={value} type="button" className={`st-th ${value === 'dark' ? 'navy' : value}${theme === value ? ' on' : ''}`}
                     aria-pressed={theme === value} onClick={() => chooseTheme(value)}
                   >
                     <span className="pv" aria-hidden="true"><u /><span className="c"><i /><i /><i /><i /></span><span className="p" /></span>

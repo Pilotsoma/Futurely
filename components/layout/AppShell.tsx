@@ -31,6 +31,8 @@ const ORD: Record<number, string> = { 9: '9th', 10: '10th', 11: '11th', 12: '12t
 const STATUS_POLL_MS = 60_000
 /** Ask the server to sync again at most this often (it also skips anything synced in the last 15 min). */
 const AUTO_SYNC_GAP_MS = 15 * 60_000
+/** A failed or unanswered sync is only worth a banner once the last good sync is older than this. */
+const SYNC_GRACE_MS = 15 * 60_000
 /** While a background sync runs, check on it this often, for at most AUTO_SYNC_WATCH_MS. */
 const AUTO_SYNC_POLL_MS = 4_000
 const AUTO_SYNC_WATCH_MS = 3 * 60_000
@@ -86,6 +88,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [hasSchoolConnection, setHasSchoolConnection] = useState<boolean | null>(null)
   const [portal, setPortal]   = useState<PortalInfo | null>(null)
   const [sync, setSync]       = useState<GradesSyncStatus | null>(null)
+  // When the status above was last checked (every STATUS_POLL_MS), for the banner's grace period.
+  const [statusAt, setStatusAt] = useState(0)
   const [dismissedKey, setDismissedKey] = useState<string | null>(null)
   const [gradeLevel, setGradeLevel] = useState<number | null>(null)
 
@@ -161,6 +165,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     ])
     if (ps) setPortal({ connected: ps.connected, systemType: ps.systemType, lastSynced: ps.lastSynced })
     setSync(ss)
+    setStatusAt(Date.now())
   }, [])
 
   useEffect(() => {
@@ -298,8 +303,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   if (isDemoAccount) bannerKind = 'demo'
   else if (hasSchoolConnection === false) bannerKind = 'nc'
   else if (sync?.errorMessage === 'CREDENTIALS_REJECTED') bannerKind = 'reconnect'
-  else if (sync?.portalDown) bannerKind = 'down'
-  else if (sync?.status === 'error') bannerKind = 'fail'
+  // A single failed attempt is normal; the next background sync usually
+  // succeeds. Warn only when grades haven't synced for 15 minutes.
+  else if (!syncedDate || statusAt - syncedDate.getTime() > SYNC_GRACE_MS) {
+    if (sync?.portalDown) bannerKind = 'down'
+    else if (sync?.status === 'error') bannerKind = 'fail'
+  }
   const bannerKey = bannerKind ? `${bannerKind}:${sync?.lastSyncedAt ?? ''}` : null
   const showBanner = bannerKind !== null && !((bannerKind === 'fail' || bannerKind === 'down' || bannerKind === 'reconnect') && dismissedKey === bannerKey)
 
