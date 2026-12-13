@@ -2,75 +2,94 @@
 name: Futurely
 description: AI academic planner for high schoolers — grades, roadmap, and what-if GPA scenarios.
 colors:
-  bg: "#F0F4FF"
+  ink: "#12141A"
+  ink-soft: "#4A4F5C"
+  ink-faint: "#6B707A"
+  accent: "#E9A867"
+  cream: "#FBF6EE"
+  canvas: "#FAF8F4"
+  paper: "#EFE9DD"
+  snow: "#F4F1EA"
   surface: "#FFFFFF"
-  surface-2: "#E8EEFF"
-  surface-3: "#D4DBFF"
-  border: "#C0CCE8"
-  border-hover: "#A0B0D8"
-  primary: "#2979FF"
-  primary-dark: "#1B4DB0"
-  accent-blue: "#00BCD4"
-  text: "#050B18"
-  text-secondary: "#3D4F72"
-  text-muted: "#7B8DB0"
-  success: "#10B981"
-  warning: "#F59E0B"
-  orange: "#F97316"
-  error: "#EF4444"
-  info: "#00E5FF"
-  purple: "#7C3AED"
+  user-bubble: "#F1EEE8"
+  line: "rgba(18, 20, 26, 0.12)"
+  line-soft: "rgba(18, 20, 26, 0.08)"
+  hover: "rgba(18, 20, 26, 0.05)"
+  error: "#A3372B"
+  error-alt: "#B4442F"
+  warn: "#7A4E0E"
+  night: "#0B0C10"
 typography:
   display:
-    fontFamily: "Clash Grotesk, Inter, -apple-system, Segoe UI, sans-serif"
-    fontSize: "2.125rem"
-    fontWeight: 500
+    fontFamily: "General Sans, ui-sans-serif, system-ui, Segoe UI, sans-serif"
+    fontSize: "40px"
+    fontWeight: 600
     lineHeight: 1.1
-    letterSpacing: "-0.5px"
+    letterSpacing: "-0.02em"
+  headline:
+    fontFamily: "General Sans, ui-sans-serif, system-ui, Segoe UI, sans-serif"
+    fontSize: "32px"
+    fontWeight: 600
+    letterSpacing: "-0.02em"
+  title:
+    fontFamily: "General Sans, ui-sans-serif, system-ui, Segoe UI, sans-serif"
+    fontSize: "17px"
+    fontWeight: 600
+    letterSpacing: "-0.01em"
   body:
-    fontFamily: "Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif"
+    fontFamily: "General Sans, ui-sans-serif, system-ui, sans-serif"
     fontSize: "16px"
     fontWeight: 400
     lineHeight: 1.55
   label:
-    fontFamily: "Inter, sans-serif"
+    fontFamily: "General Sans, ui-sans-serif, system-ui, sans-serif"
     fontSize: "12.5px"
     fontWeight: 500
-    letterSpacing: "0.1px"
+  numeric:
+    fontFamily: "Geist, General Sans, ui-sans-serif, sans-serif"
+    fontWeight: 500
+    fontFeature: "tabular-nums"
 rounded:
-  sm: "10px"
+  hairline: "2px"
+  xs: "6px"
+  sm: "8px"
   md: "12px"
-  lg: "18px"
-  pill: "100px"
+  lg: "16px"
+  xl: "20px"
+  composer: "24px"
+  pill: "999px"
 spacing:
-  gutter-desktop: "44px"
-  gutter-tablet: "24px"
+  gutter-desktop: "40px"
   gutter-phone: "16px"
-  sidebar-expanded: "260px"
-  sidebar-collapsed: "68px"
-  grid-gap: "16px"
+  nav-height-app: "64px"
+  nav-height-marketing: "72px"
 components:
   button-primary:
-    backgroundColor: "{colors.primary}"
-    textColor: "#FFFFFF"
-    rounded: "{rounded.md}"
-    padding: "10px 20px"
-  button-primary-hover:
-    backgroundColor: "{colors.primary-dark}"
-  button-ghost:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.snow}"
+    rounded: "{rounded.pill}"
+    height: "52px (forms, hero) / 44px (nav, New chat) / 32px (compact)"
+    fontWeight: 500
+  button-secondary:
     backgroundColor: "{colors.surface}"
-    textColor: "{colors.text-secondary}"
-    rounded: "{rounded.md}"
-    padding: "9px 18px"
+    textColor: "{colors.ink}"
+    border: "1px solid {colors.line}"
+    rounded: "{rounded.pill}"
+  segmented:
+    backgroundColor: "rgba(18, 20, 26, 0.06)"
+    rounded: "{rounded.pill}"
   card:
     backgroundColor: "{colors.surface}"
-    rounded: "{rounded.lg}"
+    border: "1px solid {colors.line-soft}"
+    rounded: "{rounded.xl}"
   input:
-    backgroundColor: "{colors.bg}"
-    textColor: "{colors.text}"
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    border: "1px solid {colors.line}"
     rounded: "{rounded.md}"
-    height: "42px"
-    padding: "10px 14px"
+  input-focus:
+    border: "1px solid rgba(18, 20, 26, 0.3)"
+    ring: "0 0 0 3px rgba(233, 168, 103, 0.25)"
   badge:
     rounded: "{rounded.pill}"
     padding: "2px 8px"
@@ -78,122 +97,181 @@ components:
 
 # Design System: Futurely
 
+The official system is the one built for the **landing page** (`app/_landing/`), **login** (`app/login/`) and **Futurely AI chat** (`app/(app)/ai/`). Everything described here applies to new work. The earlier blue, neomorphic, sidebar system is **legacy**. It is listed under "Legacy, being migrated" at the end, and must not be used on new work.
+
 ## Overview
 
-**Creative North Star: "The Study Command Center"**
+**Creative North Star: "A desk lamp at night"**
 
-Futurely is a calm, focused control surface for a student's academic life: grades, a four-year roadmap, planner, and an AI advisor, read at a glance and acted on fast. The core UI is crisp and efficient — dense data, minimal flourish, no wasted motion — because the people using it (students, parents, counselors, teachers) are scanning real numbers under time pressure, not browsing a marketing site. Every interactive surface is gently pressable: a soft neomorphic lift at rest, a soft inset press on activation. Signal Blue is the one color that means "act here"; everything else stays neutral until grade-color or gamification semantics say otherwise.
+Futurely is a calm, warm place to think about school: grades, a four-year roadmap, a planner and an AI advisor. The look is paper and ink under one warm lamp. Warm cream and paper backgrounds, near-black ink for text and actions, and a single amber accent. Surfaces are flat and quiet, separated by thin lines rather than shadows. The people using it (students, parents, counselors, teachers) are reading real numbers, so the interface stays out of the way and lets the content lead.
 
-A separate, deliberately loud layer exists for gamification and prestige (rainbow/mythic/curse badge effects, gold/void/white avatar frames, box-opening reveals). That layer is allowed to be as expressive as a reward deserves — it is explicitly **not** part of the core UI's restraint, and it must never leak into navigation, buttons, forms, or data display.
+A separate, deliberately loud layer exists for gamification and prestige (rainbow/mythic/curse badge effects, gold/void/white avatar frames, box-opening reveals). That layer may be as expressive as a reward deserves. It is **not** part of the core UI's restraint, and it must never leak into navigation, buttons, forms or data display.
 
 **Key Characteristics:**
-- Crisp and efficient first; playful only inside the gamification reward layer.
-- Neomorphic tactility — raised at rest, inset on press — on every interactive control, not just a hero few.
-- Signal Blue is spent rarely and meaningfully: primary actions, active nav state, focus rings.
-- No generic SaaS-template look (flat purple-gradient dashboard clichés) and no childish/toy styling in the core UI, even though the audience is teenagers.
+- Warm and quiet: cream/paper grounds, ink text, one amber accent.
+- Actions are ink pills. Nothing in the core UI is blue.
+- Flat surfaces with 1px hairlines and at most one soft shadow.
+- One type family (General Sans) for words; Geist for numbers.
+- No generic SaaS-template look (purple gradients, glow, gradient text) and no childish styling, even though the audience is teenagers.
 
 ## Colors
 
-A cool blue-gray base (paper-blue in light mode, night-blue in dark) with one confident action blue and a narrow semantic set for grades, status, and alerts.
+A warm neutral base with one ink color that means "act here" and one amber accent. Light mode is cream and paper; the marketing page also has a night scene (`#0B0C10`) with snow-colored text.
 
-### Primary
-- **Signal Blue** (`#2979FF`): the only color that means "do this." Primary buttons, active nav item, focus rings, links, primary chart series. Used sparingly — if more than one element per view uses it, something else should have been neutral.
-- **Signal Blue Deep** (`#1B4DB0`): hover/active state for Signal Blue surfaces, never a standalone brand color.
+### Action
+- **Ink** (`#12141A`): primary text and the fill of every primary button. The color that means "do this".
 
-### Secondary
-- **Accent Cyan** (`#00BCD4` light / `#00E5FF` dark): secondary data series and the "info" semantic; a cooler, quieter companion to Signal Blue, never substituted for it on primary actions.
+### Accent
+- **Amber** (`#E9A867`): the only accent. Used for focus glow, small highlights, the lamp light on the landing page and, at low strength, soft warm washes. Never a button fill and never used for body text (it fails contrast on cream).
 
 ### Neutral
-- **Paper Blue** (`#F0F4FF` light bg / `#0D1829` dark bg): page background.
-- **Surface** (`#FFFFFF` light / `#162235` dark): card and control background, one step up from the page.
-- **Surface Raised** (`#E8EEFF` light / `#1C2D47` dark) and **Surface Deep** (`#D4DBFF` light / `#233456` dark): secondary surfaces — table header rows, hover fills, nested panels.
-- **Border** (`#C0CCE8` light / `#273D5E` dark) and **Border Hover** (`#A0B0D8` light / `#2F4970` dark).
-- **Ink** (`#050B18` light / `#E8EEFF` dark): primary text.
-- **Ink Secondary** (`#3D4F72` light / `#96AACC` dark): supporting text, labels, metadata.
-- **Ink Muted** (`#7B8DB0` light / `#52698A` dark): placeholders, disabled text, the least important line on a card.
+- **Cream** (`#FBF6EE`): login background.
+- **Canvas** (`#FAF8F4`): chat and app page background.
+- **Paper** (`#EFE9DD`) and **Snow** (`#F4F1EA`): paper tones on marketing pages; Snow is also the text color on ink buttons and night scenes.
+- **Surface** (`#FFFFFF`): cards, inputs, menus and panels, one step up from the page.
+- **User bubble** (`#F1EEE8`): the student's own chat messages and other soft fills.
+- **Ink Soft** (`#4A4F5C` / chat `#5A5F6B`): supporting text, labels, metadata.
+- **Ink Faint** (`#6B707A`): placeholders, timestamps, the least important line. Still meets contrast on cream.
+- **Lines**: ink at low opacity, `rgba(18,20,26,.12)` for controls and `rgba(18,20,26,.08)` for panels. Hover fill is ink at `.05`.
 
-### Semantic
-- **Success** (`#10B981`), **Warning** (`#F59E0B`), **Orange** (`#F97316`), **Error** (`#EF4444`), **Info** (`#00E5FF`), **Purple** (`#7C3AED`): fixed meanings — grade bands (A–F map to success → primary → warning → orange → error), status pills, and alert banners. Never reused decoratively.
+### Status
+- **Error** (`#A3372B` on login, `#B4442F` in chat): muted reds chosen to stay readable on cream (6:1 and above). Not the bright `#EF4444`.
+- **Warning** (`#7A4E0E`): muted amber-brown for warning text.
+- Grade and status colors in data views stay muted and are always paired with a text label, never color alone.
+
+### Banned as brand colors
+- **Blue, cyan and purple** are not Futurely colors. No blue buttons, links, focus rings, borders or highlights; no cyan "info"; no purple status or decoration. (Blue may appear only inside illustration, such as the night-to-dawn sky on the landing page, never on UI.)
+
+### Dark mode
+Chat follows the app's dark theme by mapping its tokens (`--c-ink`, `--c-line`, …) to the app's dark values. Keep the same structure: ink-on-light becomes light-on-dark, amber stays the only accent.
 
 ### Named Rules
-**The One Signal Rule.** Signal Blue marks the one actionable or currently-active thing on a view. A screen with three blue buttons has a hierarchy problem, not a branding opportunity.
+**The One Signal Rule.** Ink marks the one thing to do on a view: the primary button is an ink pill, and there is one per view. Amber marks the one thing to notice: a focus glow, a highlight, a light source. If a screen has two ink pills or amber in three places, something else should have been neutral.
 
-**The Reward-Layer Containment Rule.** Rainbow/mythic/curse/gold/void animated color effects belong exclusively to earned gamification cosmetics (avatar frames, prestige tags, box reveals). They never apply to navigation, buttons, inputs, tables, or any element whose job is reading real data.
+**The Reward-Layer Containment Rule.** Rainbow/mythic/curse/gold/void animated color effects belong exclusively to earned gamification cosmetics (avatar frames, prestige tags, box reveals). They never apply to navigation, buttons, inputs, tables or any element whose job is reading real data.
 
 ## Typography
 
-**Display Font:** Clash Grotesk Medium (with Inter, system sans fallback)
-**Body Font:** Inter (with system sans fallback)
+**Text Font:** General Sans (self-hosted, `app/_landing/font.ts`; weights 400, 500 and 600 only), used for headings, body and every control. Token: `--font-sans`; headings use `--font-h`, which points at the same family.
+**Numbers Font:** Geist (`--font-n`, always with `font-variant-numeric: tabular-nums`), used for numbers and data.
 
-**Character:** Clash Grotesk is reserved for a handful of large numbers and names that anchor a screen (dashboard GPA, student name, section headlines) — everything else, including every control and every table, runs on Inter at efficient, legible sizes.
+**Character:** One family for all words, so hierarchy comes from size, weight and tracking, not from switching fonts. The landing page, login, chat and app share it. Numbers use Geist because General Sans has no tabular figures, and grades, GPAs and credits must line up in columns and not shift as they change.
+
+Clash Grotesk (old display font) and Inter (old body font) have been removed; their files and loaders are gone. Do not reintroduce them.
 
 ### Hierarchy
-- **Display** (500, 34–48px desktop / 24–28px phone, 1.1 line-height, -0.5px tracking): dashboard GPA number, student name, top-of-page headline. Clamps down at each breakpoint; never the font that overflows.
-- **Title** (500–600, 26–34px desktop / 20–24px phone): section headings (`.ns-heading-xl`).
-- **Body** (400, 16px, 1.55 line-height): paragraph and default UI text.
-- **Label** (500, 12.5–15px, 0.1px tracking): nav items, chips, badges, table headers — small text that still needs to be read quickly, not shrunk arbitrarily.
+- **Display** (600, 40px, -0.02em): the one greeting or headline a screen opens with (`.t7-hello h1`).
+- **Headline** (600, 32px, -0.02em): page titles (`.t7-ph h1`, `.pl-head h1`).
+- **Section** (600, 22–30px, -0.02em): section and card headings, and the 22px wordmark.
+- **Title** (600, 17–21px, -0.01em): panel and list headings (`.t7-sec-h h2`).
+- **Small heading** (600, under 17px, no tracking): compact headings inside cards and menus.
+- **Body** (400, 16px, 1.55 line-height): paragraphs and default UI text.
+- **Label** (500, 12.5–15px, no tracking): nav items, tabs, chips, badges, table headers. Small text that still needs to be read quickly, not shrunk arbitrarily.
+- **Numeric** (Geist, 500–600, tabular): GPAs, grades, percentages, credits, counts and table figures. The dashboard KPI number is 600 52px -0.02em. A unit or word next to a number (for example "credits") stays in General Sans.
 
 ### Named Rules
-**The Display-Is-Rare Rule.** Clash Grotesk appears on one or two elements per screen — the number or name the screen exists to show. Every other heading is Inter at a weight step, not a font-family change.
+**The Tracking Rule.** Tighten only large text: -0.02em at 22px and above, -0.01em from 17 to 21px, and none below 17px. Body and labels are never tracked.
+
+**The Numbers-Are-Geist Rule.** Any figure a student compares or scans (a GPA, grade, credit count, table cell) is set in Geist with tabular numerals. Words stay in General Sans.
+
+**The Three-Weights Rule.** Use only 400, 500 and 600. General Sans ships no 700 or italic file, so `bold` renders as 600 and italics are synthesized; avoid relying on either.
 
 ## Layout
 
-A collapsible icon/label sidebar (260px expanded, 68px collapsed, pinned or hover-expanded) plus a fluid main column. Desktop gutter is 44px, dropping additively to 24px at tablet (768–1023px) and 16px at phone (≤767px) — the desktop layout above 1024px is the frozen reference; narrower rules only add, never restyle it. Stat and quick-action rows are 4-column grids at desktop, collapsing to 2 columns at tablet and 1 at phone (12–20px gap). On Windows displays ≥1600px logical width, the authenticated app shell (`.ns-scale-shell`) zooms up to 1.08–1.25× so fixed-px density still reads right on wider monitors at 100% OS scale — the login screen is explicitly excluded from this scaling.
+A **top navigation bar**, not a sidebar. The marketing page uses a fixed, transparent 72px bar whose text switches between snow (on night scenes) and ink (on paper). The signed-in app uses a sticky 64px bar with 16px corners above a fluid main column, which becomes a floating tab bar on phones. Content is centered in a readable column: chat messages and the composer sit in a 720px column. Desktop gutter is 40px, dropping to 16px on phones.
 
 ## Elevation & Depth
 
-Depth is neomorphic, not flat-with-dropshadow: every interactive surface (cards, buttons, chips, inputs) carries a soft dual-direction shadow — a light highlight from the top-left plus a darker shadow from the bottom-right — simulating a raised physical surface pressed out of the background. The light source and exact rgba values are explicitly derived per-theme in `globals.css` and must stay paired that way; copying only one side flattens the effect. A secondary flat `shadow-sm/md/lg/xl` scale layers on top for hover lift (cards translate up 2px and gain `shadow-md` on hover) — it is additive, never a replacement for the neomorphic base.
+Depth comes from lines and paper tone, not from shadows. A surface is separated from the page by a **1px hairline** (ink at .08–.12 opacity) and, where it needs to float, **at most one soft shadow**. No double-direction neomorphic shadows, no coloured shadows, no glows (other than the amber focus ring).
 
 ### Shadow Vocabulary
-- **`--neo-raised`** (light: `-4px -4px 10px rgba(255,255,255,.90), 5px 5px 14px rgba(174,190,214,.60)`): resting state for every card, button, input, chip, and the sidebar.
-- **`--neo-inset`** (light: `inset 3px 3px 8px rgba(174,190,214,.50), inset -3px -3px 6px rgba(255,255,255,.90)`): pressed/active state. Buttons and chips switch to this on `:active`.
-- **`--neo-sidebar`**: the sidebar's own directional variant (shadow projects rightward, not symmetric).
-- **`--shadow-sm/md/lg/xl`**: flat ambient shadows, used additively on hover to lift a card or button slightly above its resting neomorphic state.
+- **Soft float** (`0 4px 24px rgba(18,20,26,.06)`): the chat composer and panels that sit on the page.
+- **Menu** (`0 12px 32px rgba(18,20,26,.08)`): dropdowns, popovers, tooltips.
+- **Small lift** (`0 1px 2px rgba(18,20,26,.08)`): the selected option in a segmented control.
+- **App card** (`--sh`: a 1px hairline shadow plus one wide whisper): cards in the signed-in app.
 
 ### Named Rules
-**The Pressable Surface Rule.** Any element a user clicks or taps shows `--neo-raised` at rest and `--neo-inset` on press. A flat, shadowless button or input is an unfinished one.
+**The One Shadow Rule.** A surface gets a hairline border, and may add one soft, neutral shadow. Flat is finished: a button or input with no shadow is correct, not incomplete.
 
 ## Shapes
 
-Three radius steps cover everything: 10px for small chrome (the mobile hamburger), 12px for the everyday control size (buttons, inputs, chips, nav pills), and 18px for cards and containers. Badges and pills use full `100px` radius. No sharp corners anywhere in the core UI; no radius outside this scale.
+Radii are what is built, from small to large:
+- **2px**: hairline marks, landing-page photo strips.
+- **6px**: small tags and code chips in chat.
+- **8px**: rows inside menus and lists.
+- **10–12px**: inputs, dropdown panels, small icon buttons.
+- **16px**: the app navigation bar, images on the landing page.
+- **18–20px**: chat bubbles (18px) and panels and cards (20px).
+- **24px**: the chat composer.
+- **999px**: every button, segmented control, badge and pill.
+
+No sharp corners in the core UI; no radius outside this scale.
 
 ## Components
 
 ### Buttons
-- **Shape:** 12px radius, never square.
-- **Primary (`.ns-btn-primary`):** Signal Blue fill, white text, `--neo-raised` at rest; hover darkens to Signal Blue Deep and adds `--shadow-md`; active switches to `--neo-inset` with a quick scale-down (0.97); disabled drops to 45% opacity with no shadow.
-- **Ghost (`.ns-btn-ghost`):** surface-colored fill with a border, same neomorphic rest/press behavior, text promotes from secondary to primary ink on hover.
-- **Chip (`.ns-chip`):** full-width left-aligned option row, Signal Blue border/text/tint on hover — the selection-list variant of ghost.
+- **Primary:** fully rounded ink pill (`#12141A` fill, snow text, weight 500). 52px tall on forms and hero CTAs (login "Log in", landing), 44px for nav and chat-history-panel actions ("New chat", landing nav CTA), 32px for compact row actions (Retry). Hover is a small opacity drop (.88) or a 1.02 scale with the arrow nudging right; disabled drops to .45 opacity. No shadow.
+- **Secondary:** white or transparent pill with a 1px line border and ink text.
+- **Quiet / icon:** no fill and no border at rest, ink-at-.05 fill on hover, 10px radius for square icon buttons.
+- **Segmented control:** an ink-at-.06 pill track holding pill buttons; the selected one turns white with the small-lift shadow.
 
 ### Badges
-- **Style:** pill radius, 11px bold label text, 2px/8px padding. Color comes from the semantic palette (grade, status) or, for prestige cosmetics only, the animated rainbow/mythic/curse/legendary keyframes defined in `globals.css`.
+- Pill radius, 2px/8px padding, muted color with a text label. Prestige cosmetics alone may use the animated rainbow/mythic/curse/legendary effects.
 
-### Cards / Containers
-- **Corner Style:** 18px.
-- **Background:** Surface, 1px Border.
-- **Shadow Strategy:** `--neo-raised` at rest; hover adds `--shadow-md` and lifts 2px (translateY(-2px)); border brightens to Border Hover on hover.
-- **Internal Padding:** follows the grid-gap scale (12–20px between grouped cards); content padding varies by card but should not go below ~16px.
+### Cards / Panels
+- **Corner Style:** 20px (16px for compact cards).
+- **Background:** Surface, 1px line border.
+- **Shadow:** none, or one soft float. No hover lift-and-shadow.
+- **Internal Padding:** at least 16px.
 
 ### Inputs / Fields
-- **Style:** 12px radius, Border stroke, `--neo-inset` at rest (the one inverted case — fields read as a pressed-in slot, not a raised button), 42px height, Body-size text.
-- **Focus:** border shifts to Signal Blue and gains a 3px Signal-Blue-dim ring, stacked with the existing inset shadow — never replacing it.
-- **Placeholder:** Ink Muted.
+- **Style:** white surface, 1px line border, 12px radius (24px for the chat composer), body-size text.
+- **Focus:** the border darkens to ink at .3 opacity and a soft amber glow appears: `0 0 0 3px rgba(233,168,103,.25)`, stacked with any existing soft shadow. Where a glow is not practical (login fields, buttons, links), use a 2px ink outline with an offset. Never a blue ring.
+- **Placeholder:** Ink Faint.
 
 ### Navigation
-- **Style:** icon (20px, 2px stroke, round caps/joins — one consistent outline icon family) + label pill, 12px radius, 11px/16px padding. Default text is Ink Secondary; active item promotes to Signal Blue + semibold; hover adds a faint white-tint background. Collapses to icon-only at 68px; expands to 260px with labels on pin or hover. Below 1024px it becomes a slide-in drawer with a backdrop and a fixed hamburger trigger.
+- Top bar with the wordmark at left, text links (15px, weight 500) and one ink pill CTA at right. Active item is marked by weight and an underline or fill, not by color. Icons are one outline family (2px stroke, round caps and joins).
+
+## Gradients
+
+- **Banned everywhere:** purple gradients, gradient text, and decorative "glow" gradients on UI.
+- **Allowed on marketing pages only** (landing, and the login backdrop if it ever needs it): soft natural-light gradients that imitate real light, such as the night-to-dawn sky, the amber lamp glow, and masks that fade images into the page.
+- **Allowed in the app only as function:** the shimmer on the chat status line and similar loading hints. No decorative gradients on app screens.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** keep Signal Blue to the one actionable/active element per view (The One Signal Rule).
-- **Do** give every clickable surface both a `--neo-raised` rest state and a `--neo-inset` press state.
-- **Do** reserve Clash Grotesk for the one or two numbers/names a screen exists to show; everything else is Inter.
-- **Do** let gamification cosmetics (rainbow/mythic/curse/gold/void, box reveals) be as loud as they like — but only on avatar frames, prestige tags, and reward boxes.
-- **Do** theme scrollbars, selection, focus rings, and tabular numerals from the token palette rather than leaving browser defaults.
+- **Do** use one ink pill per view for the primary action (The One Signal Rule) and keep amber to the one thing worth noticing.
+- **Do** separate surfaces with 1px hairlines and, at most, one soft shadow.
+- **Do** set all words in General Sans (headings 600 with the Tracking Rule, body 400, labels 500) and all compared figures in Geist with tabular numerals.
+- **Do** use the muted reds for errors and pair every status color with a text label.
+- **Do** let gamification cosmetics (rainbow/mythic/curse/gold/void, box reveals) be as loud as they like, but only on avatar frames, prestige tags and reward boxes.
+- **Do** theme scrollbars, selection, focus rings and tabular numerals from the token palette rather than leaving browser defaults.
 
 ### Don't:
-- **Don't** let a reward-layer animated effect (rainbow/mythic/curse/gold/void) apply to navigation, buttons, inputs, tables, or any data-bearing element.
-- **Don't** add gradient text, kickers/eyebrows above headings, or hard-offset neobrutalist shadows anywhere — this system's depth language is neomorphic soft shadow, not a flat block shadow.
-- **Don't** reach for a generic flat-card SaaS-dashboard look (purple gradients, same-size icon+heading+text cards as page scaffolding) — this is a dense command-center surface, not a marketing template.
-- **Don't** style the core UI (grades, planner, dashboard, settings) as childish or toy-like for the sake of the teen audience — credibility matters more than cuteness here; save the fun for the reward layer.
-- **Don't** modify the frozen ≥1024px desktop layout rules in `globals.css` with anything but additive `max-width` rules below it.
+- **Don't** use blue, cyan or purple as a brand or UI color.
+- **Don't** add gradient text, purple gradients, kickers/eyebrows above headings, coloured or neobrutalist shadows, or neomorphic double shadows.
+- **Don't** use any legacy token or class below on new work.
+- **Don't** let a reward-layer animated effect apply to navigation, buttons, inputs, tables or any data-bearing element.
+- **Don't** style the core UI (grades, planner, dashboard, settings) as childish or toy-like; credibility matters more than cuteness here.
+
+## Legacy, being migrated
+
+The previous design system ("The Study Command Center") is still used by older screens. It is kept only so those screens keep working until they are migrated.
+
+**Rule: never use any of these on new work, and never copy them into a new screen. Existing screens will be migrated to the system above later; until then, leave them as they are unless you are migrating them.**
+
+| Legacy item | What it was | Use instead |
+|---|---|---|
+| **Signal Blue** (`#2979FF`, deep `#1B4DB0`; app shell now `--primary`/`--link` `#1D5BDC`, `--blue`) | The single action color: buttons, links, active nav, focus rings | Ink pill for actions; amber glow or ink outline for focus |
+| **Paper Blue / blue-grey neutrals** (`#F0F4FF`, `#E8EEFF`, `#C0CCE8`, `#3D4F72`, `#7B8DB0`) | Page background, borders and text greys | Cream/canvas, ink-at-opacity lines, warm greys |
+| **Accent Cyan / Info** (`#00BCD4`, `#00E5FF`) and **Purple** (`#7C3AED`) | Secondary data and status colors | Muted status colors with text labels |
+| **`--neo-raised`, `--neo-inset`, `--neo-sidebar`** | Neomorphic raised/pressed shadows on every control ("The Pressable Surface Rule") | 1px hairline + at most one soft shadow |
+| **`.ns-btn-primary`, `.ns-btn-ghost`** | Blue 12px-radius buttons with neomorphic press | Ink pill / secondary pill |
+| **`.ns-chip`** | Option row with blue hover border | Quiet list row with ink-at-.05 hover |
+| **`.ns-heading-xl`** | Old section heading style | General Sans 600 per the Typography hierarchy |
+| **`.ns-scale-shell`** | Zoomed the app shell 1.08–1.25× on wide Windows displays | Fluid layout at native size |
+| **The sidebar** (260px expanded / 68px collapsed, drawer below 1024px) | Main app navigation | Top navigation bar |
+| **The navy app bar fill** (`--nav-bg` `#0D1829`) | Current app nav color, blue-tinted | Ink, when the app shell is migrated |
+| **10/12/18px radius scale**, flat `--shadow-sm/md/lg/xl` hover lift | Old shape and hover rules | Radius scale and One Shadow Rule above |
+| **The frozen ≥1024px layout rule** in `globals.css` | Old desktop layout could only be added to, never changed | Applies to legacy screens only, until they are migrated |
