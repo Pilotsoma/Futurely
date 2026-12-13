@@ -38,7 +38,7 @@ const ORDINALS: Record<string, string> = { '1': '1st', '2': '2nd', '3': '3rd', '
 function periodLabel(p: string): string {
   if (/^\(.*\)$/.test(p)) return 'All Periods'   // "(All Runs)" to "All Periods"
   const ord = ORDINALS[p.trim()]
-  if (ord) return `${ord} 6 Wks`                  // "1" to "1st 6 Wks"
+  if (ord) return ord                             // "1" to "1st"
   return p
 }
 
