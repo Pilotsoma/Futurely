@@ -95,7 +95,9 @@ export async function runToolLoop(opts: ToolLoopOptions): Promise<ToolLoopResult
           reasoning_effort: 'none',
           max_tokens: 1024,
         },
-        { signal },
+        // Cut the call off when the question's time runs out, not only
+        // between calls: one slow Gemini call must not blow the 20s budget.
+        { signal: AbortSignal.any([signal, AbortSignal.timeout(QUESTION_BUDGET_MS - elapsed)]) },
       )
     } catch (e) {
       if (signal.aborted) break
