@@ -1,6 +1,7 @@
 import { Router, Response, Request, NextFunction } from 'express'
 import { z } from 'zod'
 import { AuthRequest } from '../../middleware/auth'
+import { blockDemoAccount } from '../../middleware/blockDemoAccount'
 import { prisma } from '../../lib/prisma'
 import { logger } from '../../common/logger'
 import { encryptPassword, decryptPassword } from '../grades/credentialCrypto'
@@ -116,6 +117,7 @@ function asyncHandler(
 
 router.post(
   '/connect',
+  blockDemoAccount,
   asyncHandler(async (req: AuthRequest, res: Response): Promise<void> => {
     const userId = req.userId!
 
@@ -1113,6 +1115,7 @@ router.post(
 
 router.post(
   '/refresh-token',
+  blockDemoAccount,
   asyncHandler(async (req: AuthRequest, res: Response): Promise<void> => {
     const userId = req.userId!
     const { canvasInstanceUrl, newToken } = req.body as {

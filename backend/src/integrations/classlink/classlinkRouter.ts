@@ -1,5 +1,6 @@
 import { Router, Response } from 'express';
 import { AuthRequest } from '../../middleware/auth';
+import { blockDemoAccount } from '../../middleware/blockDemoAccount';
 import { prisma } from '../../lib/prisma';
 import { loginClasslink, getOrRefreshSession } from './classlinkClient';
 import { getSchoologyGradebook } from './schoologyClient';
@@ -21,7 +22,7 @@ router.get('/districts', asyncHandler(async (_req, res) => {
 
 // POST /integrations/classlink/connect
 // Body: { districtId, username, password }
-router.post('/connect', asyncHandler(async (req, res) => {
+router.post('/connect', blockDemoAccount, asyncHandler(async (req, res) => {
   const userId = req.userId!;
   const { districtId, username, password } = req.body as {
     districtId?: string; username?: string; password?: string;
