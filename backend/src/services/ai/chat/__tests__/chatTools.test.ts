@@ -7,7 +7,7 @@ jest.mock('../../../../lib/prisma', () => ({
   prisma: {
     user: { findUnique: jest.fn() },
     profile: { findUnique: jest.fn() },
-    assignment: { findMany: jest.fn() },
+    assignment: { findMany: jest.fn(), count: jest.fn().mockResolvedValue(0) },
     collegeListItem: { findMany: jest.fn() },
     collegeInsightsCache: { findMany: jest.fn() },
     counselorCourseRecommendation: { findMany: jest.fn() },
@@ -22,11 +22,19 @@ jest.mock('../../../../lib/aiClient', () => ({
   streamStudentDataCompletion: jest.fn(),
 }))
 
-jest.mock('../../../../lib/sessionResolver', () => ({
-  resolveSessionSilent: jest.fn(),
-  autoReloginSilent: jest.fn(),
-  toOrigin: jest.fn((url: string) => url),
-}))
+jest.mock('../../../../lib/sessionResolver', () => {
+  const m: Record<string, jest.Mock> = {
+    resolveSessionSilent: jest.fn(),
+    autoReloginSilent: jest.fn(),
+    toOrigin: jest.fn((url: string) => url),
+  }
+  // Tests set resolveSessionSilent; the detailed form follows it, or is set directly.
+  m.resolveSessionDetailed = jest.fn(async (id: number) => {
+    const entry = await m.resolveSessionSilent(id)
+    return entry ? { entry, reason: 'ok' } : { entry: null, reason: 'unreachable' }
+  })
+  return m
+})
 
 jest.mock('../../../../integrations/grades/hacClient', () => ({
   loginHAC: jest.fn(),
@@ -70,8 +78,8 @@ const demoCtx: ToolContext = { userId: 1, isDemoAccount: true, ipAddress: '127.0
 // ── Allowlist tests ──────────────────────────────────────────────────────────
 
 describe('TOOL_ALLOWLIST', () => {
-  it('contains exactly 14 tools', () => {
-    expect(TOOL_ALLOWLIST.size).toBe(14)
+  it('contains exactly 17 tools', () => {
+    expect(TOOL_ALLOWLIST.size).toBe(17)
   })
 
   it('includes all expected tool names', () => {
@@ -177,8 +185,8 @@ describe('getAssignmentsTool', () => {
     ;(mockPrisma.assignment.findMany as jest.Mock).mockResolvedValue([
       { title: 'Demo HW', subject: 'Math', dueDate: new Date('2026-01-15') },
     ])
-    const result = await getAssignmentsTool(demoCtx) as { assignments: Array<{ title: string }> }
-    expect(result.assignments).toHaveLength(1)
+    const result = await getAssignmentsTool(demoCtx) as { upcoming: Array<{ title: string }> }
+    expect(result.upcoming).toHaveLength(1)
     // Verify the query included isDemoAccount filter (inspect mock call)
     const query = (mockPrisma.assignment.findMany as jest.Mock).mock.calls[0][0]
     const orClause = query.where.OR
@@ -527,5 +535,23 @@ describe('findCanonicalPeriod', () => {
     const { findCanonicalPeriod: fcp } = await import('../../../../lib/hacLiveFetch')
     expect(fcp('last six weeks', ['1st Six Weeks', '2nd Six Weeks'])).toBeNull()
     expect(fcp('', ['1st Six Weeks'])).toBeNull()
+  })
+})
+
+// ── Portal failure reasons (only a real failure means "reconnect") ──────────
+
+describe('hacLiveFetch portal failure reasons', () => {
+  beforeEach(() => { _resetRateBucketsForTest() })
+
+  it.each([
+    ['no_credentials', 'portal_not_connected'],
+    ['auth_failed', 'portal_login_rejected'],
+    ['unreachable', 'portal_unreachable'],
+  ])('maps %s to %s', async (why, expected) => {
+    const { liveFetch } = await import('../../../../lib/hacLiveFetch')
+    const { resolveSessionDetailed } = await import('../../../../lib/sessionResolver')
+    ;(resolveSessionDetailed as jest.Mock).mockResolvedValueOnce({ entry: null, reason: why })
+    const r = await liveFetch(123, 'k', 60000, jest.fn())
+    expect(r).toEqual({ ok: false, reason: expected })
   })
 })

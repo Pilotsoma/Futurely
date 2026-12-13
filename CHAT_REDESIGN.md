@@ -336,3 +336,33 @@ These override anything above that conflicts with them.
 - The overlap bug and the "1 Issue" error have not reproduced in Chromium or WebKit. If "1 Issue" shows again, copy its text.
 - The auth rate limit (60 requests / 15 min) is shared by everything on localhost, so heavy local testing can log out every local browser for up to 15 minutes.
 - Dark theme: the page maps to the app's dark tokens. It works, but wasn't designed in the spec.
+
+---
+
+## Agent roadmap (agreed 2026-12-13)
+
+Direction: one Futurely AI that answers questions and does things, always with the student's approval. The quick chat and Agent Mode merge into that one assistant over the steps below.
+
+**Rollout rule:** anything that writes data stays behind an allowlist (the owner's account and the demo account) until the owner approves a wider rollout. Read-only lookups are already on for every account.
+
+### Step 1 — Verify read-only lookups on a real account (in progress)
+Run the lookup tools and `calculate_final_needed` on the owner's real HAC account; the owner checks the answers and the math before any new feature starts.
+
+### Step 2 — Foundation
+- **One multi-step approval card:** every proposed change in one list; approve all, or uncheck items first.
+- **Undo:** a "Revert" action for anything the agent changed, stored per change so it can be reversed exactly.
+- **Streaming:** agent answers stream like the quick chat (no 2.5 s polling).
+- **Gemini-only:** the agent never falls back to OpenRouter or NVIDIA.
+- **Built for the merge:** one tool registry (read tools from the lookup chat, write tools from Agent Mode), one loop, one SSE contract. Write tools are only offered to allowlisted accounts and always go through the approval card.
+
+### Step 3 — Study plans into the planner
+"Make me a plan for my calc final Friday and chem test Monday": reads assignments, grades and final-exam math, then proposes dated study tasks in one approval card.
+
+### Step 4 — Grade rescue plans
+"How do I get Chemistry to an A?": extends `calculate_final_needed` to category weights (Major/Minor/Daily) and upcoming scores from HAC. Math in code, never by the model; proposes planner tasks.
+
+### Step 5 — Drafts
+Drafts emails and messages to counselors or teachers from the student's real data. The student reviews and sends; the agent never sends anything itself.
+
+### Later (not scheduled)
+College list building, next-year course planning in one approval, practice sets from a unit, weekly opt-in check-ins.

@@ -1,19 +1,20 @@
 /* ─────────────────────────────────────────────────────────────────────────────
    Futurely AI chat page. Classes are prefixed ch-. Spec: CHAT_REDESIGN.md.
-   Self-contained: this page does not use the shared t7- panel/button classes,
-   so the chat palette (no blue, no gradients) stays local to it.
+   Self-contained: this page does not use the shared t7- panel/button classes.
+   Its colours come from the app's own tokens (globals.css), so it shares the
+   light-blue theme of every other page, and the dark theme too.
    ───────────────────────────────────────────────────────────────────────────── */
 
 .ch-shell {
-  --c-bg: #FAF8F4;
-  --c-surface: #FFFFFF;
-  --c-ink: #12141A;
-  --c-ink-soft: #5A5F6B;
-  --c-ink-faint: #6B707A;
-  --c-line: rgba(18, 20, 26, 0.08);
-  --c-hover: rgba(18, 20, 26, 0.05);
-  --c-user: #F1EEE8;
-  --c-accent: #E9A867;
+  --c-bg: var(--bg);
+  --c-surface: var(--surface);
+  --c-ink: var(--text);
+  --c-ink-soft: var(--text-secondary);
+  --c-ink-faint: var(--text-muted);
+  --c-line: var(--border);
+  --c-hover: var(--b50);
+  --c-user: var(--b100);
+  --c-accent: var(--blue);
   --c-error: #B4442F;
 
   display: grid;
@@ -27,19 +28,12 @@
   color: var(--c-ink);
 }
 
-/* Dark theme: same structure on the app's existing dark tokens (still no blue). */
+/* Dark theme: the tokens above already switch; only the tints need dark versions. */
 html[data-theme="dark"] .ch-shell {
-  --c-surface: var(--surface);
-  --c-ink: var(--text);
-  --c-ink-soft: var(--text-secondary);
-  --c-ink-faint: var(--text-muted);
-  --c-line: var(--border);
   --c-hover: rgba(255, 255, 255, 0.06);
   --c-user: rgba(255, 255, 255, 0.08);
 }
 
-/* The page background behind the panels, only while this page is open. */
-html:not([data-theme="dark"]) .t7-app:has(.ch-shell) { background: #FAF8F4; }
 
 .ch-panel {
   background: var(--c-surface);
@@ -56,11 +50,14 @@ html:not([data-theme="dark"]) .t7-app:has(.ch-shell) { background: #FAF8F4; }
   display: flex; align-items: center; justify-content: center; gap: 8px;
   width: 100%; height: 44px; flex: none;
   border: 0; border-radius: 999px;
-  background: var(--c-ink); color: var(--c-surface);
+  background: var(--primary); color: #fff;
+  box-shadow: 0 1px 2px rgba(40, 95, 197, .45), inset 0 1px 0 rgba(255, 255, 255, .2);
   font-weight: 500; font-size: 15px; line-height: 1; font-family: inherit;
-  transition: opacity .15s ease-out;
+  transition: filter .15s ease-out;
 }
-.ch-new:hover { opacity: .88; }
+/* Same as the app's primary button (.t7-btn.pri): blue, and cream with navy text in dark mode. */
+.ch-new:hover { filter: brightness(.93); }
+html[data-theme="dark"] .ch-new { background: #F4EAD5; color: #0D1829; box-shadow: none; }
 .ch-new svg { width: 15px; height: 15px; }
 
 .ch-list { flex: 1; min-height: 0; overflow-y: auto; margin: 8px -6px 0; padding: 0 6px; }
@@ -79,12 +76,15 @@ html:not([data-theme="dark"]) .t7-app:has(.ch-shell) { background: #FAF8F4; }
 .ch-none { padding: 14px 10px; font-size: 13px; color: var(--c-ink-faint); line-height: 1.45; margin: 0; }
 
 .ch-foot { margin-top: auto; padding-top: 8px; flex: none; display: grid; gap: 2px; }
-.ch-act {
-  display: flex; align-items: center; gap: 9px; height: 36px; padding: 0 10px; border-radius: 10px;
+/* Scoped: .ch-act is also the answer's square icon buttons (below), whose rules would squash this link. */
+.ch-foot .ch-act {
+  display: flex; align-items: center; justify-content: flex-start; gap: 9px;
+  width: auto; height: 36px; padding: 0 10px; border-radius: 10px;
   color: var(--c-ink-soft); text-decoration: none; font-size: 14px; font-weight: 500;
 }
-.ch-act:hover { background: var(--c-hover); color: var(--c-ink); }
-.ch-act svg { width: 15px; height: 15px; flex: none; }
+.ch-foot .ch-act:hover { background: var(--c-hover); color: var(--c-ink); }
+.ch-foot .ch-act svg { width: 15px; height: 15px; flex: none; }
+.ch-foot .ch-act::after { content: none; }
 .ch-del {
   display: flex; align-items: flex-start; gap: 8px; margin: 0;
   font-size: 12px; line-height: 1.45; color: var(--c-ink-faint);
@@ -311,7 +311,7 @@ html:not([data-theme="dark"]) .t7-app:has(.ch-shell) { background: #FAF8F4; }
 }
 .ch-in:focus-within {
   border-color: rgba(18, 20, 26, 0.3);
-  box-shadow: 0 4px 24px rgba(18, 20, 26, 0.06), 0 0 0 3px rgba(233, 168, 103, 0.25);
+  box-shadow: 0 4px 24px rgba(18, 20, 26, 0.06), 0 0 0 3px rgba(41, 121, 255, 0.25);
 }
 .ch-in textarea {
   display: block; width: 100%; resize: none; box-sizing: border-box;

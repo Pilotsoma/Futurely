@@ -6,7 +6,7 @@
 //      timeouts, audit log, 4-call cap) and feed results back as 'tool' messages.
 //   3. Loop until the model stops requesting tools (or the cap is exhausted).
 //   4. Stream the final answer via streamStudentDataCompletion.
-//   5. The whole question budget is 20s; on timeout, end with whatever was gathered.
+//   5. The whole question budget is 45s; on timeout, end with whatever was gathered.
 //
 // Gemini-only: all calls go through createStudentDataCompletion /
 // streamStudentDataCompletion. Never the tiered/OpenRouter/NVIDIA helpers.
@@ -27,7 +27,7 @@ export interface ToolLoopOptions {
   allowMarkdown: boolean
   ctx: ToolContext
   signal: AbortSignal
-  /** When the route received the question (ms epoch); the 20s budget counts from here. */
+  /** When the route received the question (ms epoch); the 45s budget counts from here. */
   startedAt?: number
   /** Called when a tool call actually starts (for SSE stage events). */
   onToolStart?: (tool: string, label: string) => void
@@ -44,7 +44,9 @@ export interface ToolLoopResult {
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 const MAX_TOOL_CALLS = 4
-const QUESTION_BUDGET_MS = 20_000
+// Harder questions (several lookups plus a live school-portal fetch) took
+// 20s+ on Gemini and were cut off mid-sentence at a 20s limit.
+const QUESTION_BUDGET_MS = 45_000
 const FINAL_MAX_TOKENS = 400
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -62,7 +64,7 @@ function trimToSentenceBoundary(text: string): string {
 
 export async function runToolLoop(opts: ToolLoopOptions): Promise<ToolLoopResult> {
   const { userMessage, recentHistory, allowMarkdown, ctx, signal, onToolStart, onToken } = opts
-  // The 20s budget covers the whole question, so it starts when the route
+  // The 45s budget covers the whole question, so it starts when the route
   // received it (before the classifier), not when this loop starts.
   const startAt = opts.startedAt ?? Date.now()
 
@@ -86,19 +88,31 @@ export async function runToolLoop(opts: ToolLoopOptions): Promise<ToolLoopResult
     if (signal.aborted) break
 
     let completion: Awaited<ReturnType<typeof createStudentDataCompletion>>
+    const callModel = () => createStudentDataCompletion(
+      {
+        messages,
+        tools: TOOL_DEFINITIONS,
+        tool_choice: 'auto',
+        reasoning_effort: 'none',
+        max_tokens: 1024,
+      },
+      // Cut the call off when the question's time runs out, not only
+      // between calls: one slow Gemini call must not blow the 45s budget.
+      { signal: AbortSignal.any([signal, AbortSignal.timeout(QUESTION_BUDGET_MS - (Date.now() - startAt))]) },
+    )
     try {
-      completion = await createStudentDataCompletion(
-        {
-          messages,
-          tools: TOOL_DEFINITIONS,
-          tool_choice: 'auto',
-          reasoning_effort: 'none',
-          max_tokens: 1024,
-        },
-        // Cut the call off when the question's time runs out, not only
-        // between calls: one slow Gemini call must not blow the 20s budget.
-        { signal: AbortSignal.any([signal, AbortSignal.timeout(QUESTION_BUDGET_MS - elapsed)]) },
-      )
+      try {
+        completion = await callModel()
+      } catch (first) {
+        // Gemini sometimes answers 500/502/503 when it's briefly overloaded.
+        // Retry once after a short pause, if there's still time.
+        const status = (first as { status?: number }).status
+        const retryable = status === 500 || status === 502 || status === 503
+        if (!retryable || signal.aborted || QUESTION_BUDGET_MS - (Date.now() - startAt) < 10_000) throw first
+        logger.warn('tool_loop_completion_retry', { userId: ctx.userId, iteration, status })
+        await new Promise(r => setTimeout(r, 1500))
+        completion = await callModel()
+      }
     } catch (e) {
       if (signal.aborted) break
       logger.warn('tool_loop_completion_error', {

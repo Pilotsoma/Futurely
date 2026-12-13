@@ -18,7 +18,7 @@ import {
   findCanonicalPeriod,
 } from '../../../lib/hacLiveFetch'
 import { gatherRoadmapCore } from '../../roadmap/roadmapCore.service'
-import { computeLikelihoodScore } from '../../collegeScoring'
+import { getCollegeChances } from '../../collegeChances'
 import {
   demoClasswork,
   DEMO_GRADING_PERIODS,
@@ -51,7 +51,18 @@ export async function getCurrentGrades(ctx: ToolContext): Promise<ToolResult> {
   }
   const cached = await readHacCache(ctx.userId, 'classwork:__default__', CLASSWORK_TTL_MS)
   if (cached !== null) return cached
-  return unavailable('no_cache')
+  // Cache missing or stale: fetch the current period from the portal now.
+  if ((await noDataReason(ctx.userId)) === 'portal_not_connected') return unavailable('portal_not_connected')
+  const live = await liveGrades(ctx.userId)
+  return live.ok ? live.data : unavailable(live.reason)
+}
+
+/** No cached data: say whether the portal isn't connected at all, or just hasn't synced. */
+async function noDataReason(userId: number): Promise<string> {
+  const conn = await prisma.schoolConnection
+    .findUnique({ where: { userId }, select: { id: true } })
+    .catch(() => undefined)
+  return conn === null ? 'portal_not_connected' : 'no_cache'
 }
 
 // ── 2. get_grades_period ─────────────────────────────────────────────────────
@@ -281,30 +292,73 @@ export async function getGpaTool(ctx: ToolContext): Promise<ToolResult> {
 // ── 8. get_assignments ───────────────────────────────────────────────────────
 export async function getAssignmentsTool(ctx: ToolContext): Promise<ToolResult> {
   try {
-    const assignments = await prisma.assignment.findMany({
-      where: {
-        userId: ctx.userId,
-        completed: false,
-        OR: [
-          { source: { notIn: ['SEED', 'HAC'] }, user: { isDemoAccount: false } },
-          { source: 'SEED', user: { isDemoAccount: true } },
-        ],
-      },
-      orderBy: { dueDate: 'asc' },
-      take: 10,
-      select: { title: true, subject: true, dueDate: true },
-    })
+    const startOfToday = new Date()
+    startOfToday.setUTCHours(0, 0, 0, 0)
+    const until = new Date(startOfToday.getTime() + 15 * 24 * 60 * 60 * 1000)
+    const mine = {
+      userId: ctx.userId,
+      completed: false,
+      OR: [
+        { source: { notIn: ['SEED', 'HAC'] }, user: { isDemoAccount: false } },
+        { source: 'SEED', user: { isDemoAccount: true } },
+      ],
+    }
+    // Upcoming (today through 14 days out) is what "what's due" means; older
+    // unfinished items are only counted, so they can't crowd out this week.
+    const [assignments, overdueCount] = await Promise.all([
+      prisma.assignment.findMany({
+        where: { ...mine, dueDate: { gte: startOfToday, lt: until } },
+        orderBy: { dueDate: 'asc' },
+        take: 20,
+        select: { title: true, subject: true, dueDate: true, source: true },
+      }),
+      prisma.assignment.count({ where: { ...mine, dueDate: { lt: startOfToday } } }),
+    ])
+    const fromApp = assignments.map((a) => ({
+      title: a.title,
+      subject: a.subject,
+      dueDate: a.dueDate.toISOString().slice(0, 10),
+      source: a.source === 'CANVAS' ? 'Canvas' : a.source === 'GOOGLE_CLASSROOM' ? 'Google Classroom' : 'Planner',
+    }))
+    const fromHac = ctx.isDemoAccount ? [] : await upcomingHacAssignments(ctx.userId)
+    const upcoming = [...fromApp, ...fromHac].sort((a, b) => a.dueDate.localeCompare(b.dueDate))
     return {
-      assignments: assignments.map((a) => ({
-        title: a.title,
-        subject: a.subject,
-        dueDate: a.dueDate.toISOString().slice(0, 10),
-      })),
+      today: startOfToday.toISOString().slice(0, 10),
+      checked: ctx.isDemoAccount ? ['planner'] : ['planner', 'Canvas', 'Google Classroom', 'school portal (HAC)'],
+      upcoming,
+      overdueUnfinishedCount: overdueCount,
     }
   } catch (e) {
     logger.warn('tool_get_assignments_failed', { error: e instanceof Error ? e.message : String(e) })
     return unavailable('fetch_error')
   }
+}
+
+/**
+ * Upcoming HAC assignments: the portal lists them in current classwork with a
+ * due date and no score yet. They aren't stored as assignment rows, so they
+ * come from the cached classwork. Today through the next 14 days, at most 15.
+ */
+export async function upcomingHacAssignments(
+  userId: number,
+  now: Date = new Date(),
+): Promise<Array<{ title: string; subject: string; dueDate: string; source: 'HAC' }>> {
+  const cached = await readHacCache(userId, 'classwork:__default__', CLASSWORK_TTL_MS)
+  const classes = (cached as { classes?: Array<{ name?: string; scores?: Array<{ name?: string; score?: unknown; dateDue?: string }> }> } | null)?.classes ?? []
+  const today = now.toISOString().slice(0, 10)
+  const until = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+  const out: Array<{ title: string; subject: string; dueDate: string; source: 'HAC' }> = []
+  for (const c of classes) {
+    for (const a of c.scores ?? []) {
+      const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec((a.dateDue ?? '').trim())
+      if (!m) continue
+      const due = `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`
+      const graded = a.score !== null && a.score !== undefined && String(a.score).trim() !== ''
+      if (graded || due < today || due > until) continue
+      out.push({ title: a.name ?? 'Assignment', subject: (c.name ?? '').replace(/^.*?\s{2,}/, '').trim(), dueDate: due, source: 'HAC' })
+    }
+  }
+  return out.sort((a, b) => a.dueDate.localeCompare(b.dueDate)).slice(0, 15)
 }
 
 // ── 9. get_profile ───────────────────────────────────────────────────────────
@@ -335,50 +389,14 @@ export async function getProfileTool(ctx: ToolContext): Promise<ToolResult> {
 }
 
 // ── 10. get_college_list ─────────────────────────────────────────────────────
-// Returns each college with its computed likelihood label and score so the
-// model can answer "what are my chances" in a single tool call.
-// Score computation mirrors the colleges route: profile SAT/GPA + scorecard
-// admissionRate/sat25th/sat75th → computeLikelihoodScore().
-// If no scorecard data is available for a school the score is null.
+// Exactly the estimate the Colleges tab shows (services/collegeChances.ts).
 export async function getCollegeListTool(ctx: ToolContext): Promise<ToolResult> {
   try {
-    // Load student SAT/GPA for scoring alongside college admission data.
-    const [profile, items] = await Promise.all([
-      prisma.profile.findUnique({
-        where: { userId: ctx.userId },
-        select: { satScore: true, weightedGpa: true, unweightedGpa: true },
-      }),
-      prisma.collegeListItem.findMany({
-        where: { userId: ctx.userId },
-        select: {
-          name: true,
-          scorecardData: {
-            select: { admissionRate: true, sat25th: true, sat75th: true },
-          },
-        },
-      }),
-    ])
-
+    const chances = await getCollegeChances(ctx.userId)
+    if (!chances.length) return { available: false, reason: 'empty_list', suggestion: 'Add colleges in the Colleges tab.' }
     return {
-      colleges: items.map((item) => {
-        // Compute likelihood only when scorecard data is available.
-        const scoring = item.scorecardData
-          ? computeLikelihoodScore({
-              studentSAT: profile?.satScore ?? null,
-              studentGPA: profile?.weightedGpa ?? profile?.unweightedGpa ?? null,
-              college: {
-                admissionRate: item.scorecardData.admissionRate,
-                sat25th: item.scorecardData.sat25th,
-                sat75th: item.scorecardData.sat75th,
-              },
-            })
-          : { score: null, label: null }
-        return {
-          name: item.name,
-          likelihoodLabel: scoring.label,  // e.g. 'Likely', 'Possible', 'Reach', 'Far Reach', or null
-          likelihoodScore: scoring.score,  // integer 1-98 or null
-        }
-      }),
+      colleges: chances.map(c => ({ name: c.name, futurelyEstimate: c.score, label: c.label })),
+      note: 'futurelyEstimate is the Colleges tab estimate (1–98) from the student\'s unweighted GPA and SAT; null means not enough data.',
     }
   } catch (e) {
     logger.warn('tool_get_college_list_failed', { error: e instanceof Error ? e.message : String(e) })
@@ -406,9 +424,16 @@ export async function getCollegeInsightsTool(ctx: ToolContext, college?: string)
       return { available: false, reason: 'no_insights', suggestion: 'Visit the Colleges tab to generate AI insights for your schools.' }
     }
 
+    // Attach the Colleges tab's current estimate. The summaries were written
+    // when the insight was generated and may quote an older number.
+    const chances = await getCollegeChances(ctx.userId)
+    const byName = new Map(chances.map(c => [c.name, c]))
     return {
+      note: 'Quote futurelyEstimate and label only. Never quote a percentage or chance from summary text — it may be out of date.',
       insights: insightsRows.map((row) => ({
         college: row.collegeListItem.name,
+        futurelyEstimate: byName.get(row.collegeListItem.name)?.score ?? null,
+        label: byName.get(row.collegeListItem.name)?.label ?? null,
         summary: row.narrativeSummary,
         // actionableSteps may be an array of strings or complex JSON
         steps: Array.isArray(row.actionableSteps)

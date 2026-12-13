@@ -6,6 +6,8 @@
  * the LLM's requested tool name is NEVER trusted without an allowlist check.
  */
 
+import { prisma } from '../../../lib/prisma'
+import { runLookupToolWithoutAudit } from '../../ai/chat/toolDispatcher'
 import { plannerGetTasks, plannerGetUpcomingDeadlines } from './read/plannerReadTools'
 import { gpaGetCurrentGpa, gpaSimulateWhatIf, gpaGetGradesByCourse, gpaGetGradeHistory } from './read/gpaReadTools'
 import {
@@ -33,7 +35,37 @@ export interface ToolDefinition {
   execute(userId: number, input: unknown): Promise<unknown>
 }
 
+// Names of the school-portal lookup tools Agent Mode shares with the lookup chat.
+export const AGENT_LOOKUP_TOOL_NAMES = [
+  'get_current_grades',
+  'get_grades_period',
+  'get_report_card',
+  'get_progress_report',
+  'get_transcript',
+  'get_attendance',
+  'get_semester_grades',
+  'calculate_final_needed',
+  'get_gpa_by_year',
+  'get_assignments',
+  'get_college_list',
+  'get_college_insights',
+] as const
+
+// School-portal grade lookups shared with the lookup chat (any grading
+// period, report card, transcript…). Read-only.
+const lookupTools: ToolDefinition[] = AGENT_LOOKUP_TOOL_NAMES.map(name => ({
+  name,
+  module: 'GPA' as const,
+  type: 'READ' as const,
+  execute: async (userId: number, input: unknown) => {
+    const user = await prisma.user.findUnique({ where: { id: userId }, select: { isDemoAccount: true } })
+    const args = input && typeof input === 'object' ? (input as Record<string, unknown>) : {}
+    return runLookupToolWithoutAudit(name, args, { userId, isDemoAccount: user?.isDemoAccount === true, ipAddress: 'agent' })
+  },
+}))
+
 const tools: ToolDefinition[] = [
+  ...lookupTools,
   // ── Planner read tools ────────────────────────────────────────────────
   {
     name: 'planner_get_tasks',

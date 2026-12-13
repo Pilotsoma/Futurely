@@ -74,7 +74,7 @@ const NAMED_STAGE_LABELS: Record<Exclude<LiveStage, 'tool'>, string> = {
 }
 
 /** Default label per tool name when the backend does not supply a label. */
-const TOOL_FALLBACK_LABELS: Record<string, string> = {
+export const TOOL_FALLBACK_LABELS: Record<string, string> = {
   get_current_grades: 'Looking at your grades…',
   get_grades_period: 'Looking at your grades…',
   get_report_card: 'Looking at your report card…',
@@ -89,6 +89,20 @@ const TOOL_FALLBACK_LABELS: Record<string, string> = {
   get_counselor_recommendations: 'Looking at your counselor recommendations…',
   get_roadmap: 'Looking at your graduation roadmap…',
   get_app_guide: 'Looking up what I can do…',
+  get_semester_grades: 'Pulling up your semester grades…',
+  get_gpa_by_year: 'Looking at your grades year by year…',
+  calculate_final_needed: 'Working out what you need on the final…',
+  // Agent Mode's own tools
+  planner_get_tasks: 'Looking at your planner…',
+  planner_get_upcoming_deadlines: 'Looking at your deadlines…',
+  gpa_get_current_gpa: 'Looking up your GPA…',
+  gpa_simulate_what_if: 'Running a what-if on your GPA…',
+  gpa_get_grades_by_course: 'Looking at your grades…',
+  gpa_get_grade_history: 'Looking at your grade history…',
+  roadmap_get_current_plan: 'Looking at your course plan…',
+  roadmap_suggest_courses: 'Finding course suggestions…',
+  roadmap_get_graduation_requirements: 'Checking graduation requirements…',
+  roadmap_get_college_readiness: 'Checking your college readiness…',
 }
 
 // Fire-and-forget save — the UI already reflects the change optimistically via
@@ -126,7 +140,7 @@ interface AiChatContextValue {
    * prepended so that the rendering layer can detect and badge it correctly.
    * Returns the new session id.
    */
-  persistAgentTurn: (userText: string, agentText: string) => string
+  persistAgentTurn: (userText: string, agentText: string, steps?: { tools: string[]; ms: number }) => string
 }
 
 const AiChatContext = createContext<AiChatContextValue | null>(null)
@@ -401,7 +415,7 @@ export function AiChatProvider({ children }: { children: React.ReactNode }) {
   // and updates the running session list so the sidebar reflects it immediately.
   // The AI text is stored with AGENT_MSG_PREFIX so that reopening the session
   // via openSession() still renders the "Agent" badge in the message list.
-  const persistAgentTurn = useCallback((userText: string, agentText: string): string => {
+  const persistAgentTurn = useCallback((userText: string, agentText: string, steps?: { tools: string[]; ms: number }): string => {
     const sessionId = newSessionId()
     const title = userText.length > 40 ? userText.slice(0, 40) + '…' : userText
     const userMsg: Msg = { id: Date.now().toString(), role: 'user', text: userText }
@@ -409,6 +423,7 @@ export function AiChatProvider({ children }: { children: React.ReactNode }) {
       id: (Date.now() + 1).toString(),
       role: 'ai',
       text: AGENT_MSG_PREFIX + agentText,
+      ...(steps ? { steps } : {}),
     }
     const msgs: Msg[] = [userMsg, aiMsg]
     // Update active session + live message list so the conversation is

@@ -113,7 +113,7 @@ export const TOOL_DEFINITIONS: ChatCompletionTool[] = [
     function: {
       name: 'get_assignments',
       description:
-        "Retrieves the student's pending (incomplete) assignments from their planner. Shows assignment title, subject, and due date.",
+        "Retrieves the student's upcoming, unfinished assignments: planner and Canvas items plus ungraded school-portal (HAC) assignments due in the next 14 days. Returns upcoming (due today through 14 days out; each has title, subject, dueDate YYYY-MM-DD and source), overdueUnfinishedCount (older items not marked done), today, and checked (the sources searched). Use for 'what's due this week'; count 'this week' from today. Mention overdue items only as a count.",
       parameters: { type: 'object', properties: {}, required: [] },
     },
   },
@@ -181,6 +181,46 @@ export const TOOL_DEFINITIONS: ChatCompletionTool[] = [
       parameters: { type: 'object', properties: {}, required: [] },
     },
   },
+  {
+    type: 'function',
+    function: {
+      name: 'get_semester_grades',
+      description:
+        "Every class's grades for one semester: each of its three six weeks (the current one is the running average, marked inProgress), plus the semester exam and semester average when posted. Use this for any question about a semester or a final exam.",
+      parameters: {
+        type: 'object',
+        properties: { semester: { type: 'number', description: '1 (fall: 1st–3rd six weeks) or 2 (spring: 4th–6th).' } },
+        required: ['semester'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'calculate_final_needed',
+      description:
+        "Calculates, in code, the final exam score needed to reach a target semester average. ALWAYS use this for 'what do I need on my final' — never do the math yourself. Pass the class's six-weeks grades from get_semester_grades (including the in-progress one) and the exam weight the student told you. Returns status 'needed' with neededScore, 'impossible', or 'guaranteed', plus the formula used.",
+      parameters: {
+        type: 'object',
+        properties: {
+          sixWeeksGrades: { type: 'array', items: { type: 'number' }, description: "The semester's six-weeks grades, in order." },
+          targetAverage: { type: 'number', description: 'Target semester average, e.g. 90 for an A.' },
+          examWeightPercent: { type: 'number', description: "The final exam's weight in percent, as the student stated it. Never guess." },
+          sixWeeksWeightsPercent: { type: 'array', items: { type: 'number' }, description: 'Optional weight of each six weeks in percent; default splits the rest equally.' },
+        },
+        required: ['sixWeeksGrades', 'targetAverage', 'examWeightPercent'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'get_gpa_by_year',
+      description:
+        "Retrieves the student's cumulative GPA as their school reports it, plus each school year's credit-weighted average course grade from the transcript. Use for 'how has my GPA changed', GPA by year or grade trends. The portal has no per-year GPA; never present the yearly averages as GPAs.",
+      parameters: { type: 'object', properties: {}, required: [] },
+    },
+  },
 ]
 
 // ── Tool label map (for SSE stage events) ────────────────────────────────────
@@ -189,10 +229,13 @@ export const TOOL_LABELS: Record<string, string> = {
   get_current_grades:            'Checking your current grades…',
   get_grades_period:             'Looking up your grades for that period…',
   get_report_card:               'Pulling up your report card…',
+  get_semester_grades:           'Pulling up your semester grades…',
+  calculate_final_needed:        'Working out what you need on the final…',
   get_progress_report:           'Checking your progress report…',
   get_transcript:                'Reading your transcript…',
   get_attendance:                'Checking your attendance…',
   get_gpa:                       'Looking up your GPA…',
+  get_gpa_by_year:               'Looking at your grades year by year…',
   get_assignments:               'Checking your pending assignments…',
   get_profile:                   'Reading your profile…',
   get_college_list:              'Looking at your college list…',
@@ -207,11 +250,27 @@ export const TOOL_LABELS: Record<string, string> = {
  * Uses the tool's arguments when available to produce period-specific labels
  * (e.g. "Checking your 1st Six Weeks grades…" instead of the generic fallback).
  */
+/**
+ * A grading-period name as a student says it. Districts name periods
+ * differently: "2" → "2nd six weeks", "1st Six Weeks" → "1st six weeks".
+ * Anything else ("Q2", "Fall") is left as the portal wrote it.
+ */
+export function friendlyPeriodName(period: string): string {
+  const p = period.trim()
+  const n = /^(\d)$/.exec(p)?.[1] ?? /^(\d)(?:st|nd|rd|th)\s+six\s+weeks$/i.exec(p)?.[1]
+  if (!n) return p
+  const suffix = n === '1' ? 'st' : n === '2' ? 'nd' : n === '3' ? 'rd' : 'th'
+  return `${n}${suffix} six weeks`
+}
+
 export function getToolLabel(tool: string, argumentsJson: string): string {
   try {
     const args = JSON.parse(argumentsJson) as Record<string, unknown>
     if (tool === 'get_grades_period' && typeof args['period'] === 'string') {
-      return `Checking your ${args['period']} grades…`
+      return `Checking your ${friendlyPeriodName(args['period'])} grades…`
+    }
+    if (tool === 'get_semester_grades' && (args['semester'] === 1 || args['semester'] === 2)) {
+      return `Pulling up your semester ${args['semester']} grades…`
     }
     if (tool === 'get_college_insights' && typeof args['college'] === 'string') {
       return `Pulling up insights for ${args['college']}…`
@@ -226,7 +285,7 @@ export function getToolLabel(tool: string, argumentsJson: string): string {
       return `Reading your ${args['year']} transcript…`
     }
     if (tool === 'get_report_card' && typeof args['period'] === 'string') {
-      return `Pulling up your ${args['period']} report card…`
+      return `Pulling up your ${friendlyPeriodName(args['period'])} report card…`
     }
   } catch {
     // malformed args — fall through to static label
@@ -248,8 +307,19 @@ GRADING PERIODS: Grade data includes "availablePeriods" (the complete list of gr
 - If get_grades_period returns { available: false, reason: "period_not_found", availablePeriods: [...] }: retry exactly once using the closest period name from the returned availablePeriods list (this retry counts toward the 4-call cap). Never retry more than once.
 - Use only period names from availablePeriods — never invent, guess, or approximate a period name.
 
-NEVER INVENT DATA: Report only what the tools return. Never estimate, extrapolate, or fabricate grades, scores, GPA, percentages, or any numeric data. If a tool returns { available: false }, acknowledge it warmly and direct the student to the right tab:
-- Portal data (grades, transcript, attendance, GPA) → Settings > Connect your school portal
+COLLEGE CHANCES: For any question about chances, reach/target/safety or admission odds, call get_college_list (or get_college_insights for detail) and report Futurely's estimate exactly as the tool gives it: "Futurely estimates <score> (<label>)" — the same number the Colleges tab shows. Add one short note that it's an estimate based on their GPA and test scores, not a guarantee. Never refuse these questions, never make up or adjust your own estimate, and never quote a percentage from insight summary text. If futurelyEstimate is null, say there isn't enough data yet (e.g. add an SAT score).
+
+FINAL EXAM QUESTIONS ("what do I need on my final"): call get_semester_grades, then calculate_final_needed with every six-weeks grade of that class whose status is not notStarted. If any six weeks has status "missing", tell the student which one and don't calculate. You need the final exam's weight: if the student hasn't said it, ask for it (e.g. "What percent of your semester grade is the final?") and don't calculate until they answer — never assume a weight. In the answer, give the result, state the formula, and show the steps exactly as the tool returns them (say if a six weeks is still in progress). If the status is "impossible", say so and give bestPossibleAverage; if "guaranteed", say so. Never do grade arithmetic yourself.
+
+NEVER INVENT DATA: Report only what the tools return. Never estimate, extrapolate, or fabricate grades, scores, GPA, percentages, or any numeric data.
+
+GPA OVER TIME: For "how has my GPA changed" or GPA by year, call get_gpa_by_year. Report only the numbers it returns. Your school's portal gives one cumulative GPA, not a GPA per year: say so, and describe per-year course averages as course averages, not GPAs. Never call something an improvement, a decline or a trend unless the returned numbers show it, and when you do, quote the numbers you are comparing.
+
+CLASSES THAT AREN'T THERE: If the student asks about a class that isn't in their data (e.g. "Chemistry" when no class name matches), say you don't see that class and list the classes you do see. Do not blame the portal connection for it.
+
+PORTAL CONNECTION: Only tell the student to reconnect their school portal (Settings > School portal) when a tool returns reason "portal_not_connected" or "portal_login_rejected". For "portal_unreachable", "fetch_error" or "timeout", say the school's portal didn't answer and to try again in a few minutes. For "rate_limited", say to wait a minute. For "no_cache", say their grades haven't synced yet and to open the Grades tab once. Never suggest reconnecting for any other reason, including missing classes or periods.
+
+Other { available: false } results:
 - College insights not yet generated → Colleges tab to run the AI analysis
 - Colleges not on the list → Colleges tab to add them
 

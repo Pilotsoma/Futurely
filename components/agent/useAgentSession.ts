@@ -24,6 +24,10 @@ export interface UseAgentSessionReturn {
   finalResponse: string | null
   pendingConfirm: PendingConfirm | null
   errorMessage: string | null
+  /** Tools the agent has started so far, in order (for the live status line and step summary). */
+  toolNames: string[]
+  /** How long the finished session took, from send to answer, in ms. */
+  durationMs: number | null
   startSession: (module: AgentModule, userMessage: string) => Promise<void>
   confirmAction: (confirmed: boolean) => Promise<void>
   reset: () => void
@@ -35,6 +39,9 @@ export function useAgentSession(): UseAgentSessionReturn {
   const [finalResponse, setFinalResponse] = useState<string | null>(null)
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [toolNames, setToolNames] = useState<string[]>([])
+  const [durationMs, setDurationMs] = useState<number | null>(null)
+  const startedAtRef = useRef<number>(0)
 
   const pollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const activeSessionRef = useRef<number | null>(null)
@@ -58,6 +65,14 @@ export function useAgentSession(): UseAgentSessionReturn {
 
       if (session.status === 'COMPLETED') {
         stopPolling()
+        // One last read so the step summary lists every tool, including any
+        // that started and finished between polls.
+        try {
+          const calls = await api.getAgentToolCalls(id)
+          if (activeSessionRef.current !== id) return
+          setToolNames(calls.filter(tc => tc.toolName !== 'write_intent').map(tc => tc.toolName))
+        } catch { /* keep what we have */ }
+        setDurationMs(Date.now() - startedAtRef.current)
         setFinalResponse(session.finalResponse)
         setPhase('completed')
         return
@@ -74,6 +89,7 @@ export function useAgentSession(): UseAgentSessionReturn {
       const toolCalls = await api.getAgentToolCalls(id)
 
       if (activeSessionRef.current !== id) return
+      setToolNames(toolCalls.filter(tc => tc.toolName !== 'write_intent').map(tc => tc.toolName))
 
       const pending = toolCalls.find(
         tc => tc.toolName === 'write_intent' && tc.status === 'PENDING',
@@ -112,6 +128,9 @@ export function useAgentSession(): UseAgentSessionReturn {
       activeSessionRef.current = -newToken // provisional sentinel until we have a real id
 
       setPhase('running')
+      startedAtRef.current = Date.now()
+      setToolNames([])
+      setDurationMs(null)
       setSessionId(null)
       setFinalResponse(null)
       setPendingConfirm(null)
@@ -197,6 +216,8 @@ export function useAgentSession(): UseAgentSessionReturn {
     setFinalResponse(null)
     setPendingConfirm(null)
     setErrorMessage(null)
+    setToolNames([])
+    setDurationMs(null)
   }, [])
 
   return {
@@ -205,6 +226,8 @@ export function useAgentSession(): UseAgentSessionReturn {
     finalResponse,
     pendingConfirm,
     errorMessage,
+    toolNames,
+    durationMs,
     startSession,
     confirmAction,
     reset,

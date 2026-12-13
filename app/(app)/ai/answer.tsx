@@ -29,6 +29,19 @@ const TOOL_STEP_LABEL: Record<string, string> = {
   get_counselor_recommendations: 'counselor recommendations',
   get_roadmap: 'graduation roadmap',
   get_app_guide: 'app guide',
+  get_semester_grades: 'semester grades',
+  get_gpa_by_year: 'GPA by year',
+  calculate_final_needed: 'final exam math',
+  planner_get_tasks: 'planner',
+  planner_get_upcoming_deadlines: 'deadlines',
+  gpa_get_current_gpa: 'GPA',
+  gpa_simulate_what_if: 'GPA what-if',
+  gpa_get_grades_by_course: 'grades',
+  gpa_get_grade_history: 'grade history',
+  roadmap_get_current_plan: 'course plan',
+  roadmap_suggest_courses: 'course suggestions',
+  roadmap_get_graduation_requirements: 'graduation requirements',
+  roadmap_get_college_readiness: 'college readiness',
 }
 
 function toolLabel(name: string): string {

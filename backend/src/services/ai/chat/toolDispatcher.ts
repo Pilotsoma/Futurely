@@ -26,6 +26,7 @@ import {
   getAppGuideTool,
   type ToolContext,
 } from './toolImplementations'
+import { getSemesterGrades, calculateFinalNeeded, getGpaByYear } from './semesterTools'
 
 // ── Allowlist ─────────────────────────────────────────────────────────────────
 export const TOOL_ALLOWLIST = new Set([
@@ -36,6 +37,7 @@ export const TOOL_ALLOWLIST = new Set([
   'get_transcript',
   'get_attendance',
   'get_gpa',
+  'get_gpa_by_year',
   'get_assignments',
   'get_profile',
   'get_college_list',
@@ -43,15 +45,20 @@ export const TOOL_ALLOWLIST = new Set([
   'get_counselor_recommendations',
   'get_roadmap',
   'get_app_guide',
+  'get_semester_grades',
+  'calculate_final_needed',
 ])
 
 // Tools that do live HAC fetches get a 10s timeout; all others get 2s.
 const LIVE_HAC_TOOLS = new Set([
+  'get_current_grades',
+  'get_semester_grades',
   'get_grades_period',
   'get_report_card',
   'get_progress_report',
   'get_attendance',
   'get_transcript',
+  'get_gpa_by_year',
 ])
 
 const TOOL_TIMEOUT_MS_DEFAULT = 2000
@@ -66,6 +73,7 @@ const TOOL_RESOURCE_TYPES: Record<string, string> = {
   get_transcript:                'student_transcript',
   get_attendance:                'student_attendance',
   get_gpa:                       'student_gpa',
+  get_gpa_by_year:               'student_transcript',
   get_assignments:               'student_assignments',
   get_profile:                   'student_profile',
   get_college_list:              'student_college_list',
@@ -73,6 +81,8 @@ const TOOL_RESOURCE_TYPES: Record<string, string> = {
   get_counselor_recommendations: 'student_counselor_recommendations',
   get_roadmap:                   'student_roadmap',
   get_app_guide:                 'app_guide',
+  get_semester_grades:           'student_report_card',
+  calculate_final_needed:        'grade_calculation',
 }
 
 // ── Per-call dispatch ─────────────────────────────────────────────────────────
@@ -122,6 +132,15 @@ async function invokeToolFn(tool: string, args: Record<string, unknown>, ctx: To
   switch (tool) {
     case 'get_current_grades':
       return getCurrentGrades(ctx)
+    case 'get_semester_grades':
+      return getSemesterGrades(ctx, Number(args['semester']))
+    case 'calculate_final_needed':
+      return calculateFinalNeeded({
+        sixWeeksGrades: Array.isArray(args['sixWeeksGrades']) ? (args['sixWeeksGrades'] as unknown[]).map(Number) : [],
+        targetAverage: Number(args['targetAverage']),
+        examWeightPercent: Number(args['examWeightPercent']),
+        sixWeeksWeightsPercent: Array.isArray(args['sixWeeksWeightsPercent']) ? (args['sixWeeksWeightsPercent'] as unknown[]).map(Number) : undefined,
+      })
     case 'get_grades_period': {
       const period = typeof args['period'] === 'string' ? args['period'] : ''
       return getGradesPeriod(ctx, period)
@@ -140,6 +159,8 @@ async function invokeToolFn(tool: string, args: Record<string, unknown>, ctx: To
       const offset = typeof args['monthOffset'] === 'number' ? Math.round(args['monthOffset']) : 0
       return getAttendanceTool(ctx, offset)
     }
+    case 'get_gpa_by_year':
+      return getGpaByYear(ctx)
     case 'get_gpa':
       return getGpaTool(ctx)
     case 'get_assignments':
@@ -161,6 +182,15 @@ async function invokeToolFn(tool: string, args: Record<string, unknown>, ctx: To
     default:
       return { available: false, reason: 'unknown_tool' }
   }
+}
+
+/**
+ * Runs one lookup tool with its usual timeout but without writing an audit
+ * entry — for Agent Mode, whose own dispatcher audits every tool call.
+ */
+export async function runLookupToolWithoutAudit(tool: string, args: Record<string, unknown>, ctx: ToolContext): Promise<unknown> {
+  if (!TOOL_ALLOWLIST.has(tool)) throw new Error(`Unknown lookup tool: ${tool}`)
+  return executeWithTimeout(tool, () => invokeToolFn(tool, args, ctx))
 }
 
 export async function dispatchTool(d: DispatchArgs): Promise<DispatchResult> {

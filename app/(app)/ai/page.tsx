@@ -7,7 +7,7 @@ import './chat.css'
 import { api } from '../../../lib/api'
 import { renderRichMarkdown } from './markdown'
 import { usePerformanceMode } from '../../../lib/performanceMode'
-import { useAiChat, AGENT_MSG_PREFIX, type ChatSession, type LiveAnswer } from '../../../components/providers/AiChatProvider'
+import { useAiChat, AGENT_MSG_PREFIX, TOOL_FALLBACK_LABELS, type ChatSession, type LiveAnswer } from '../../../components/providers/AiChatProvider'
 import { StatusLine, StreamingMarkdown, useStatusSwap } from './live'
 import { AnswerActions, StepSummary } from './answer'
 import { useAgentSession } from '../../../components/agent/useAgentSession'
@@ -91,6 +91,25 @@ function LiveTurn({ live, showLabel, reduced, onStatus }: {
   )
 }
 
+// Agent Mode's live turn: the same status line as the regular chat
+// ("Reading your question…", then each lookup as it starts).
+function AgentLiveTurn({ toolNames, reduced, onStatus }: {
+  toolNames: string[]
+  reduced: boolean
+  onStatus: (label: string) => void
+}) {
+  const last = toolNames[toolNames.length - 1]
+  const label = last ? (TOOL_FALLBACK_LABELS[last] ?? 'Looking that up…') : 'Reading your question…'
+  const status = useStatusSwap(label)
+  useEffect(() => { onStatus(status.current) }, [status.current, onStatus])
+  return (
+    <article className="ch-a enter">
+      <div className="ch-nm">Futurely AI<span className="ch-ag">Agent</span></div>
+      <StatusLine current={status.current} prev={reduced ? null : status.prev} />
+    </article>
+  )
+}
+
 const PulseIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
@@ -143,6 +162,8 @@ function AIChatInner() {
     finalResponse: agentFinalResponse,
     pendingConfirm: agentPendingConfirm,
     errorMessage: agentErrorMessage,
+    toolNames: agentToolNames,
+    durationMs: agentDurationMs,
     startSession,
     confirmAction,
     reset: resetAgent,
@@ -312,11 +333,11 @@ function AIChatInner() {
   // via isAgentMessage / stripAgentPrefix on the stored AGENT_MSG_PREFIX tag.
   useEffect(() => {
     if (agentPhase === 'completed' && agentFinalResponse && lastAgentUserMsg) {
-      persistAgentTurn(lastAgentUserMsg, agentFinalResponse)
+      persistAgentTurn(lastAgentUserMsg, agentFinalResponse, { tools: agentToolNames, ms: agentDurationMs ?? 0 })
       setLastAgentUserMsg(null)
       resetAgent()
     }
-  }, [agentPhase, agentFinalResponse, lastAgentUserMsg, persistAgentTurn, resetAgent])
+  }, [agentPhase, agentFinalResponse, lastAgentUserMsg, persistAgentTurn, resetAgent, agentToolNames, agentDurationMs])
 
   const isEmpty = isEmptyView
   const agentActive = agentPhase !== 'idle'
@@ -461,10 +482,7 @@ function AIChatInner() {
 
               {/* Agent session: running */}
               {agentPhase === 'running' && (
-                <article className="ch-a enter">
-                  <div className="ch-nm">Futurely AI<span className="ch-ag">Agent</span></div>
-                  <div className="ch-md ch-wait" aria-label="The Agent is working"><span className="ch-dots" aria-hidden="true"><i /><i /><i /></span></div>
-                </article>
+                <AgentLiveTurn toolNames={agentToolNames} reduced={prefersReducedMotion} onStatus={setStatusText} />
               )}
 
               {/* Agent session: waiting for the student to approve a change */}

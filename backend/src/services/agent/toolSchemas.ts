@@ -12,6 +12,8 @@
  * never see GPA tools, etc.
  */
 
+import { TOOL_DEFINITIONS as LOOKUP_TOOL_DEFINITIONS } from '../ai/chat/toolDefinitions'
+import { AGENT_LOOKUP_TOOL_NAMES } from './tools/registry'
 import type { ChatCompletionFunctionTool } from 'openai/resources/chat/completions'
 import { WRITE_TOOL_NAMES } from './tools/registry'
 
@@ -235,7 +237,7 @@ const GPA_READ_TOOL_DEFS: ChatCompletionFunctionTool[] = [
     function: {
       name: 'gpa_get_grades_by_course',
       description:
-        "Get the student's current grades broken down by course, including course name, type, credit hours, letter grade, and percentage.",
+        "Course-table grades (current period only; often empty for students with a school portal). For real grades in any six weeks or grading period, report cards or transcripts, use get_current_grades, get_grades_period, get_report_card or get_transcript instead.",
       parameters: {
         type: 'object',
         properties: {
@@ -358,8 +360,17 @@ const ROADMAP_WRITE_TOOL_DEFS: ChatCompletionFunctionTool[] = [
 // ── Module-to-tool-definition maps ────────────────────────────────────────────
 
 /** All tool definitions grouped by whether they are read or write. */
+// The school-portal grade tools from the lookup chat. Unlike the gpa_* tools
+// (which read the Course/Grade tables and only know the current period),
+// these read the real portal data for any grading period.
+const AGENT_LOOKUP_TOOL_DEFS = LOOKUP_TOOL_DEFINITIONS.filter(
+  (t): t is ChatCompletionFunctionTool =>
+    t.type === 'function' && (AGENT_LOOKUP_TOOL_NAMES as readonly string[]).includes(t.function.name),
+)
+
 export const ALL_READ_TOOL_DEFS: ChatCompletionFunctionTool[] = [
   ...PLANNER_READ_TOOL_DEFS,
+  ...AGENT_LOOKUP_TOOL_DEFS,
   ...GPA_READ_TOOL_DEFS,
   ...ROADMAP_READ_TOOL_DEFS,
 ]
@@ -372,7 +383,7 @@ export const ALL_WRITE_TOOL_DEFS: ChatCompletionFunctionTool[] = [
 /** Combined tool definitions per module (read + write, before trigger filtering). */
 export const MODULE_TOOL_DEFS: Record<'PLANNER' | 'GPA' | 'ROADMAP' | 'CHAT', ChatCompletionFunctionTool[]> = {
   PLANNER: [...PLANNER_READ_TOOL_DEFS, ...PLANNER_WRITE_TOOL_DEFS],
-  GPA: [...GPA_READ_TOOL_DEFS],
+  GPA: [...AGENT_LOOKUP_TOOL_DEFS, ...GPA_READ_TOOL_DEFS],
   ROADMAP: [...ROADMAP_READ_TOOL_DEFS, ...ROADMAP_WRITE_TOOL_DEFS],
   CHAT: [...ALL_READ_TOOL_DEFS, ...ALL_WRITE_TOOL_DEFS],
 }

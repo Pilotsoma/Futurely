@@ -5,7 +5,7 @@ import { prisma } from '../lib/prisma'
 import { logger } from '../common/logger'
 import { writeAuditLog } from '../lib/auditLog'
 import { searchByName, fetchByUnitId, ScorecardSchool } from '../integrations/scorecard/scorecardClient'
-import { computeLikelihoodScore } from '../services/collegeScoring'
+import { fetchStudentStats, scoreCollege } from '../services/collegeChances'
 import { rankSearchResults } from '../services/collegeSearchRanking'
 import { getOrGenerateInsights } from '../services/collegeInsights'
 
@@ -88,13 +88,6 @@ async function upsertScorecardBatch(schools: ScorecardSchool[]): Promise<void> {
  * to the standard 4.0 scale (mean 3.5, SD 0.4). A value of exactly 0 is treated
  * as absent because 0 is the Prisma default, not a real academic GPA.
  */
-async function fetchStudentStats(userId: number): Promise<{ studentSAT: number | null; studentGPA: number | null }> {
-  const profile = await prisma.profile.findUnique({ where: { userId } })
-  return {
-    studentSAT: profile?.satScore ?? null,
-    studentGPA: profile?.unweightedGpa && profile.unweightedGpa > 0 ? profile.unweightedGpa : null,
-  }
-}
 
 // ── GET /search?q=<query> ─────────────────────────────────────────────────────
 
@@ -152,7 +145,7 @@ router.get('/search', async (req: AuthRequest, res: Response): Promise<void> => 
     }
 
     // 3. Fetch student stats for personalised scoring
-    const { studentSAT, studentGPA } = await fetchStudentStats(userId)
+    const stats = await fetchStudentStats(userId)
 
     await writeAuditLog({
       userId,
@@ -163,6 +156,13 @@ router.get('/search', async (req: AuthRequest, res: Response): Promise<void> => 
 
     const ranked = rankSearchResults(Array.from(candidates.values()), q).slice(0, 20)
 
+    // Score from the stored Scorecard row — the same row a saved list item
+    // reads — so a college shows one number in search and on the list.
+    const stored = new Map(
+      (await prisma.collegeScorecardCache.findMany({ where: { unitId: { in: ranked.map(c => c.unitId) } } }))
+        .map(r => [r.unitId, r]),
+    )
+
     const data = ranked.map(c => ({
       unitId: c.unitId,
       name: c.name,
@@ -171,11 +171,7 @@ router.get('/search', async (req: AuthRequest, res: Response): Promise<void> => 
       admissionRate: c.admissionRate,
       sat25th: c.sat25th,
       sat75th: c.sat75th,
-      ...computeLikelihoodScore({
-        studentSAT,
-        studentGPA,
-        college: { admissionRate: c.admissionRate, sat25th: c.sat25th, sat75th: c.sat75th },
-      }),
+      ...scoreCollege(stats, stored.get(c.unitId) ?? c),
     }))
 
     res.json({ data })
@@ -255,17 +251,7 @@ router.get('/', async (req: AuthRequest, res: Response): Promise<void> => {
           }
         }
 
-        const scoring = scorecardData !== null
-          ? computeLikelihoodScore({
-              studentSAT,
-              studentGPA,
-              college: {
-                admissionRate: scorecardData.admissionRate,
-                sat25th: scorecardData.sat25th,
-                sat75th: scorecardData.sat75th,
-              },
-            })
-          : { score: null, label: null }
+        const scoring = scoreCollege({ studentSAT, studentGPA }, scorecardData)
 
         return {
           id: item.id,
@@ -315,17 +301,7 @@ router.post('/', async (req: AuthRequest, res: Response): Promise<void> => {
 
     const { studentSAT, studentGPA } = await fetchStudentStats(userId)
 
-    const scoring = item.scorecardData !== null
-      ? computeLikelihoodScore({
-          studentSAT,
-          studentGPA,
-          college: {
-            admissionRate: item.scorecardData.admissionRate,
-            sat25th: item.scorecardData.sat25th,
-            sat75th: item.scorecardData.sat75th,
-          },
-        })
-      : { score: null, label: null }
+    const scoring = scoreCollege({ studentSAT, studentGPA }, item.scorecardData)
 
     res.json({
       data: {
@@ -456,7 +432,7 @@ router.get('/:id/insights', async (req: AuthRequest, res: Response): Promise<voi
       return
     }
 
-    const { score, label } = computeLikelihoodScore(scoringInput)
+    const { score, label } = scoreCollege({ studentSAT, studentGPA }, scorecardData)
 
     res.json({
       data: {
