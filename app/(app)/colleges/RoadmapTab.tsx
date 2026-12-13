@@ -35,6 +35,8 @@ interface Station {
   label: string
   theme: string
   goal?: string
+  /** Graduation only: credits required, shown as "26 credits" with the number in Geist. */
+  credits?: string
   /** True when the year is behind the student (done = grade < gradeLevel). */
   complete?: boolean
   fr: number
@@ -153,7 +155,7 @@ export default function RoadmapTab({ me, colleges, onOpenColleges }: Props): Rea
     out.push({
       key: 'end', kind: 'end', fr: 0.7, label: 'Graduation',
       theme: gradYear ? `June ${gradYear}` : '',
-      goal: data.creditsRequired ? `${fmtNum(data.creditsRequired)} credits` : undefined,
+      credits: data.creditsRequired ? fmtNum(data.creditsRequired) : undefined,
     })
     return out
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -380,6 +382,7 @@ export default function RoadmapTab({ me, colleges, onOpenColleges }: Props): Rea
                   <b>{s.label}</b>
                   {s.theme ? <span className="mf-th">{s.theme}</span> : null}
                   {s.goal ? <p className="mf-goal">{s.goal}</p> : null}
+                  {s.credits ? <p className="mf-goal"><span className="mf-n">{s.credits}</span> credits</p> : null}
                   {s.complete ? <div className="mf-res"><CheckIcon7 /><span>Year complete</span></div> : null}
                 </div>
               )

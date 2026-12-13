@@ -259,9 +259,10 @@ const S: Record<string, React.CSSProperties> = {
     letterSpacing: '-0.3px',
   },
   heading: {
-    fontFamily: 'var(--font-display)',
+    fontFamily: 'var(--font-h)',
     fontSize: 24,
-    fontWeight: 500,
+    fontWeight: 600,
+    letterSpacing: '-0.02em',
     color: 'var(--text)',
     margin: '0 0 12px',
   },

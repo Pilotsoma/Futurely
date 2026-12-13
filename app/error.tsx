@@ -147,7 +147,7 @@ const styles: Record<string, React.CSSProperties> = {
     justifyContent: 'center',
     background: 'var(--bg, #0D1829)',
     color: 'var(--text, #E8EEFF)',
-    fontFamily: 'var(--font-sans, -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Helvetica, Arial, sans-serif)',
+    fontFamily: 'var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif)',
     padding: '24px',
   },
   card: {

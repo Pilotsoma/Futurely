@@ -21,7 +21,7 @@
 
 /* Section card */
 .st-sec { padding: 22px 26px 8px; scroll-margin-top: 104px; min-width: 0; }
-.st-sec h2 { font: 500 20px/1.2 var(--font-h); color: var(--text); }
+.st-sec h2 { font: 600 20px/1.2 var(--font-h); letter-spacing: -.01em; color: var(--text); }
 .st-sd { font-size: 14px; margin: 4px 0 12px; max-width: 80ch; color: var(--text-secondary); line-height: 1.45; }
 .st-sec h2 + .st-row, .st-sec h2 + .st-form, .st-sec h2 + .st-list { margin-top: 12px; }
 
@@ -165,7 +165,7 @@ html[data-theme="dark"] .st-scrim { background: rgba(3, 8, 16, .7); }
   border: 1px solid var(--border); border-radius: 16px; padding: 24px 28px 26px;
   box-shadow: 0 2px 6px rgba(13, 24, 41, .12), 0 30px 64px -22px rgba(13, 24, 41, .6);
 }
-.st-modal h2 { font: 500 24px/1.2 var(--font-h); color: var(--text); }
+.st-modal h2 { font: 600 24px/1.2 var(--font-h); letter-spacing: -.02em; color: var(--text); }
 .st-modal > p { margin: 8px 0 18px; font-size: 14px; line-height: 1.5; color: var(--text-secondary); }
 .st-modal .st-form { padding: 0; border: 0; gap: 14px; max-width: none; }
 .st-modal .st-btns .t7-btn { flex: 1; }

@@ -32,7 +32,7 @@
 .mf-msg > span { flex: 1; min-width: 0; }
 .mf-msg .t7-btn { height: 34px; font-size: 13.5px; }
 .mf-empty { padding: 44px 24px; display: grid; justify-items: center; gap: 8px; text-align: center; }
-.mf-empty h3 { font: 500 20px/1.2 var(--font-h); }
+.mf-empty h3 { font: 600 20px/1.2 var(--font-h); letter-spacing: -.01em; }
 .mf-empty p { color: var(--text-secondary); font-size: 14.5px; max-width: 42ch; }
 .mf-empty .t7-btn { margin-top: 8px; }
 
@@ -47,7 +47,7 @@
   position: absolute; inset: 0; display: grid; place-items: center;
   font: 600 32px/1 var(--font-n); letter-spacing: -.03em; color: var(--blue-deep); font-variant-numeric: tabular-nums;
 }
-.mf-rg h2 { font: 500 22px/1.2 var(--font-h); }
+.mf-rg h2 { font: 600 22px/1.2 var(--font-h); letter-spacing: -.02em; }
 .mf-rg p { font-size: 14px; margin-top: 5px; max-width: 25ch; color: var(--text-secondary); }
 .mf-gp { display: grid; gap: 16px; padding: 6px 34px; border-left: 1px solid var(--border-2); border-right: 1px solid var(--border-2); }
 .mf-gp small { display: block; font-size: 13px; color: var(--text-secondary); margin-bottom: 2px; }
@@ -66,7 +66,7 @@
 /* ── Roadmap: four years ──────────────────────────────────────────────────── */
 .mf-tl { padding: 22px 30px 28px; }
 .mf-hd { display: flex; justify-content: space-between; align-items: baseline; gap: 6px 24px; flex-wrap: wrap; }
-.mf-hd h2 { font: 500 17px/1.3 var(--font-h); }
+.mf-hd h2 { font: 600 17px/1.3 var(--font-h); letter-spacing: -.01em; }
 .mf-hd span { font-size: 14px; color: var(--text-secondary); }
 .mf-pers { animation: mf-pulse 1.4s ease-in-out infinite; }
 .mf-scroll { overflow-x: auto; padding-top: 50px; }
@@ -77,9 +77,10 @@
   position: absolute; left: 0; top: -5px; width: 13px; height: 13px; border-radius: 50%;
   background: var(--blue-deep); box-shadow: 0 0 0 3px var(--surface); z-index: 2;
 }
-.mf-ty > b { font: 500 22px/1.2 var(--font-h); }
+.mf-ty > b { font: 600 22px/1.2 var(--font-h); letter-spacing: -.02em; }
 .mf-th { font-size: 13.5px; color: var(--text-secondary); }
 .mf-goal { font-size: 14px; color: var(--text); margin-top: 12px; line-height: 1.4; max-width: 46ch; }
+.mf-goal .mf-n { font-family: var(--font-n); font-variant-numeric: tabular-nums; font-weight: 500; }
 .mf-res { font-size: 13px; color: var(--text-secondary); margin-top: 8px; display: flex; gap: 6px; align-items: flex-start; line-height: 1.4; }
 .mf-res svg { width: 14px; height: 14px; color: var(--good); flex: none; margin-top: 2px; }
 .mf-ty.nx { padding-left: 14px; }
@@ -138,7 +139,7 @@ html[data-theme="dark"] .mf-nowd { box-shadow: 0 0 0 4px var(--surface), 0 0 0 5
   white-space: nowrap; color: var(--blue-deep);
 }
 .mf-kn small { font: 500 17px/1 var(--font-sans, inherit); letter-spacing: 0; color: var(--text-secondary); margin-left: 8px; }
-.mf-kn.txt { font: 500 22px/1.2 var(--font-h); letter-spacing: -.01em; color: var(--text); white-space: normal; }
+.mf-kn.txt { font: 600 22px/1.2 var(--font-h); letter-spacing: -.02em; color: var(--text); white-space: normal; }
 .mf-rk { width: 112px; display: grid; gap: 5px; padding-bottom: 6px; flex: none; }
 .mf-rk div { height: 6px; border-radius: 3px; background: var(--border-2); overflow: hidden; }
 .mf-rk div i { display: block; height: 100%; background: var(--blue-deep); }
@@ -155,7 +156,7 @@ html[data-theme="dark"] .mf-nowd { box-shadow: 0 0 0 4px var(--surface), 0 0 0 5
 
 /* ── Colleges: header, search ─────────────────────────────────────────────── */
 .mf-ch { display: flex; justify-content: space-between; align-items: center; gap: 16px 20px; flex-wrap: wrap; }
-.mf-ch h2 { font: 500 22px/1.2 var(--font-h); }
+.mf-ch h2 { font: 600 22px/1.2 var(--font-h); letter-spacing: -.02em; }
 .mf-ch h2 span { font: 400 14px var(--font-sans, inherit); color: var(--pg-t); margin-left: 10px; }
 .mf-sr { position: relative; width: 460px; max-width: 100%; }
 .mf-sr .t7-in { width: 100%; height: 44px; padding: 0 42px 0 40px; font-size: 15px; }
@@ -185,7 +186,7 @@ html[data-theme="dark"] .mf-rs { border-color: var(--border); box-shadow: var(--
 .mf-cc.open { grid-column: 1 / -1; order: -1; }
 .mf-cc-t { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
 .mf-cc-t > div:first-child { min-width: 0; }
-.mf-cc-t h3 { font: 500 21px/1.2 var(--font-h); overflow-wrap: anywhere; }
+.mf-cc-t h3 { font: 600 21px/1.2 var(--font-h); letter-spacing: -.01em; overflow-wrap: anywhere; }
 .mf-cc-t p { font-size: 13.5px; margin-top: 3px; color: var(--text-secondary); }
 .mf-sc { font: 600 42px/1 var(--font-n); letter-spacing: -.03em; color: var(--blue-deep); white-space: nowrap; font-variant-numeric: tabular-nums; flex: none; }
 .mf-sc small { font: 500 14px var(--font-sans, inherit); letter-spacing: 0; color: var(--text-secondary); margin-left: 6px; }

@@ -168,7 +168,7 @@ html[data-theme="dark"] .td-cb { border-color: #8FA3C8; }
 .td-ms .t7-x { color: rgba(255,255,255,.85); }
 .td-ms .t7-x:hover { background: rgba(255,255,255,.14); }
 .td-ms .t7-x:focus-visible { outline-color: #fff; }
-.td-ms h3 { font: 500 30px/1.1 var(--font-h); margin: 0; color: inherit; }
+.td-ms h3 { font: 600 30px/1.1 var(--font-h); letter-spacing: -.02em; margin: 0; color: inherit; }
 .td-ms p { color: rgba(255,255,255,.88); font-size: 14.5px; margin: 0; }
 .td-ms p .n { font: 600 15px/1 var(--font-n); font-variant-numeric: tabular-nums; }
 .td-ms .td-st i, .td-ms .td-st i.f { background: #fff; }
@@ -187,7 +187,7 @@ html[data-theme="dark"] .td-ms .td-st i, html[data-theme="dark"] .td-ms .td-st i
   background: var(--b100); color: var(--blue-deep);
 }
 .td-mo-i svg { width: 24px; height: 24px; }
-.td-mo h3 { font: 500 22px/1.2 var(--font-h); margin: 0 0 8px; color: var(--text); }
+.td-mo h3 { font: 600 22px/1.2 var(--font-h); letter-spacing: -.02em; margin: 0 0 8px; color: var(--text); }
 .td-mo p { font-size: 14.5px; line-height: 1.55; color: var(--text-secondary); margin: 0 0 18px; }
 .td-mo .t7-btn { width: 100%; height: 44px; font-size: 14.5px; }
 .td-mo .t7-btn + .t7-btn { margin-top: 8px; }

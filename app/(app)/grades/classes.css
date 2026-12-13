@@ -279,7 +279,7 @@ html[data-theme="dark"] .cl-pb button.on { border-color: #8AB6FF; box-shadow: 0 
 .cl-cal { overflow: hidden; }
 html[data-theme="dark"] .cl-cal { border-color: #fff; }
 .cl-mh { display: flex; align-items: center; gap: 10px; padding: 14px 18px; }
-.cl-mh > b { font: 500 19px/1 var(--font-h); margin: 0 auto 0 6px; }
+.cl-mh > b { font: 600 19px/1 var(--font-h); letter-spacing: -.01em; margin: 0 auto 0 6px; }
 .cl-mh .t7-btn { height: 34px; padding: 0 9px; }
 .cl-mh .t7-btn svg { width: 15px; height: 15px; }
 .cl-flip svg { transform: scaleX(-1); }

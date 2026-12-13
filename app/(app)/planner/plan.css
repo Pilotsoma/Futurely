@@ -9,7 +9,7 @@
 /* ── Header ───────────────────────────────────────────────────────────────── */
 .pl-head { display: flex; justify-content: space-between; align-items: center; gap: 16px 24px; flex-wrap: wrap; }
 .pl-head-l, .pl-head-r { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
-.pl-head h1 { font: 500 32px/1.15 var(--font-h); letter-spacing: -.012em; color: var(--h1c); margin-right: 8px; }
+.pl-head h1 { font: 600 32px/1.15 var(--font-h); letter-spacing: -.02em; color: var(--h1c); margin-right: 8px; }
 .pl-range { font-weight: 500; color: var(--pg-t); margin-left: 6px; }
 .pl-step { padding: 0 10px; }
 .pl-step svg { width: 16px; height: 16px; }
@@ -159,7 +159,7 @@ html[data-theme="dark"] .pl-menu { border-color: var(--border); box-shadow: var(
 }
 .pl-pop small { font-size: 13px; color: var(--text-secondary); }
 .pl-pop small.late { color: var(--attn); font-weight: 600; }
-.pl-pop h3 { font: 500 18px/1.25 var(--font-h); }
+.pl-pop h3 { font: 600 18px/1.25 var(--font-h); letter-spacing: -.01em; }
 .pl-pop-c { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
 .pl-pop p { font-size: 13px; color: var(--text-secondary); }
 .pl-pop p.note { color: var(--text); }
@@ -171,11 +171,11 @@ html[data-theme="dark"] .pl-menu { border-color: var(--border); box-shadow: var(
 /* ── Agenda ───────────────────────────────────────────────────────────────── */
 .pl-ag { padding: 20px 24px 14px; min-width: 0; }
 .pl-caught { display: flex; align-items: baseline; gap: 10px; padding-bottom: 14px; }
-.pl-caught b { font: 500 17px/1.2 var(--font-h); }
+.pl-caught b { font: 600 17px/1.2 var(--font-h); letter-spacing: -.01em; }
 .pl-caught span { color: var(--text-secondary); font-size: 13.5px; }
 .pl-gh { display: flex; align-items: baseline; gap: 10px; padding: 18px 0 8px; border-top: 1px solid var(--border-2); }
 .pl-ag > .pl-gh:first-child { border-top: 0; padding-top: 0; }
-.pl-gh b { font: 500 17px/1.2 var(--font-h); }
+.pl-gh b { font: 600 17px/1.2 var(--font-h); letter-spacing: -.01em; }
 .pl-gh span { color: var(--text-secondary); font-size: 13.5px; }
 .pl-gh em { margin-left: auto; padding-right: 40px; font: 600 14px var(--font-n); font-style: normal; color: var(--text-secondary); }
 .pl-gh button { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 0; cursor: pointer; color: inherit; font: inherit; }
@@ -221,7 +221,7 @@ html[data-theme="dark"] .pl-bc { background: rgba(22,34,53,.72); border-color: v
 .pl-bc.over { background: rgba(228,237,255,.95); outline: 2px dashed var(--blue); outline-offset: -5px; }
 html[data-theme="dark"] .pl-bc.over { background: #213A63; }
 .pl-bc-h { display: flex; justify-content: space-between; align-items: baseline; padding: 2px 4px 4px; }
-.pl-bc-h h2 { font: 500 17px/1.2 var(--font-h); }
+.pl-bc-h h2 { font: 600 17px/1.2 var(--font-h); letter-spacing: -.01em; }
 .pl-bc-h span { font: 600 15px/1 var(--font-n); color: var(--blue-deep); font-variant-numeric: tabular-nums; }
 .pl-bk {
   position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
@@ -249,7 +249,7 @@ html[data-theme="dark"] .pl-bc.over { background: #213A63; }
 /* ── Right rail ───────────────────────────────────────────────────────────── */
 .pl-rail { display: grid; gap: 10px; align-content: start; min-width: 0; }
 .pl-rc { padding: 14px 16px; min-width: 0; }
-.pl-rc h2 { font: 500 17px/1.3 var(--font-h); }
+.pl-rc h2 { font: 600 17px/1.3 var(--font-h); letter-spacing: -.01em; }
 .pl-rc p { font-size: 13.5px; margin-top: 4px; color: var(--text-secondary); }
 .pl-rc p.pl-err { color: var(--c-span); }
 .pl-rc-h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
@@ -282,7 +282,7 @@ html[data-theme="dark"] .pl-bc.over { background: #213A63; }
 
 /* ── States ───────────────────────────────────────────────────────────────── */
 .pl-state { padding: 40px 24px; text-align: center; display: grid; gap: 8px; justify-items: center; }
-.pl-state h2 { font: 500 22px/1.25 var(--font-h); }
+.pl-state h2 { font: 600 22px/1.25 var(--font-h); letter-spacing: -.02em; }
 .pl-state p { font-size: 14px; color: var(--text-secondary); max-width: 46ch; margin-bottom: 8px; }
 
 .pl-sk {

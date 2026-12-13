@@ -1,34 +1,19 @@
 import type { Metadata } from 'next'
-import { Inter, Geist, Geist_Mono } from 'next/font/google'
-import localFont from 'next/font/local'
+import { Geist } from 'next/font/google'
 import './globals.css'
 import './v7.css'
 import UpdateBanner from '../components/ui/UpdateBanner'
 
-const inter = Inter({
-  subsets: ['latin'],
-  variable: '--font-sans',
-  display: 'swap',
-})
+import { generalSans } from './_landing/font'
 
-// Numerals only (tabular figures): grades, counts, times. Body text stays Inter.
+// Body text is General Sans (self-hosted, same files as the landing page),
+// exposed as --font-gs and mapped to --font-sans in globals.css.
+
+// Numerals only (tabular figures): grades, counts, times. General Sans has no
+// tabular figures (no "tnum" feature), so numbers and data stay in Geist (--font-n).
 const geist = Geist({
   subsets: ['latin'],
   variable: '--font-geist',
-  display: 'swap',
-})
-
-// The Today greeting only.
-const geistMono = Geist_Mono({
-  subsets: ['latin'],
-  variable: '--font-mono',
-  display: 'swap',
-})
-
-const clashGrotesk = localFont({
-  src: '../public/fonts/ClashGrotesk-Medium.woff2',
-  weight: '500',
-  variable: '--font-display',
   display: 'swap',
 })
 
@@ -40,7 +25,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-theme="light" suppressHydrationWarning className={`${inter.variable} ${geist.variable} ${geistMono.variable} ${clashGrotesk.variable}`}>
+    <html lang="en" data-theme="light" suppressHydrationWarning className={`${generalSans.variable} ${geist.variable}`}>
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="theme-color" content="#0D1829" />
