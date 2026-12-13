@@ -255,6 +255,10 @@ const DATA_REPAIRS: string[] = [
     "ratedAt"   TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
   )`,
   `CREATE UNIQUE INDEX IF NOT EXISTS "AiChatFeedback_userId_messageId_key" ON "AiChatFeedback" ("userId", "messageId")`,
+
+  // ── Hand-set course levels for the GPA what-if ───────────────────────────
+  `ALTER TABLE "Profile"
+    ADD COLUMN IF NOT EXISTS "courseLevelOverrides" JSONB`,
 ]
 
 let patchPromise: Promise<void> | null = null
@@ -299,6 +303,8 @@ export function ensureSchema(): Promise<void> {
       await prisma.$queryRawUnsafe(`SELECT "isDemoAccount" FROM "User" LIMIT 0`)
       // AI chat thumbs feedback — probe added 2026-12-12
       await prisma.$queryRawUnsafe(`SELECT 1 FROM "AiChatFeedback" LIMIT 0`)
+      // Hand-set course levels for the GPA what-if — probe added 2026-12-13
+      await prisma.$queryRawUnsafe(`SELECT "courseLevelOverrides" FROM "Profile" LIMIT 0`)
       // Visible on every cold start so a stale/incomplete probe (or a warm instance that
       // never re-checks) shows up in logs instead of failing silently — this is the exact
       // gap that let reminderSentAt stay missing in production undetected.

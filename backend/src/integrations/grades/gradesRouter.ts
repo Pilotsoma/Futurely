@@ -1137,6 +1137,47 @@ router.get('/classwork', asyncHandler(async (req: AuthRequest, res: Response): P
   }
 }))
 
+// Course levels a student set by hand in the GPA what-if (e.g. a class whose
+// name doesn't say it's AP). Keyed by course name; saved on the account so the
+// choice survives logout and follows the student to other devices.
+const COURSE_LEVELS = ['Regular', 'Pre-AP', 'AP', 'Dual Credit'] as const
+const courseLevelsSchema = z.object({
+  levels: z.record(z.string().trim().min(1).max(200), z.enum(COURSE_LEVELS))
+    .refine(r => Object.keys(r).length <= 100, 'Too many courses'),
+})
+
+function readCourseLevels(raw: unknown): Record<string, string> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
+  const out: Record<string, string> = {}
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof v === 'string' && (COURSE_LEVELS as readonly string[]).includes(v)) out[k] = v
+  }
+  return out
+}
+
+router.get('/course-levels', asyncHandler(async (req: AuthRequest, res: Response): Promise<void> => {
+  const profile = await prisma.profile.findUnique({
+    where: { userId: req.userId! },
+    select: { courseLevelOverrides: true },
+  })
+  res.json({ data: { levels: readCourseLevels(profile?.courseLevelOverrides) } })
+}))
+
+router.put('/course-levels', asyncHandler(async (req: AuthRequest, res: Response): Promise<void> => {
+  const parsed = courseLevelsSchema.safeParse(req.body)
+  if (!parsed.success) {
+    res.status(400).json({ data: null, error: { code: 'VALIDATION_ERROR', message: 'Invalid course levels' } })
+    return
+  }
+  const levels = parsed.data.levels
+  await prisma.profile.upsert({
+    where: { userId: req.userId! },
+    update: { courseLevelOverrides: levels },
+    create: { userId: req.userId!, courseLevelOverrides: levels },
+  })
+  res.json({ data: { levels } })
+}))
+
 router.get('/report-card', asyncHandler(async (req: AuthRequest, res: Response): Promise<void> => {
   const entry = await resolveSession(req.userId!, res)
   if (!entry) return

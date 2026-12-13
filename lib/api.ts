@@ -532,6 +532,15 @@ export const api = {
       systemType: string
     }>('/api/integrations/grades/gpa'),
 
+  // Course levels the student set by hand in the GPA what-if, keyed by course name.
+  courseLevels: () =>
+    request<{ levels: Record<string, 'Regular' | 'Pre-AP' | 'AP' | 'Dual Credit'> }>('/api/integrations/grades/course-levels'),
+  saveCourseLevels: (levels: Record<string, 'Regular' | 'Pre-AP' | 'AP' | 'Dual Credit'>) =>
+    request<{ levels: Record<string, 'Regular' | 'Pre-AP' | 'AP' | 'Dual Credit'> }>('/api/integrations/grades/course-levels', {
+      method: 'PUT',
+      body: JSON.stringify({ levels }),
+    }),
+
   portalProgressReport: (date?: string) =>
     request<{
       availableDates: string[]

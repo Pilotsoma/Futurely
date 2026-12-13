@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic'
 import { api } from '@/lib/api'
 import ClassWhatIf from './ClassWhatIf'
 import { TabControl } from './classes-context'
-import { normalizeCat } from './gpa-math'
+import { normalizeCat, type CourseLevel } from './gpa-math'
 import {
   ChevIcon7, ClEmpty, ClError, ClSkeleton, DownIcon, MailIcon, Mk, dayDiff, fmtAvg, fmtDue,
   letterFromAvg, monthDay, parsePortalDate, shortDow, startOfToday, teacherName,
@@ -126,6 +126,7 @@ export default function GradesTab() {
   const [resyncing, setResyncing] = useState(false)
   const [expanded, setExpanded] = useState<Set<number>>(new Set())
   const [contacts, setContacts] = useState<Contact[]>([])
+  const [savedLevels, setSavedLevels] = useState<Record<string, CourseLevel>>({})
 
   const loadPeriod = useCallback((period?: string) => {
     if (period) setPeriodLoading(true)
@@ -142,6 +143,23 @@ export default function GradesTab() {
   }, [])
 
   useEffect(() => { loadPeriod() }, [loadPeriod])
+
+  // Levels the student set in the GPA what-if; without them the card reads levels from course names.
+  useEffect(() => {
+    let alive = true
+    api.courseLevels()
+      .then(r => { if (alive) setSavedLevels(r.levels ?? {}) })
+      .catch(() => { /* optional */ })
+    return () => { alive = false }
+  }, [])
+
+  const semester = useMemo(
+    () => courses.map(c => {
+      const avg = parseFloat(c.average ?? '')
+      return { name: c.name, average: Number.isFinite(avg) ? avg : 0 }
+    }),
+    [courses],
+  )
 
   // Teacher emails come from the contact list; failing to load them only hides the mail links.
   useEffect(() => {
@@ -293,6 +311,8 @@ export default function GradesTab() {
                                   average={Number.isFinite(avg) ? avg : 0}
                                   assignments={c.scores}
                                   categoryWeights={c.categoryWeights}
+                                  semester={semester}
+                                  savedLevels={savedLevels}
                                 />
                                 <div className="cl-exc cl-tc">
                                   <b>{teacherName(c.teacher) || 'Teacher not listed'}</b>

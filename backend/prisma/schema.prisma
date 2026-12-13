@@ -184,6 +184,8 @@ model Profile {
   // Null means "never checked in yet" — distinct from an actual 0.0 GPA.
   lastGpaCheckinWeighted   Float?
   lastGpaCheckinUnweighted Float?
+  // Course levels the student set by hand in the GPA what-if: { [courseName]: "Regular" | "Pre-AP" | "AP" | "Dual Credit" }.
+  courseLevelOverrides     Json?
   user           User    @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 

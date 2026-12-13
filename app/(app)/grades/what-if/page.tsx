@@ -1,11 +1,11 @@
 'use client'
 
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '@/lib/api'
 import { TabControl } from '../classes-context'
 import { ClEmpty, ClError, ClSkeleton, Mk, fmtAvg, letterFromAvg } from '../cl-shared'
 import {
-  LEVELS, detectLevel, fmt2, gradePoints,
+  LEVELS, detectLevel, fmt2, gpaWithSemester, gradePoints, portalGpaHasSemester,
   type CourseLevel, type GpaType,
 } from '../gpa-math'
 
@@ -39,6 +39,12 @@ export default function WhatIfGpaPage() {
   const [exactWeightedGpa, setExactWeightedGpa] = useState<number | null>(null)
   const [exactUnweightedGpa, setExactUnweightedGpa] = useState<number | null>(null)
   const [courseCount, setCourseCount] = useState(0)
+  const [systemType, setSystemType] = useState<string | null>(null)
+
+  // Levels the student set by hand, keyed by course name and saved to their account,
+  // so a class they marked AP stays AP until they change it.
+  const levelOverrides = useRef<Record<string, CourseLevel>>({})
+  const [levelSaveError, setLevelSaveError] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -54,16 +60,24 @@ export default function WhatIfGpaPage() {
       setExactWeightedGpa(gpaJson.weightedGpa)
       setExactUnweightedGpa(gpaJson.unweightedGpa)
       setCourseCount(gpaJson.courseCount)
+      setSystemType(gpaJson.systemType ?? null)
 
-      // 2. Seed the simulator with this semester's classes, each at its real synced level.
-      const classwork = await api.portalClasswork()
+      // 2. Seed the simulator with this semester's classes, each at the level the
+      //    student saved for it, else the level read from its name. A failed
+      //    levels fetch falls back to the names rather than blocking the page.
+      const [classwork, saved] = await Promise.all([
+        api.portalClasswork(),
+        api.courseLevels().catch(() => null),
+      ])
+      if (saved) levelOverrides.current = saved.levels ?? {}
       setSimCourses((classwork.classes ?? []).map((c, i) => {
         const avg = parseFloat(c.average ?? '')
         const original = isNaN(avg) ? 0 : avg
+        const name = c.name ?? ''
         return {
           id: `sim-${i}`,
-          name: c.name ?? '',
-          level: detectLevel(c.name ?? ''),
+          name,
+          level: levelOverrides.current[name] ?? detectLevel(name),
           originalAverage: original,
           projected: original > 0 ? String(original) : '',
         }
@@ -90,34 +104,47 @@ export default function WhatIfGpaPage() {
     }
   }
 
-  // Project the simulated GPA by swapping each edited course's grade-point
-  // contribution in and out of the real cumulative GPA, NOT by averaging
-  // the synced courses on their own, which would ignore all prior semesters'
-  // history baked into the exact portal GPA and produce a bogus number.
-  // A course left unchanged falls back to its real synced average, so the
-  // projection only shifts for the courses the user actually edited.
-  function calcSimulatedGpa(type: GpaType): number {
-    const base = type === 'weighted' ? exactWeightedGpa : exactUnweightedGpa
-    if (base === null || courseCount === 0) return 0
-    const originalPts = simCourses.reduce((sum, c) =>
-      sum + (c.originalAverage > 0 ? gradePoints(c.originalAverage, c.level, type) : 0), 0)
-    const projectedPts = simCourses.reduce((sum, c) => {
-      const eff = effectiveAverage(c)
-      return sum + (eff > 0 ? gradePoints(eff, c.level, type) : 0)
-    }, 0)
-    const otherPoints = base * courseCount - originalPts
-    return Math.round(((otherPoints + projectedPts) / courseCount) * 1000) / 1000
+  // Project the GPA from the real cumulative GPA, NOT by averaging the synced
+  // courses on their own, which would ignore every earlier semester baked into
+  // the portal's figure. HAC's figure covers finished semesters only, so this
+  // semester's classes are added on top of it (all of them, at their what-if
+  // averages); see gpaWithSemester.
+  const hasSemester = portalGpaHasSemester(systemType)
+  const baseFor = (type: GpaType) => (type === 'weighted' ? exactWeightedGpa : exactUnweightedGpa)
+  function gpaAt(type: GpaType, avg: (c: SimCourse) => number): number {
+    const base = baseFor(type)
+    if (base === null) return 0
+    const g = gpaWithSemester(
+      base, courseCount,
+      simCourses.map(c => ({ level: c.level, from: c.originalAverage, to: avg(c) })),
+      type, hasSemester,
+    )
+    return Math.round(g * 1000) / 1000
   }
 
-  const baselineGpa = (gpaType === 'weighted' ? exactWeightedGpa : exactUnweightedGpa) ?? 0
-  const simGPA = calcSimulatedGpa(gpaType)
+  const baselineGpa = baseFor(gpaType) ?? 0
+  const simGPA = gpaAt(gpaType, effectiveAverage)
+  // HAC: what this semester does at the averages the classes have right now.
+  const nowGpa = gpaAt(gpaType, c => c.originalAverage)
   const delta = Math.round(simGPA * 100) - Math.round(baselineGpa * 100)
+  const counted = simCourses.filter(c => effectiveAverage(c) > 0).length
   const edits = simCourses.filter(isEdited)
 
   const updateAverage = (id: string, value: string) =>
     setSimCourses(prev => prev.map(c => c.id === id ? { ...c, projected: value.replace(/[^\d.]/g, '') } : c))
-  const updateLevel = (id: string, level: CourseLevel) =>
+  function updateLevel(id: string, level: CourseLevel) {
+    const course = simCourses.find(c => c.id === id)
     setSimCourses(prev => prev.map(c => c.id === id ? { ...c, level } : c))
+    if (!course?.name) return
+    // Only keep a level that differs from what the name says; picking the
+    // name's own level again clears the saved choice.
+    const next = { ...levelOverrides.current }
+    if (level === detectLevel(course.name)) delete next[course.name]
+    else next[course.name] = level
+    levelOverrides.current = next
+    setLevelSaveError(false)
+    api.saveCourseLevels(next).catch(() => setLevelSaveError(true))
+  }
   const resetAll = () => setSimCourses(prev => prev.map(c => ({ ...c, projected: c.originalAverage > 0 ? String(c.originalAverage) : '' })))
 
   const control = (
@@ -135,9 +162,13 @@ export default function WhatIfGpaPage() {
     return <>{control}<ClEmpty title="No GPA data yet" body="Connect your school portal and your GPA will show up here, ready to play with." /></>
   }
 
-  const note = edits.length
+  const changes = edits.length
     ? `${edits.length} ${edits.length > 1 ? 'changes' : 'change'}: ${edits.map(c => `${c.name} ${fmtAvg(c.originalAverage)} to ${fmtAvg(effectiveAverage(c))}`).join(', ')}.`
     : 'Change an average to see what it does to your GPA.'
+  const note = hasSemester
+    ? changes
+    : `Your portal GPA counts finished semesters only. The new number adds this semester's ${counted} ${counted === 1 ? 'class' : 'classes'}${edits.length ? '' : ' at their current averages'}. ${
+      edits.length ? `${changes} At current averages it would be ${fmt2(nowGpa)}.` : changes}`
 
   return (
     <>
@@ -145,7 +176,7 @@ export default function WhatIfGpaPage() {
 
       <div className="t7-panel cl-wih">
         <div>
-          <small>Cumulative GPA, {gpaType}</small>
+          <small>Cumulative GPA, {gpaType}{hasSemester ? '' : ', then with this semester'}</small>
           <div className="cl-wig cl-gv" aria-live="polite">
             <span className="was">{fmt2(baselineGpa)}</span>
             <em>to</em>
@@ -158,6 +189,10 @@ export default function WhatIfGpaPage() {
         <p aria-live="polite">{note}</p>
         <button type="button" className="t7-btn" onClick={resetAll} disabled={edits.length === 0}>Clear all</button>
       </div>
+
+      {levelSaveError ? (
+        <p className="cl-pgn" role="alert">Could not save that level. It will reset next time you sign in. Try changing it again.</p>
+      ) : null}
 
       {simCourses.length > 0 ? (
         <div className="cl-tw">
@@ -226,7 +261,8 @@ export default function WhatIfGpaPage() {
         {gpaType === 'weighted'
           ? 'Weighted scale: an A is worth 5.0 in AP and Pre-AP, 4.5 in dual credit and 4.0 in regular classes. '
           : 'Unweighted scale: every course uses the regular scale (A is 4.0, B is 3.0, C is 2.0, D is 1.0). '}
-        Courses and their level are synced from your portal. Type a projected average from 0 to 100 to see how it changes your GPA.
+        {hasSemester ? '' : 'This semester\'s classes are added to your GPA, each counting the same as a finished course. '}
+        Courses are synced from your portal. A level you change is saved to your account and kept until you change it. Type a projected average from 0 to 100 to see how it changes your GPA.
       </p>
     </>
   )

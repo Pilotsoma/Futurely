@@ -104,20 +104,22 @@ export function classAverageWith(
   hyps: Hypothetical[],
   categoryWeights: Record<string, number> | undefined,
   currentAverage: number,
+  /** New percent for graded assignments, keyed by their index in `existing`. */
+  overrides?: ReadonlyMap<number, number>,
 ): { simAvg: number; firstInCat: AssignmentType[] } {
   const weights = { ...DEFAULT_WEIGHTS, ...categoryWeights }
 
   const existingByCat: Partial<Record<AssignmentType, number[]>> = {}
-  for (const a of existing) {
-    const pct = assignmentPercent(a)
-    if (pct === null) continue
-    const cat = normalizeCat(a.category)
-    if (!cat) continue
-    ;(existingByCat[cat] ??= []).push(pct)
-  }
-
   const simByCat: Partial<Record<AssignmentType, number[]>> = {}
-  for (const cat of ASSIGNMENT_TYPES) simByCat[cat] = [...(existingByCat[cat] ?? [])]
+  for (const cat of ASSIGNMENT_TYPES) simByCat[cat] = []
+  existing.forEach((a, i) => {
+    const pct = assignmentPercent(a)
+    if (pct === null) return
+    const cat = normalizeCat(a.category)
+    if (!cat) return
+    ;(existingByCat[cat] ??= []).push(pct)
+    simByCat[cat]!.push(overrides?.get(i) ?? pct)
+  })
   const firstInCat: AssignmentType[] = []
   for (const h of hyps) {
     if ((existingByCat[h.type] ?? []).length === 0 && !firstInCat.includes(h.type)) firstInCat.push(h.type)
@@ -143,22 +145,44 @@ export function classAverageWith(
   return { simAvg: before === null ? after : currentAverage + (after - before), firstInCat }
 }
 
+/** A class this semester: its average now, and the average being tried. */
+export interface SemesterCourse {
+  level: CourseLevel
+  from: number
+  to: number
+}
+
 /**
- * Swap one course's grade-point contribution inside the real cumulative GPA:
- * everything else stays baked into the portal's exact figure.
+ * Cumulative GPA with this semester's classes counted at their `to` averages.
+ *
+ * HAC's portal GPA comes from the transcript, which covers finished semesters
+ * only, so the in-progress classes are ADDED on top of it:
+ *   (base x courseCount + points of each class) / (courseCount + classes).
+ * Other portals (PowerSchool) work their GPA out from the current grades, so
+ * there the classes are already inside it and each one is swapped instead.
+ * A class with no average (0) is left out.
  */
-export function gpaWithCourseChange(
+export function gpaWithSemester(
   base: number,
   courseCount: number,
-  level: CourseLevel,
+  courses: SemesterCourse[],
   type: GpaType,
-  fromAvg: number,
-  toAvg: number,
+  portalHasSemester: boolean,
 ): number {
-  if (courseCount <= 0) return base
-  const pts = (avg: number) => (avg > 0 ? gradePoints(avg, level, type) : 0)
-  return (base * courseCount - pts(fromAvg) + pts(toAvg)) / courseCount
+  const at = (c: SemesterCourse, avg: number) => (avg > 0 ? gradePoints(avg, c.level, type) : 0)
+  if (portalHasSemester) {
+    if (courseCount <= 0) return base
+    const delta = courses.reduce((sum, c) => sum - at(c, c.from) + at(c, c.to), 0)
+    return (base * courseCount + delta) / courseCount
+  }
+  const counted = courses.filter(c => c.to > 0)
+  const total = base * Math.max(courseCount, 0) + counted.reduce((sum, c) => sum + at(c, c.to), 0)
+  const n = Math.max(courseCount, 0) + counted.length
+  return n > 0 ? total / n : base
 }
+
+/** True when the portal's GPA already counts the classes in progress (see gpaWithSemester). */
+export const portalGpaHasSemester = (systemType: string | null | undefined): boolean => systemType !== 'HAC'
 
 /** Two decimals, matching how the GPA is shown everywhere in Classes. */
 export const fmt2 = (n: number): string => n.toFixed(2)
