@@ -123,8 +123,8 @@ function AIChatInner() {
   const [canUseAgent, setCanUseAgent] = useState(false)
   useEffect(() => {
     try {
-      const cached = JSON.parse(localStorage.getItem('ns_user') ?? 'null') as { role?: string } | null
-      setCanUseAgent(cached?.role === 'DEV' || cached?.role === 'ADMIN')
+      const cached = JSON.parse(localStorage.getItem('ns_user') ?? 'null') as { role?: string; isDemoAccount?: boolean } | null
+      setCanUseAgent(cached?.role === 'DEV' || cached?.role === 'ADMIN' || cached?.isDemoAccount === true)
     } catch { /* leave hidden */ }
   }, [])
   const [confirmLoading, setConfirmLoading]   = useState(false)

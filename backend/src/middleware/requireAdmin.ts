@@ -102,8 +102,12 @@ export async function requireCounselor(req: AuthRequest, res: Response, next: Ne
 // only path in until one exists. When a premium tier is added, extend this
 // check (e.g. `|| user.premiumTier === 'ACTIVE'`) rather than replacing it,
 // so DEV/ADMIN access is preserved.
+// Premium AI features (Agent Mode) are open to DEV/ADMIN accounts and to the
+// shared demo account, which holds only sample data, so visitors can try them.
 export async function hasPremiumAiAccess(userId: number): Promise<boolean> {
-  return hasDevPowers(userId)
+  if (await hasDevPowers(userId)) return true
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { isDemoAccount: true } })
+  return user?.isDemoAccount === true
 }
 
 export async function requirePremiumAiAccess(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {

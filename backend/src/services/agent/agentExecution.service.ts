@@ -119,7 +119,10 @@ export async function startSession(
   // dateOfBirth and coppaConsentStatus). The userId originates exclusively from
   // auth middleware upstream; no client-supplied header, query param, body
   // field, or JWT claim is read here to make this decision.
-  const isDevAccount = await hasDevPowers(userId)
+  // The shared demo account is also an internal test account: it has no
+  // birthdate and only sample data, so it skips the age check too.
+  const isDevAccount = (await hasDevPowers(userId)) ||
+    (await prisma.user.findUnique({ where: { id: userId }, select: { isDemoAccount: true } }))?.isDemoAccount === true
   if (isDevAccount) {
     await writeAuditLog({
       userId,
