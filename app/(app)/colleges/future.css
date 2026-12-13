@@ -142,7 +142,10 @@ html[data-theme="dark"] .mf-nowd { box-shadow: 0 0 0 4px var(--surface), 0 0 0 5
 .mf-rk { width: 112px; display: grid; gap: 5px; padding-bottom: 6px; flex: none; }
 .mf-rk div { height: 6px; border-radius: 3px; background: var(--border-2); overflow: hidden; }
 .mf-rk div i { display: block; height: 100%; background: var(--blue-deep); }
-.mf-pd { width: 150px; display: grid; gap: 5px; padding-bottom: 6px; flex: none; }
+.mf-pd { width: 150px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; padding-bottom: 6px; flex: none; }
+/* The mix ("1 far reach, 1 possible, 1 likely, 1 reach") wraps inside the box: unwrapped, it widened the grid
+   column and pushed the bars past the card's edge. */
+.mf-pd .mf-cap { white-space: normal; line-height: 1.35; }
 .mf-pd div { display: flex; gap: 3px; }
 .mf-pd i { flex: 1; height: 14px; border-radius: 2px; background: var(--blue); }
 .mf-pd i.l { background: var(--b200); }
