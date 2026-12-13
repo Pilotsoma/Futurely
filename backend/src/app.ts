@@ -68,6 +68,7 @@ import canvasRouter from './integrations/canvas/canvasRouter'
 import classlinkRouter from './integrations/classlink/classlinkRouter'
 import { logger } from './common/logger'
 import { runWithAiRequestContext } from './lib/aiRequestContext'
+import { resolveDevAuthBypass } from './lib/devAuthBypass'
 
 const app = express()
 const isProd = process.env.NODE_ENV === 'production'
@@ -321,16 +322,11 @@ app.use('/grades', requireAuth, requireConsent, requireActiveAccount, gradesRout
  *
  * Before production, set ENABLE_DEV_INTEGRATION_AUTH_BYPASS=false.
  */
-const ENABLE_DEV_INTEGRATION_AUTH_BYPASS =
-  process.env.ENABLE_DEV_INTEGRATION_AUTH_BYPASS === 'true'
-
 // Hard safety net: this flag defaults every protected route (including /admin)
-// to userId=1 with zero authentication. It must never be reachable in
-// production — crash immediately rather than silently exposing everything.
-if (ENABLE_DEV_INTEGRATION_AUTH_BYPASS && isProd) {
-  console.error('FATAL: ENABLE_DEV_INTEGRATION_AUTH_BYPASS=true with NODE_ENV=production. Refusing to start — this would disable authentication on every protected route.')
-  process.exit(1)
-}
+// to userId=1 with zero authentication. On a deployed server (NODE_ENV=production
+// or any Vercel production/preview deployment) the flag is ignored and a
+// warning is logged, so authentication always stays on. See lib/devAuthBypass.ts.
+const ENABLE_DEV_INTEGRATION_AUTH_BYPASS = resolveDevAuthBypass(process.env, msg => logger.warn(msg))
 
 function devBypass(req: any, _res: any, next: any): void {
   const authHeader = req.headers?.authorization as string | undefined
