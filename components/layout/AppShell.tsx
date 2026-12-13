@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import dynamic from 'next/dynamic'
 import { motion, AnimatePresence } from 'framer-motion'
-import { api, type GradesSyncStatus } from '@/lib/api'
+import { api, AUTO_SYNC_DONE_EVENT, type GradesSyncStatus } from '@/lib/api'
 import { BanIcon } from '@/components/icons'
 import { initWebAuth, clearWebAuth } from '@/lib/authState'
 import { startStudentPrefetch } from '@/lib/prefetch'
@@ -29,6 +29,11 @@ const AccessRestrictedScreen = dynamic(() => import('@/components/ui/AccessRestr
 
 const ORD: Record<number, string> = { 9: '9th', 10: '10th', 11: '11th', 12: '12th' }
 const STATUS_POLL_MS = 60_000
+/** Ask the server to sync again at most this often (it also skips anything synced in the last 15 min). */
+const AUTO_SYNC_GAP_MS = 15 * 60_000
+/** While a background sync runs, check on it this often, for at most AUTO_SYNC_WATCH_MS. */
+const AUTO_SYNC_POLL_MS = 4_000
+const AUTO_SYNC_WATCH_MS = 3 * 60_000
 
 interface PortalInfo { connected: boolean; systemType: string | null; lastSynced: string | null }
 
@@ -167,6 +172,49 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     return () => clearInterval(t)
   }, [checked, accountStatus, refreshStatus])
 
+  // Background sync: when the app opens (after login too) and when the tab comes back after a while,
+  // refresh the school portal and Canvas with the saved credentials. Nothing waits on it: when it
+  // finishes, the status line updates and open pages reload their data (AUTO_SYNC_DONE_EVENT).
+  const lastAutoSync = useRef(0)
+  const runAutoSync = useCallback(async (isCancelled: () => boolean) => {
+    if (Date.now() - lastAutoSync.current < AUTO_SYNC_GAP_MS) return
+    lastAutoSync.current = Date.now()
+    const started = await api.autoSync().catch(() => null)
+    if (!started || (started.portal !== 'started' && started.canvas !== 'started')) return
+    void refreshStatus() // shows "syncing" straight away
+    const until = Date.now() + AUTO_SYNC_WATCH_MS
+    while (Date.now() < until) {
+      await new Promise(r => setTimeout(r, AUTO_SYNC_POLL_MS))
+      if (isCancelled()) return
+      const [portal, canvas] = await Promise.all([
+        started.portal === 'started' ? api.portalSyncStatus().catch(() => null) : null,
+        started.canvas === 'started' ? api.canvasStatus().catch(() => null) : null,
+      ])
+      const portalBusy = portal?.status === 'syncing'
+      const canvasBusy = !!canvas?.connections?.some(c => c.syncStatus === 'syncing')
+      if (!portalBusy && !canvasBusy) break
+    }
+    if (isCancelled()) return
+    await refreshStatus()
+    window.dispatchEvent(new Event(AUTO_SYNC_DONE_EVENT))
+    router.refresh()
+  }, [refreshStatus, router])
+
+  useEffect(() => {
+    if (!checked || accountStatus) return
+    let cancelled = false
+    const isCancelled = () => cancelled
+    void runAutoSync(isCancelled)
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void runAutoSync(isCancelled)
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      cancelled = true
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [checked, accountStatus, runAutoSync])
+
   const handleResync = useCallback(async (): Promise<boolean> => {
     try {
       const res = await api.portalSyncProfile()
@@ -249,12 +297,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   let bannerKind: BannerKind | null = null
   if (isDemoAccount) bannerKind = 'demo'
   else if (hasSchoolConnection === false) bannerKind = 'nc'
+  else if (sync?.errorMessage === 'CREDENTIALS_REJECTED') bannerKind = 'reconnect'
   else if (sync?.portalDown) bannerKind = 'down'
   else if (sync?.status === 'error') bannerKind = 'fail'
   const bannerKey = bannerKind ? `${bannerKind}:${sync?.lastSyncedAt ?? ''}` : null
-  const showBanner = bannerKind !== null && !((bannerKind === 'fail' || bannerKind === 'down') && dismissedKey === bannerKey)
+  const showBanner = bannerKind !== null && !((bannerKind === 'fail' || bannerKind === 'down' || bannerKind === 'reconnect') && dismissedKey === bannerKey)
 
-  const trouble = bannerKind === 'down' || bannerKind === 'fail'
+  const trouble = bannerKind === 'down' || bannerKind === 'fail' || bannerKind === 'reconnect'
   const statusTone: StatusTone = hasSchoolConnection === false || isDemoAccount ? 'off' : trouble ? 'warn' : 'ok'
   const updatedLabel = hasSchoolConnection !== false && !isDemoAccount && syncedDate
     ? `Updated ${syncedToday ? syncedTime : dateOf(syncedDate)}`

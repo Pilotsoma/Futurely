@@ -252,6 +252,184 @@ router.post(
   })
 )
 
+type CanvasConnectionRow = Awaited<ReturnType<typeof prisma.canvasConnection.findMany>>[number]
+export type CanvasSyncError = 'CANVAS_TOKEN_EXPIRED' | 'CANVAS_UNREACHABLE'
+
+/**
+ * Syncs the given Canvas connections into the user's assignments, recording each connection's
+ * sync status. Used by POST /sync and by background auto-sync (integrations/autoSync).
+ * Token and network failures are recorded per connection and reported as lastError; anything
+ * else throws.
+ */
+export async function syncCanvasConnections(
+  userId: number,
+  connections: CanvasConnectionRow[],
+  ipAddress: string,
+): Promise<{ totalSynced: number; lastError: CanvasSyncError | null }> {
+  let totalSynced = 0
+  let lastError: CanvasSyncError | null = null
+
+  for (const connection of connections) {
+    const token = decryptPassword(connection.encryptedToken)
+    const { canvasInstanceUrl } = connection
+
+    await prisma.canvasConnection.update({
+      where: { userId_canvasInstanceUrl: { userId, canvasInstanceUrl } },
+      data: { syncStatus: 'syncing' },
+    })
+
+    logger.info('Canvas sync starting', { userId, canvasInstanceUrl })
+
+    let courses: Awaited<ReturnType<typeof fetchCanvasCourses>>
+    let upcomingAssignments: Awaited<ReturnType<typeof fetchCanvasUpcomingAssignments>>
+    let overdueAssignments: Awaited<ReturnType<typeof fetchCanvasOverdueAssignments>>
+
+    try {
+      courses = await fetchCanvasCourses(canvasInstanceUrl, token)
+      const courseIds = courses.map(c => c.id)
+      ;[upcomingAssignments, overdueAssignments] = await Promise.all([
+        fetchCanvasUpcomingAssignments(canvasInstanceUrl, token, courseIds),
+        fetchCanvasOverdueAssignments(canvasInstanceUrl, token, courseIds),
+      ])
+    } catch (err) {
+      if (err instanceof CanvasTokenError) {
+        await prisma.canvasConnection.update({
+          where: { userId_canvasInstanceUrl: { userId, canvasInstanceUrl } },
+          data: { syncStatus: 'error', syncError: 'TOKEN_REVOKED', consecutiveSyncFailures: { increment: 1 } },
+        })
+        lastError = 'CANVAS_TOKEN_EXPIRED'
+        continue
+      }
+      if (err instanceof CanvasNetworkError) {
+        // Store a safe code — err.message is returned to the client via GET /status.
+        // Increment consecutiveSyncFailures so the frontend can derive portalDown
+        // (syncError === 'NETWORK_ERROR' && consecutiveSyncFailures >= 2).
+        await prisma.canvasConnection.update({
+          where: { userId_canvasInstanceUrl: { userId, canvasInstanceUrl } },
+          data: { syncStatus: 'error', syncError: 'NETWORK_ERROR', consecutiveSyncFailures: { increment: 1 } },
+        })
+        lastError = 'CANVAS_UNREACHABLE'
+        continue
+      }
+      throw err
+    }
+
+    const courseMap = new Map<number, string>()
+    for (const course of courses) {
+      courseMap.set(course.id, course.name)
+    }
+
+    // Merge upcoming + overdue, dedup by name+course
+    const seen = new Set<string>()
+    const allAssignments = [...upcomingAssignments, ...overdueAssignments].filter(a => {
+      const key = `${a.course_id}:${a.name}`
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+
+    const SEVEN_DAYS_MS = 7 * 86400000
+
+    const isSubmitted = (submission?: typeof allAssignments[number]['submission']): boolean => {
+      if (!submission) return false
+      return submission.submitted_at !== null
+        || submission.workflow_state === 'submitted'
+        || submission.workflow_state === 'graded'
+    }
+
+    const upsertPayloads = allAssignments.map(assignment => {
+      const dueDate = assignment.due_at
+        ? new Date(assignment.due_at)
+        : new Date(Date.now() + SEVEN_DAYS_MS)
+      // Only treat unlock_at as a span start when it's a distinct earlier day —
+      // most Canvas assignments unlock the moment they're due, which isn't a span.
+      const unlockDate = assignment.unlock_at ? new Date(assignment.unlock_at) : null
+      const startDate = unlockDate && unlockDate.getTime() < dueDate.getTime() - 86400000 ? unlockDate : null
+
+      return {
+        userId,
+        title: assignment.name.slice(0, 500),
+        subject: courseMap.get(assignment.course_id) ?? `Canvas Course ${assignment.course_id}`,
+        startDate,
+        dueDate,
+        source: ASSIGNMENT_SOURCE.CANVAS,
+        completed: isSubmitted(assignment.submission),
+        completedAt: assignment.submission?.submitted_at ? new Date(assignment.submission.submitted_at) : null,
+      }
+    })
+
+    // Track which assignments are genuinely new (not just updates)
+    const existingKeys = new Set(
+      (await prisma.assignment.findMany({
+        where: { userId, source: ASSIGNMENT_SOURCE.CANVAS },
+        select: { title: true, subject: true },
+      })).map(a => `${a.title}::${a.subject}`)
+    )
+
+    for (const payload of upsertPayloads) {
+      const existing = await prisma.assignment.findFirst({
+        where: { userId: payload.userId, title: payload.title, subject: payload.subject },
+        select: { id: true },
+      })
+      if (existing) {
+        // Canvas can confirm an assignment is done (submitted), but its absence
+        // of submission data should never override a user's manual completion.
+        await prisma.assignment.update({
+          where: { id: existing.id },
+          data: {
+            startDate: payload.startDate,
+            dueDate: payload.dueDate,
+            ...(payload.completed && { completed: true, completedAt: payload.completedAt ?? new Date() }),
+          },
+        })
+      } else {
+        await prisma.assignment.create({ data: payload })
+      }
+    }
+
+    // Send one summary notification for newly added Canvas assignments
+    const newPayloads = upsertPayloads.filter(p => !existingKeys.has(`${p.title}::${p.subject}`))
+    if (newPayloads.length > 0) {
+      try {
+        const preview = newPayloads.length === 1
+          ? `New Canvas assignment: ${newPayloads[0].title}`
+          : `${newPayloads.length} new Canvas assignments added`
+        const notif = await prisma.notification.create({
+          data: { userId, fromUserId: userId, type: 'ASSIGNMENT_CREATED', preview },
+          include: { sender: { select: { id: true, name: true, email: true, avatarUrl: true } } },
+        })
+        sendToUser(userId, 'NOTIFICATION', notif)
+      } catch { /* non-critical */ }
+    }
+
+    await prisma.canvasConnection.update({
+      where: { userId_canvasInstanceUrl: { userId, canvasInstanceUrl } },
+      data: {
+        lastSynced: new Date(),
+        syncStatus: 'complete',
+        syncError: null,
+        consecutiveSyncFailures: 0,
+      },
+    })
+
+    await prisma.complianceAuditLog.create({
+      data: {
+        userId,
+        resourceType: 'CANVAS_ASSIGNMENTS',
+        resourceId: String(userId),
+        action: 'CANVAS_SYNC',
+        ipAddress: ipAddress,
+        timestamp: new Date(),
+      },
+    })
+
+    logger.info('Canvas sync complete', { userId, canvasInstanceUrl, syncedCount: upsertPayloads.length })
+    totalSynced += upsertPayloads.length
+  }
+
+  return { totalSynced, lastError }
+}
+
 // ── POST /sync ───────────────────────────────────────────────────────────────
 // Syncs ALL connected Canvas instances for the user.
 
@@ -275,166 +453,7 @@ router.post(
       return
     }
 
-    let totalSynced = 0
-    let lastError: string | null = null
-
-    for (const connection of connections) {
-      const token = decryptPassword(connection.encryptedToken)
-      const { canvasInstanceUrl } = connection
-
-      await prisma.canvasConnection.update({
-        where: { userId_canvasInstanceUrl: { userId, canvasInstanceUrl } },
-        data: { syncStatus: 'syncing' },
-      })
-
-      logger.info('Canvas sync starting', { userId, canvasInstanceUrl })
-
-      let courses: Awaited<ReturnType<typeof fetchCanvasCourses>>
-      let upcomingAssignments: Awaited<ReturnType<typeof fetchCanvasUpcomingAssignments>>
-      let overdueAssignments: Awaited<ReturnType<typeof fetchCanvasOverdueAssignments>>
-
-      try {
-        courses = await fetchCanvasCourses(canvasInstanceUrl, token)
-        const courseIds = courses.map(c => c.id)
-        ;[upcomingAssignments, overdueAssignments] = await Promise.all([
-          fetchCanvasUpcomingAssignments(canvasInstanceUrl, token, courseIds),
-          fetchCanvasOverdueAssignments(canvasInstanceUrl, token, courseIds),
-        ])
-      } catch (err) {
-        if (err instanceof CanvasTokenError) {
-          await prisma.canvasConnection.update({
-            where: { userId_canvasInstanceUrl: { userId, canvasInstanceUrl } },
-            data: { syncStatus: 'error', syncError: 'TOKEN_REVOKED', consecutiveSyncFailures: { increment: 1 } },
-          })
-          lastError = 'CANVAS_TOKEN_EXPIRED'
-          continue
-        }
-        if (err instanceof CanvasNetworkError) {
-          // Store a safe code — err.message is returned to the client via GET /status.
-          // Increment consecutiveSyncFailures so the frontend can derive portalDown
-          // (syncError === 'NETWORK_ERROR' && consecutiveSyncFailures >= 2).
-          await prisma.canvasConnection.update({
-            where: { userId_canvasInstanceUrl: { userId, canvasInstanceUrl } },
-            data: { syncStatus: 'error', syncError: 'NETWORK_ERROR', consecutiveSyncFailures: { increment: 1 } },
-          })
-          lastError = 'CANVAS_UNREACHABLE'
-          continue
-        }
-        throw err
-      }
-
-      const courseMap = new Map<number, string>()
-      for (const course of courses) {
-        courseMap.set(course.id, course.name)
-      }
-
-      // Merge upcoming + overdue, dedup by name+course
-      const seen = new Set<string>()
-      const allAssignments = [...upcomingAssignments, ...overdueAssignments].filter(a => {
-        const key = `${a.course_id}:${a.name}`
-        if (seen.has(key)) return false
-        seen.add(key)
-        return true
-      })
-
-      const SEVEN_DAYS_MS = 7 * 86400000
-
-      const isSubmitted = (submission?: typeof allAssignments[number]['submission']): boolean => {
-        if (!submission) return false
-        return submission.submitted_at !== null
-          || submission.workflow_state === 'submitted'
-          || submission.workflow_state === 'graded'
-      }
-
-      const upsertPayloads = allAssignments.map(assignment => {
-        const dueDate = assignment.due_at
-          ? new Date(assignment.due_at)
-          : new Date(Date.now() + SEVEN_DAYS_MS)
-        // Only treat unlock_at as a span start when it's a distinct earlier day —
-        // most Canvas assignments unlock the moment they're due, which isn't a span.
-        const unlockDate = assignment.unlock_at ? new Date(assignment.unlock_at) : null
-        const startDate = unlockDate && unlockDate.getTime() < dueDate.getTime() - 86400000 ? unlockDate : null
-
-        return {
-          userId,
-          title: assignment.name.slice(0, 500),
-          subject: courseMap.get(assignment.course_id) ?? `Canvas Course ${assignment.course_id}`,
-          startDate,
-          dueDate,
-          source: ASSIGNMENT_SOURCE.CANVAS,
-          completed: isSubmitted(assignment.submission),
-          completedAt: assignment.submission?.submitted_at ? new Date(assignment.submission.submitted_at) : null,
-        }
-      })
-
-      // Track which assignments are genuinely new (not just updates)
-      const existingKeys = new Set(
-        (await prisma.assignment.findMany({
-          where: { userId, source: ASSIGNMENT_SOURCE.CANVAS },
-          select: { title: true, subject: true },
-        })).map(a => `${a.title}::${a.subject}`)
-      )
-
-      for (const payload of upsertPayloads) {
-        const existing = await prisma.assignment.findFirst({
-          where: { userId: payload.userId, title: payload.title, subject: payload.subject },
-          select: { id: true },
-        })
-        if (existing) {
-          // Canvas can confirm an assignment is done (submitted), but its absence
-          // of submission data should never override a user's manual completion.
-          await prisma.assignment.update({
-            where: { id: existing.id },
-            data: {
-              startDate: payload.startDate,
-              dueDate: payload.dueDate,
-              ...(payload.completed && { completed: true, completedAt: payload.completedAt ?? new Date() }),
-            },
-          })
-        } else {
-          await prisma.assignment.create({ data: payload })
-        }
-      }
-
-      // Send one summary notification for newly added Canvas assignments
-      const newPayloads = upsertPayloads.filter(p => !existingKeys.has(`${p.title}::${p.subject}`))
-      if (newPayloads.length > 0) {
-        try {
-          const preview = newPayloads.length === 1
-            ? `New Canvas assignment: ${newPayloads[0].title}`
-            : `${newPayloads.length} new Canvas assignments added`
-          const notif = await prisma.notification.create({
-            data: { userId, fromUserId: userId, type: 'ASSIGNMENT_CREATED', preview },
-            include: { sender: { select: { id: true, name: true, email: true, avatarUrl: true } } },
-          })
-          sendToUser(userId, 'NOTIFICATION', notif)
-        } catch { /* non-critical */ }
-      }
-
-      await prisma.canvasConnection.update({
-        where: { userId_canvasInstanceUrl: { userId, canvasInstanceUrl } },
-        data: {
-          lastSynced: new Date(),
-          syncStatus: 'complete',
-          syncError: null,
-          consecutiveSyncFailures: 0,
-        },
-      })
-
-      await prisma.complianceAuditLog.create({
-        data: {
-          userId,
-          resourceType: 'CANVAS_ASSIGNMENTS',
-          resourceId: String(userId),
-          action: 'CANVAS_SYNC',
-          ipAddress: req.ip ?? 'unknown',
-          timestamp: new Date(),
-        },
-      })
-
-      logger.info('Canvas sync complete', { userId, canvasInstanceUrl, syncedCount: upsertPayloads.length })
-      totalSynced += upsertPayloads.length
-    }
+    const { totalSynced, lastError } = await syncCanvasConnections(userId, connections, req.ip ?? 'unknown')
 
     if (lastError && totalSynced === 0) {
       const status = lastError === 'CANVAS_TOKEN_EXPIRED' ? 401 : 502

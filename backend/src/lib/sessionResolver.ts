@@ -23,6 +23,7 @@ import {
   loginPowerSchool,
 } from '../integrations/grades/powerSchoolClient'
 import { decryptPassword } from '../integrations/grades/credentialCrypto'
+import { AuthenticationError } from '../integrations/grades/errors'
 
 // Keep in sync with gradesRouter's toOrigin.
 export function toOrigin(url: string): string {
@@ -37,15 +38,26 @@ export function toOrigin(url: string): string {
 
 export type SessionEntry = NonNullable<ReturnType<typeof getSessionByUserId>>
 
-// Attempts to re-login using stored encrypted credentials. Returns the new
-// session entry on success, or null if credentials are missing / login fails.
-export async function autoReloginSilent(userId: number): Promise<SessionEntry | null> {
+export type ReloginOutcome =
+  | { entry: SessionEntry; reason: 'ok' }
+  | { entry: null; reason: 'no_credentials' | 'auth_failed' | 'unreachable' }
+
+/** A login error that means the saved username or password was rejected (not a network problem). */
+function isCredentialRejection(e: unknown): boolean {
+  if (e instanceof AuthenticationError) return true
+  return e instanceof Error && /invalid credentials/i.test(e.message)
+}
+
+// Attempts to re-login using stored encrypted credentials, and says why it failed when it does:
+// background sync must stop retrying a rejected password (repeated failed logins can lock the
+// student's district account), but should keep retrying an unreachable portal.
+export async function autoReloginDetailed(userId: number): Promise<ReloginOutcome> {
   const connection = await prisma.schoolConnection.findUnique({ where: { userId } }).catch(() => null)
-  if (!connection) return null
+  if (!connection) return { entry: null, reason: 'no_credentials' }
 
   const username = connection.hacUsername
   const encryptedPassword = connection.encryptedPassword
-  if (!username || !encryptedPassword) return null
+  if (!username || !encryptedPassword) return { entry: null, reason: 'no_credentials' }
 
   let password: string
   try {
@@ -55,7 +67,7 @@ export async function autoReloginSilent(userId: number): Promise<SessionEntry | 
       userId,
       error: e instanceof Error ? e.message : String(e),
     })
-    return null
+    return { entry: null, reason: 'no_credentials' }
   }
 
   try {
@@ -79,25 +91,43 @@ export async function autoReloginSilent(userId: number): Promise<SessionEntry | 
       }))
     }
 
-    return getSessionByUserId(userId)
+    const entry = getSessionByUserId(userId)
+    return entry ? { entry, reason: 'ok' } : { entry: null, reason: 'unreachable' }
   } catch (e) {
     logger.warn('session_resolver_relogin_failed', {
       userId,
       error: e instanceof Error ? e.message : String(e),
     })
-    return null
+    return { entry: null, reason: isCredentialRejection(e) ? 'auth_failed' : 'unreachable' }
   }
+}
+
+// Attempts to re-login using stored encrypted credentials. Returns the new
+// session entry on success, or null if credentials are missing / login fails.
+export async function autoReloginSilent(userId: number): Promise<SessionEntry | null> {
+  return (await autoReloginDetailed(userId)).entry
 }
 
 // Priority: in-memory session → auto-relogin → DB-cache restore → null
 export async function resolveSessionSilent(userId: number): Promise<SessionEntry | null> {
+  return (await resolveSessionDetailed(userId)).entry
+}
+
+/** Why no portal session could be had. Only not_connected and auth_failed mean the student must act. */
+export type SessionFailure = 'no_credentials' | 'auth_failed' | 'unreachable'
+
+// Same as resolveSessionSilent, but says why it failed, so the AI only tells a
+// student to reconnect when the portal really rejected them or isn't connected.
+export async function resolveSessionDetailed(
+  userId: number,
+): Promise<{ entry: SessionEntry; reason: 'ok' } | { entry: null; reason: SessionFailure }> {
   // 1. Fast path: session already in memory
   let entry = getSessionByUserId(userId)
-  if (entry) return entry
+  if (entry) return { entry, reason: 'ok' }
 
   // 2. Auto-relogin with stored credentials
-  entry = await autoReloginSilent(userId)
-  if (entry) return entry
+  const relogin = await autoReloginDetailed(userId)
+  if (relogin.entry) return relogin
 
   // 3. Last resort: restore from DB cache if fresh enough
   const connection = await prisma.schoolConnection.findUnique({ where: { userId } }).catch(() => null)
@@ -114,5 +144,5 @@ export async function resolveSessionSilent(userId: number): Promise<SessionEntry
     }
   }
 
-  return entry ?? null
+  return entry ? { entry, reason: 'ok' } : { entry: null, reason: relogin.reason }
 }

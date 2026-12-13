@@ -754,6 +754,13 @@ export const api = {
 
   // ── Canvas Integration ────────────────────────────────────────────────────────
 
+  /**
+   * Starts background syncs of whatever is stale (school portal, Canvas) and answers at once.
+   * Progress shows up in portalSyncStatus() and canvasStatus().
+   */
+  autoSync: () =>
+    request<AutoSyncResult>('/api/integrations/auto-sync', { method: 'POST' }),
+
   canvasStatus: () =>
     request<CanvasStatus>('/api/integrations/canvas/status'),
 
@@ -1444,6 +1451,16 @@ export interface CanvasConnectionInfo {
   consecutiveSyncFailures: number
   portalDown: boolean
 }
+
+/** What POST /integrations/auto-sync did for each source (backend autoSync.ts). */
+export type AutoSyncOutcome = 'started' | 'fresh' | 'running' | 'backoff' | 'paused' | 'not_connected'
+export interface AutoSyncResult {
+  portal: AutoSyncOutcome
+  canvas: AutoSyncOutcome
+}
+
+/** Fired on window when a background auto-sync finishes, so open pages can reload their data. */
+export const AUTO_SYNC_DONE_EVENT = 'futurely:auto-sync-done'
 
 export interface CanvasStatus {
   connected: boolean

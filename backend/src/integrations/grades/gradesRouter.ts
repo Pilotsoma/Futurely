@@ -423,9 +423,10 @@ function isCacheStale(lastSynced: Date | null): boolean {
 }
 
 // ── Background grade sync ──────────────────────────────────────────────────────
-// Fired without await after /hac/login responds. Updates syncStatus on
-// SchoolConnection so the client can poll GET /sync-status.
-async function runBackgroundSync(userId: number, sessionToken: string): Promise<void> {
+// Fired without await after /hac/login responds, and by background auto-sync
+// (autoSync.ts, with force: it has already decided the data is stale). Updates
+// syncStatus on SchoolConnection so the client can poll GET /sync-status.
+export async function runBackgroundSync(userId: number, sessionToken: string, opts: { force?: boolean } = {}): Promise<void> {
   console.log('[GRADES ROUTER] Background sync starting for userId:', userId)
 
   // Persist session cookie immediately so restart-recovery works even if sync fails
@@ -443,7 +444,7 @@ async function runBackgroundSync(userId: number, sessionToken: string): Promise<
 
   // Staleness check — skip re-scrape if data is fresh
   const connection = await prisma.schoolConnection.findUnique({ where: { userId } }).catch(() => null)
-  if (connection && !isCacheStale(connection.lastSynced)) {
+  if (!opts.force && connection && !isCacheStale(connection.lastSynced)) {
     console.log('[GRADES ROUTER] Background sync skipped — data fresh, last synced:', connection.lastSynced)
     await prisma.schoolConnection.update({ where: { userId }, data: { syncStatus: 'complete' } }).catch(() => {})
     return
@@ -688,6 +689,10 @@ router.post('/hac/login', asyncHandler(async (req: AuthRequest, res: Response): 
         hacUsername: username,
         ...(encryptedPassword ? { encryptedPassword: encryptedPassword } : {}),
         lastSynced: new Date(),
+        // The saved credentials work again: clear earlier failures, which also lifts
+        // background sync's pause after a rejected password (autoSync.ts).
+        syncError: null,
+        consecutiveSyncFailures: 0,
       },
       create: {
         userId,
@@ -789,13 +794,18 @@ router.post('/powerschool/login', asyncHandler(async (req: AuthRequest, res: Res
       update: {
         systemType: 'PowerSchool',
         districtUrl: baseUrl,
+        // Stored like HAC's: auto-relogin (sessionResolver) needs it for PowerSchool too.
+        hacUsername: username,
         ...(encryptedPsPassword ? { encryptedPassword: encryptedPsPassword } : {}),
         lastSynced: new Date(),
+        syncError: null,
+        consecutiveSyncFailures: 0,
       },
       create: {
         userId,
         systemType: 'PowerSchool',
         districtUrl: baseUrl,
+        hacUsername: username,
         ...(encryptedPsPassword ? { encryptedPassword: encryptedPsPassword } : {}),
       },
     })

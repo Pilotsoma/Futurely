@@ -65,6 +65,7 @@ import { requireConsent } from './middleware/requireConsent'
 import { requireActiveAccount } from './middleware/requireActiveAccount'
 import gradesIntegrationRouter from './integrations/grades/gradesRouter'
 import canvasRouter from './integrations/canvas/canvasRouter'
+import autoSyncRouter from './integrations/autoSync/autoSyncRouter'
 import classlinkRouter from './integrations/classlink/classlinkRouter'
 import { logger } from './common/logger'
 import { runWithAiRequestContext } from './lib/aiRequestContext'
@@ -364,6 +365,7 @@ if (ENABLE_DEV_INTEGRATION_AUTH_BYPASS) {
   app.use('/notifications', devBypass, requireConsent, requireActiveAccount, notificationsRouter)
   app.use('/integrations/grades', devBypass, requireConsent, requireActiveAccount, gradesIntegrationRouter)
   app.use('/integrations/canvas', devBypass, requireConsent, requireActiveAccount, canvasRouter)
+  app.use('/integrations/auto-sync', devBypass, requireConsent, requireActiveAccount, autoSyncRouter)
   app.use('/integrations/classlink', devBypass, requireConsent, requireActiveAccount, classlinkRouter)
   app.use('/colleges', devBypass, requireConsent, requireActiveAccount, collegesRouter)
   app.use('/marketplace', devBypass, requireConsent, requireActiveAccount, marketplaceRouter)
@@ -386,6 +388,7 @@ if (ENABLE_DEV_INTEGRATION_AUTH_BYPASS) {
   app.use('/notifications', requireAuth, requireConsent, requireActiveAccount, notificationsRouter)
   app.use('/integrations/grades', requireAuth, requireConsent, requireActiveAccount, gradesIntegrationRouter)
   app.use('/integrations/canvas', requireAuth, requireConsent, requireActiveAccount, canvasRouter)
+  app.use('/integrations/auto-sync', requireAuth, requireConsent, requireActiveAccount, autoSyncRouter)
   app.use('/integrations/classlink', requireAuth, requireConsent, requireActiveAccount, classlinkRouter)
   app.use('/colleges', requireAuth, requireConsent, requireActiveAccount, collegesRouter)
   app.use('/marketplace', requireAuth, requireConsent, requireActiveAccount, marketplaceRouter)

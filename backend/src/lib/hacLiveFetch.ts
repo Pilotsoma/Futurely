@@ -5,7 +5,7 @@
 // routing demo accounts to their canned data handlers first.
 
 import { logger } from '../common/logger'
-import { resolveSessionSilent } from './sessionResolver'
+import { resolveSessionDetailed, type SessionFailure } from './sessionResolver'
 import { readHacCache, writeHacCache, CLASSWORK_TTL_MS, REPORT_CARD_TTL_MS } from './hacCache'
 import {
   getGrades as hacGrades,
@@ -14,6 +14,17 @@ import {
   getProgressReport,
   getAttendance,
 } from '../integrations/grades/hacClient'
+
+/**
+ * The reason the AI sees when no portal session could be had. Only
+ * portal_not_connected and portal_login_rejected mean the student should
+ * reconnect; portal_unreachable is the school's site being down or slow.
+ */
+function sessionFailureReason(r: SessionFailure): string {
+  if (r === 'no_credentials') return 'portal_not_connected'
+  if (r === 'auth_failed') return 'portal_login_rejected'
+  return 'portal_unreachable'
+}
 
 // ── Rate limiting (5 fetches / 60s per user) ──────────────────────────────────
 const RATE_WINDOW_MS = 60 * 1000
@@ -101,10 +112,11 @@ export async function liveFetch(
 
   // Resolve the session once here — typed wrappers must NOT call
   // resolveSessionSilent themselves, to avoid a redundant relogin attempt.
-  const session = await resolveSessionSilent(userId)
+  const resolved = await resolveSessionDetailed(userId)
+  const session = resolved.entry
   if (!session) {
     refundRateLimitSlot(userId)
-    return { ok: false, reason: 'no_session' }
+    return { ok: false, reason: sessionFailureReason(resolved.reason) }
   }
 
   // System-type gate: refund slot and bail early for non-HAC portals.
@@ -194,8 +206,9 @@ async function livePeriodSpecificFetch(
 
   if (!checkAndRecordFetch(userId)) return { ok: false, reason: 'rate_limited' }
 
-  const session = await resolveSessionSilent(userId)
-  if (!session) { refundRateLimitSlot(userId); return { ok: false, reason: 'no_session' } }
+  const resolved = await resolveSessionDetailed(userId)
+  const session = resolved.entry
+  if (!session) { refundRateLimitSlot(userId); return { ok: false, reason: sessionFailureReason(resolved.reason) } }
   if (session.session.systemType !== 'HAC') { refundRateLimitSlot(userId); return { ok: false, reason: 'unsupported' } }
 
   const iKey = infightKey(userId, cacheKey)

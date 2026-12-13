@@ -4,7 +4,7 @@ import React, { useState } from 'react'
 import Link from 'next/link'
 import { CloseIcon7, PlugIcon7, WarnIcon7 } from '@/components/v7/icons'
 
-export type BannerKind = 'fail' | 'down' | 'nc' | 'demo'
+export type BannerKind = 'fail' | 'down' | 'nc' | 'demo' | 'reconnect'
 
 interface Props {
   kind: BannerKind
@@ -17,7 +17,7 @@ interface Props {
   onDismiss: () => void
 }
 
-/** The one banner slot under the nav: failed load, portal down, not connected, test account. */
+/** The one banner slot under the nav: failed load, portal down, not connected, password rejected, test account. */
 export default function SyncBanner({ kind, syncedAt, systemName, onResync, onRetry, onDismiss }: Props) {
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -51,6 +51,19 @@ export default function SyncBanner({ kind, syncedAt, systemName, onResync, onRet
         <PlugIcon7 />
         <span><b>Connect your school account</b> to see grades, attendance and your schedule.</span>
         <Link href="/settings" className="t7-btn pri">Connect</Link>
+      </div>
+    )
+  }
+
+  // Background sync stopped because the portal rejected the saved password. Re-sync would only
+  // fail again (and repeated failed logins can lock the district account), so send them to Settings.
+  if (kind === 'reconnect') {
+    return (
+      <div className="t7-bn" role="status">
+        <WarnIcon7 />
+        <span><b>{systemName} didn&apos;t accept your saved password.</b> Reconnect your school account to keep your grades updating.</span>
+        <Link href="/settings" className="t7-btn pri">Reconnect</Link>
+        <button type="button" className="t7-x" onClick={onDismiss} aria-label="Dismiss"><CloseIcon7 /></button>
       </div>
     )
   }

@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { api, type CanvasStatus, type PlannerItem } from '../../../lib/api'
+import { api, AUTO_SYNC_DONE_EVENT, type CanvasStatus, type PlannerItem } from '../../../lib/api'
 import Throughline from '../../../components/v7/Throughline'
 import { ChevIcon7, PlusIcon7, CloseIcon7 } from '../../../components/v7/icons'
 import { DownIcon } from '../../../components/planner/icons'
@@ -353,6 +353,24 @@ export default function PlannerPage() {
       setToggleError('Failed to reschedule. Please try again.')
     }
   }
+
+  // A background sync (AppShell) may have brought in new Canvas assignments: reload them.
+  // Items with an in-flight toggle keep their local state, as in handleCanvasSync.
+  useEffect(() => {
+    const onSynced = () => {
+      Promise.all([api.plannerList(), api.canvasStatus()])
+        .then(([assignments, status]) => {
+          setItems(prev => {
+            const prevMap = new Map(prev.map(i => [i.id, i]))
+            return assignments.map(a => (togglingRef.current.has(a.id) ? prevMap.get(a.id) ?? a : a))
+          })
+          setCanvasStatus(status)
+        })
+        .catch(() => { /* keep what's on screen */ })
+    }
+    window.addEventListener(AUTO_SYNC_DONE_EVENT, onSynced)
+    return () => window.removeEventListener(AUTO_SYNC_DONE_EVENT, onSynced)
+  }, [])
 
   async function handleCanvasSync() {
     setCanvasBusy(true)
