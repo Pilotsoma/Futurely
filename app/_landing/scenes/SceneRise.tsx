@@ -11,14 +11,14 @@ import { setNavTone } from '../Nav'
  * RiseSea's (cut-out clouds drifting down past the camera, and the real cloud sea rising into Scene 5's place).
  * The section overlaps Scene 3's last viewport (CSS), so this pin starts exactly where Scene 3's ends;
  * the stage stays hidden until then.
- * The one line reveals at 35% and is gone by 65%, while the sky is still deep dawn blue behind it and
+ * The one line reveals at 30% and is gone by 69%, while the sky is still deep dawn blue behind it and
  * RiseSea's clouds keep passing: they are routed above and to the right of it, and fade only where they
  * cross it. A soft, wide shadow behind it (--shade) keeps it readable over the white clouds.
  */
 const PIN_PERCENT = 200
-const REVEAL_AT = 0.35
-const FADE_FROM = 0.57
-const FADE_TO = 0.65
+const REVEAL_AT = 0.3
+const FADE_FROM = 0.63
+const FADE_TO = 0.69
 const REVEAL_HYSTERESIS = 0.02
 /** The soft shadow behind the line (--shade, landing.css) comes and goes with the reveal. */
 const SHADE_SECONDS = { in: 0.9, out: 0.5 }

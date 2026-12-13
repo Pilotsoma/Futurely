@@ -24,10 +24,10 @@ export default function ScenePath() {
     const relayout = () => layoutPath(el)
     relayout()
     ScrollTrigger.addEventListener('refreshInit', relayout)
-    buildPathTimeline(el)
+    const stopSnaps = buildPathTimeline(el)
     // Hidden until now (CSS): before the pins exist this scene overlaps the hero. Now it sits below it.
     gsap.set(el, { visibility: 'visible' })
-    return () => ScrollTrigger.removeEventListener('refreshInit', relayout)
+    return () => { stopSnaps(); ScrollTrigger.removeEventListener('refreshInit', relayout) }
   }, { scope: section })
 
   return (

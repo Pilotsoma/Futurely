@@ -16,6 +16,28 @@ export function motionAllowed(): boolean {
 /** The live Lenis instance, so the nav can call scrollTo. Null with reduced motion. */
 export const lenisRef: { current: Lenis | null } = { current: null }
 
+/**
+ * Rest points inside the pinned scenes (scroll positions, px), for the gentle snap (scrollGovernor.ts).
+ * Each scene registers a function, read fresh every time, so pins and resizes are always reflected.
+ */
+const snapSources = new Set<() => number[]>()
+
+export function registerSnaps(source: () => number[]): () => void {
+  snapSources.add(source)
+  return () => { snapSources.delete(source) }
+}
+
+export function snapPoints(): number[] {
+  return Array.from(snapSources).flatMap(source => source())
+}
+
+/** The scroll position (px) at which a scrubbed, pinned timeline reaches `time` (in its own units). */
+export function scrollAt(tl: gsap.core.Timeline, time: number): number | null {
+  const st = tl.scrollTrigger
+  if (!st) return null
+  return st.start + (time / tl.duration()) * (st.end - st.start)
+}
+
 export interface LineReveal {
   play: () => void
   reverse: () => void

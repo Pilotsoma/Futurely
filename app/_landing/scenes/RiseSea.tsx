@@ -26,13 +26,13 @@ import { motionAllowed } from '../motion'
  * Scrubbed without smoothing (Lenis already smooths), so the sea is exactly in place at the handoff.
  */
 const RISE_VH = 2
-/** The line is on screen from 0.35 to 0.65 (SceneRise). */
+/** The line is on screen from 0.3 to 0.69 (SceneRise). */
 const SEA = { from: 0.45, to: 1 }
 const BRIDGE_OUT = { from: 0.82, to: 0.97 }
 /** White → cream, while the sky goes from light blue to peach (Landing's SKY: --rise-4 at 0.88, peach at 1). */
 const WARM = { from: 0.74, to: 0.9 }
 /** While the line is on screen, clouds fade in a soft ellipse around it only (the --thin mask, landing.css). */
-const THIN = { in: { from: 0.3, to: 0.35 }, out: { from: 0.62, to: 0.67 } }
+const THIN = { in: { from: 0.25, to: 0.3 }, out: { from: 0.65, to: 0.7 } }
 /** That ellipse's half-axes, as multiples of the title's width and height. */
 const THIN_RADIUS = { x: 0.9, y: 1.5 }
 /** Each cloud fades in over the first share of its window, as it enters, and out over the last. */
@@ -77,7 +77,7 @@ interface Cloud {
 
 /**
  * Listed in the order they enter, painted far to near (sorted by size). Windows overlap so 4–5 clouds are
- * on screen through the whole climb, with no gap around the line. While it's on screen (0.35–0.65) they
+ * on screen through the whole climb, with no gap around the line. While it's on screen (0.3–0.69) they
  * pass on the right (x ≥ 58vw) or stay high above it (small endVh); anything that does cross it fades
  * there only (the --thin mask). Several hang off a screen edge.
  * Shapes: no two clouds in a row share one (1-2-3-1-3-2-3-1-3-1-2-1-2-3-2-1-3). cloud-3 takes most of the

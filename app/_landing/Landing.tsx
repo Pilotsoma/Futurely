@@ -4,7 +4,8 @@ import { useRef } from 'react'
 import Lenis from 'lenis'
 import 'lenis/dist/lenis.css'
 import { gsap, ScrollTrigger, useGSAP } from './gsap'
-import { lenisRef, motionAllowed } from './motion'
+import { lenisRef, motionAllowed, snapPoints } from './motion'
+import { createGovernor, LENIS_DURATION, lenisEasing } from './scrollGovernor'
 import { DEBUG_CLASS, debugWanted, STATIC_CLASS } from './staticMode'
 import Nav from './Nav'
 import SceneDesk from './scenes/SceneDesk'
@@ -15,7 +16,6 @@ import SceneFeatures from './scenes/SceneFeatures'
 import SceneEnding from './scenes/SceneEnding'
 import type { AssetFlags } from './assets'
 
-const LENIS_DURATION = 1.2
 const DEFAULT_LAG_THRESHOLD = 500
 const DEFAULT_LAG_ADJUSTED = 33
 
@@ -120,11 +120,15 @@ export default function Landing({ fontClass, assets }: { fontClass: string; asse
     }
     html.classList.remove(STATIC_CLASS)
 
+    // Speed cap, keyboard smoothing and the gentle snap (scrollGovernor.ts).
+    const governor = createGovernor()
     const lenis = new Lenis({
       duration: LENIS_DURATION,
-      easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      easing: lenisEasing,
+      virtualScroll: governor.virtualScroll,
     })
     lenisRef.current = lenis
+    const stopGovernor = governor.start(lenis, snapPoints)
     lenis.on('scroll', ScrollTrigger.update)
     const raf = (time: number) => lenis.raf(time * 1000)
     gsap.ticker.add(raf)
@@ -136,6 +140,7 @@ export default function Landing({ fontClass, assets }: { fontClass: string; asse
     void document.fonts.ready.then(() => ScrollTrigger.refresh())
 
     return () => {
+      stopGovernor()
       killSky()
       gsap.ticker.remove(raf)
       gsap.ticker.lagSmoothing(DEFAULT_LAG_THRESHOLD, DEFAULT_LAG_ADJUSTED)

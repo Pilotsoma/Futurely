@@ -1,6 +1,6 @@
 import { gsap, ScrollTrigger } from '../gsap'
 import { PATH_TIP, PATH_TOP } from '../handoff'
-import { EASE_CROSSFADE, layoutOffset, type LineReveal } from '../motion'
+import { EASE_CROSSFADE, layoutOffset, registerSnaps, scrollAt, type LineReveal } from '../motion'
 import { pushIn, screenGeometry } from './laptop'
 
 /**
@@ -13,7 +13,15 @@ import { pushIn, screenGeometry } from './laptop'
  *  62–76  the GPA line draws itself
  *  80–100 everything dims; one ruled line glows and settles where Scene 3's path begins
  */
-const PIN_PERCENT = 250
+/**
+ * The insight (45–80: rows split into chips, headline, GPA line) plays SLOW times slower than written
+ * above; the push-in before it and the handoff after it keep their pace. Positions above are in
+ * written time; `warp` maps them onto the timeline. One written unit is still 2.5% of the viewport.
+ */
+const SLOW = { from: 45, to: 80, by: 1.5 }
+const warp = (t: number) =>
+  t <= SLOW.from ? t : t <= SLOW.to ? SLOW.from + (t - SLOW.from) * SLOW.by : t + (SLOW.to - SLOW.from) * (SLOW.by - 1)
+const PIN_PERCENT = 2.5 * warp(100)
 const T = {
   pushEnd: 40,
   dimFrom: 18,
@@ -41,6 +49,11 @@ const T = {
   end: 100,
 } as const
 const REVEAL_HYSTERESIS = 2
+/**
+ * Rest points for the gentle snap: the transcript just landed (push-in and crossfade done), and the
+ * insight view complete (rows landed, GPA line drawn, both lines of copy shown, before the dim).
+ */
+const SNAP_AT = [T.crossfade + T.crossfadeLen + 1, T.dim - 2]
 const LIFT_SCALE = 1.03
 const DIMMED = 0.3
 
@@ -66,8 +79,8 @@ export function buildDeskTimeline({ section, stage, copy }: Options) {
     },
     onUpdate() {
       const t = tl.time()
-      toggleReveal(headline, t, T.headline)
-      toggleReveal(sub, t, T.sub)
+      toggleReveal(headline, t, warp(T.headline))
+      toggleReveal(sub, t, warp(T.sub))
     },
   })
 
@@ -83,7 +96,9 @@ export function buildDeskTimeline({ section, stage, copy }: Options) {
   addInsight(tl, stage)
   addHandoff(tl, stage)
   tl.set({}, {}, T.end)
-  return stopPush
+  stretchInsight(tl)
+  const stopSnaps = registerSnaps(() => SNAP_AT.flatMap(t => scrollAt(tl, warp(t)) ?? []))
+  return () => { stopPush(); stopSnaps() }
 }
 
 /**
@@ -106,6 +121,17 @@ function addPushIn(tl: gsap.core.Timeline, stage: HTMLElement): () => void {
   const refresh = () => { move = measure(); apply() }
   ScrollTrigger.addEventListener('refresh', refresh)
   return () => ScrollTrigger.removeEventListener('refresh', refresh)
+}
+
+/** Moves every tween from written time to warped time, stretching the ones that start inside SLOW. */
+function stretchInsight(tl: gsap.core.Timeline) {
+  const eps = 1e-6
+  for (const child of tl.getChildren(false, true, true)) {
+    const start = child.startTime()
+    if (start < SLOW.from - eps) continue
+    if (start < SLOW.to - eps) child.timeScale(child.timeScale() / SLOW.by)
+    child.startTime(warp(start))
+  }
 }
 
 function toggleReveal(reveal: LineReveal | undefined, t: number, at: number) {

@@ -1,6 +1,6 @@
 import { gsap } from '../gsap'
 import { PATH_EXIT_FROM, PATH_PIN_VH, PATH_TIP, PATH_TOP } from '../handoff'
-import { EASE_ENTER } from '../motion'
+import { EASE_ENTER, registerSnaps, scrollAt } from '../motion'
 
 /**
  * Scene 3 (spec section 7): the camera slides across the same desk from Scenes 1–2.
@@ -173,7 +173,7 @@ function handOff(stage: HTMLElement, entered: boolean) {
   if (thread) gsap.set(thread, { visibility: entered ? 'hidden' : 'inherit' })
 }
 
-export function buildPathTimeline(section: HTMLElement) {
+export function buildPathTimeline(section: HTMLElement): () => void {
   const q = gsap.utils.selector(section)
   const stage = q('.s-path__stage')[0] as HTMLElement
   const track = q('.s-path__track')[0] as HTMLElement
@@ -220,6 +220,18 @@ export function buildPathTimeline(section: HTMLElement) {
   tl.fromTo(camera, { opacity: 1 }, { opacity: 0, duration: exitLen }, PATH_EXIT_FROM)
   // Its top edge softens as it drops, so the desk never draws a hard line across RiseSea's clouds.
   tl.fromTo(camera, { '--exit-fade': 0 }, { '--exit-fade': () => stage.clientHeight * EXIT_FADE, duration: exitLen * 0.5, ease: 'power2.out' }, PATH_EXIT_FROM)
+
+  // Rest points for the gentle snap: each object centred on screen (where the travel puts it there).
+  return registerSnaps(() => {
+    const g = geometry(stage)
+    const span = travel()
+    if (span <= 0) return []
+    return STOPS.flatMap(spec => {
+      const w = OBJECT_DESIGN.w * ((spec.height * g.h) / OBJECT_DESIGN.h)
+      const p = (TRAVEL_END * (spec.left * g.vw + w / 2 - g.vw / 2)) / span
+      return p > 0.02 && p <= TRAVEL_END ? scrollAt(tl, p) ?? [] : []
+    })
+  })
 }
 
 /**

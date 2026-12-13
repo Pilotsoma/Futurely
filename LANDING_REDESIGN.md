@@ -111,6 +111,12 @@ Motion should feel **weighted, physical and calm**, like a real camera on a slid
 - **Section crossfades:** `power2.inOut`.
 - **Banned:** bounce, elastic, back easing; spinning; scale-pop entrances; fade-up on every single element; anything faster than 0.4s except hover states.
 - **Hover:** buttons scale 1.0 → 1.02, arrow glyph shifts 4px right, `0.3s power2.out`.
+- **Speed and pacing (no scroll-jacking):**
+  - **Speed cap:** scrolling never runs faster than about 1.3 viewports per second (`app/_landing/scrollGovernor.ts`). Wheel input goes through Lenis's `virtualScroll` callback; arrow keys, Space/Shift+Space and Page Up/Down are smoothed and fed in under the same cap. A single wheel notch or a slow trackpad swipe is unchanged. Home/End still jump.
+  - **First run only (your request):** once the reader has scrolled all the way to the end (within ¼ viewport of the bottom), the cap, the key smoothing and the snapping switch off for good on that device. The flag is `lp-seen-all` in localStorage. From then on, the page scrolls like plain Lenis: wheel and trackpad at full speed, keys native. Jumping to the bottom with End doesn't count unless the reader then goes back to the top and scrolls through. The fixed-speed entrances stay either way.
+  - **What stays scrubbed:** only the camera moves (the hero push-in, the desk slide, the rise, and Scene 2's paper rearrange and chart).
+  - **What plays at its own speed:** text reveals, the Scene 3 object drops and the Scene 5 screenshot rises play once their scene is entered and reverse when you scroll back up, so they always finish, even if you scroll past fast.
+  - **Snapping:** a gentle snap to rest points inside the pinned scenes: transcript landed, Scene 2's insight complete, each Scene 3 object centred, each Scene 5 feature fully in view. It happens only after scrolling has stopped for 0.35s (and no pointer is down). It only glides forward, to a point at most 0.2 viewport ahead, over 0.7s with a sine ease. Any new input takes over at once.
 
 ---
 
@@ -150,7 +156,8 @@ Section heights below are scroll distances for pinned sections (`end: "+=X"`). T
 - **Scroll cue:** bottom-center, the word "Scroll" (label, `--snow-soft`) above a 1px × 48px line with a highlight that travels down it on loop. Fades out after 40px of scroll.
 - **No CTA button in the hero.** The nav already has one. Let the scene breathe.
 
-### Scene 2: Into the transcript (pinned, `+=250%`)
+### Scene 2: Into the transcript (pinned, `+=294%`; was `+=250%`)
+- **Pacing (your request):** the percentages below are written against the original 250% pin. The insight stretch (45–80%: rows splitting into chips, the headline, the GPA line) now plays 1.5× slower, so it takes 50% more scrolling. The push-in before it and the handoff to Scene 3 after it keep their pace. Implemented as a time warp in `deskTimeline.ts` (`SLOW`, `warp`, `stretchInsight`), so the written positions stay readable.
 - **0–45% of scroll:** the **push-in**: a slow scroll-scrubbed zoom into the photo toward the laptop (`scale` 1 → 1.6, `transform-origin` on the laptop). Hero text fades and drifts up (`y: -60`, `opacity: 0`) in the first 15%.
 - **40–45%:** while the zoom finishes, crossfade from the photo to a **real HTML transcript**: cream `--paper` sheet, slight 0.5° rotation, a soft realistic shadow, faint ruled lines, a typewriter/monospace-ish feel built with General Sans at 500 plus `font-variant-numeric: tabular-nums`. Rows:
   | Course | Grade |
@@ -197,16 +204,16 @@ Section heights below are scroll distances for pinned sections (`end: "+=X"`). T
 - **Sky color:** scrub from the desk's dark tone through deep dawn blues to the pale peach at the top of `clouds-above-back.webp` (`--dawn-0` → `--rise-1` … `--rise-5` → `--sky-peach`). No grey or slate tones.
 - **One line of text, mid-climb, centered-left, `h2`, `--snow`:**
   > It gets clearer from up here.
-  It reveals at 35% and fades out by 65%. The clouds thin out while it's on screen.
+  It reveals at 30% and fades out from 63% to 69% (was 35% and 57–65%; lengthened at your request, so it's fully shown for about 0.6 of a screen more scrolling). It's gone before the nav switches to ink at 69.5%. The clouds thin out around it while it's on screen (now 25–70%).
 - End state: the camera breaks through the top of the clouds into bright, calm, warm light; the last frame is Scene 5's first.
 
-### Scene 5: Above the clouds (features, each pinned `+=120%`)
+### Scene 5: Above the clouds (features, each pinned `+=85%`; was `+=120%`, shortened at your request)
 - **Background, built in layers for real depth** (the technique premium "floating on clouds" sites use):
   1. `--sun-0` cream sky with a soft `--sun-1` horizon glow (CSS).
   2. `/assets/clouds-above-back.webp`: distant sea of clouds, moves slowly (`yPercent` about -10 across the scene).
   3. **The feature screenshot**, sitting *between* the cloud layers.
   4. `/assets/clouds-above-front.webp`: transparent cloud wisps in front, moving faster (`yPercent` about -35), that **overlap the bottom 15–25% of the screenshot**, so it looks like it's rising out of the clouds rather than sitting on a photo.
-- Each feature rises with the front clouds parting around it, then drifts up and away while the front clouds close over the next one.
+- Each feature rises with the front clouds parting around it, then drifts up and away while the front clouds close over the next one. These moves play at a fixed speed: the rise takes 0.9s and starts as the feature's stretch begins; the leave takes 0.6s and starts at 72% of it. Both reverse when you scroll back up. Only the cloud layers' drift is scrubbed.
 - **Three features, shown one at a time.** Each rises up out of the clouds, holds center-stage, then drifts up and away while the next rises. Never shown side by side.
 - **Each feature:** `h2` headline (left), one `body-lg` sentence (left, `--ink-soft`), and a **real screenshot of the actual My Futurely app UI** (right), floating with a soft, large, low-opacity shadow and a 16px radius. No device frames or fake phone mockups.
   - **Get the real screenshots yourself:** run the app, use Playwright to capture the relevant screens at 2× resolution, and save them to `/assets/ui/`. If a screen doesn't exist, tell me instead of faking it.
@@ -292,7 +299,7 @@ If you're unsure whether something is slop, it probably is. Choose the quieter o
 **Accessibility:**
 - Real semantic HTML: one `h1` (the hero headline), `h2` per scene. Decorative photos are `aria-hidden="true"` with empty `alt`, with the story told by the text.
 - Contrast ≥ 4.5:1 for body text on every background, including mid-transition.
-- Visible focus states (2px outline, offset 3px). Everything is keyboard-reachable.
+- Visible focus states (2px outline, offset 3px). Everything is keyboard-reachable. Tabbing to the nav shows it, even mid-page, so "Start your plan" is always one Tab away. The scroll keys are left alone when focus is in a form field, a button or a widget.
 
 **Performance:**
 - Lighthouse performance ≥ 85 on desktop. No layout shift from fonts or images (set dimensions).
@@ -509,6 +516,37 @@ All work is on `landing-redesign` as uncommitted changes. Nothing is committed o
   - Title contrast against the clouds behind it is at least 3.7:1, against at least 3:1 needed for large text.
   - Scrolling back up and fast jumps restore the same state. The sky is still correct at every checkpoint.
 
+- **Scroll speed cap, fixed-speed entrances and snapping** (not committed yet):
+  - **New `app/_landing/scrollGovernor.ts`, wired up in `Landing.tsx`:**
+    - Lenis eases toward its target (expo-out, 1.2s). Because that ease restarts on every input, its speed is about 5.8/s × how far the target is ahead. So capping that lead at 0.22 viewport caps the speed at 1.3 viewports per second (first set to 1, raised at your request).
+    - Wheel input beyond the cap is queued, up to half a viewport. Anything past that is dropped, so a hard flick travels less, never faster.
+    - Keys are queued and fed in on GSAP's ticker under the same cap. A held arrow queues at most ¼ viewport ahead, Page Down/Space at most one page, so letting go stops the page promptly.
+  - **Snap points:** registered by each scene in `motion.ts` (`registerSnaps`, `scrollAt`):
+    - Scene 2: transcript landed (t=46), insight complete (t=78).
+    - Scene 3: each object centred.
+    - Scene 5: each feature at 42% of its stretch.
+  - **Scene 5:** the scrubbed rise and leave are replaced by a small state machine (below / in / above, with 2% hysteresis). Each state plays fixed-speed tweens: the shot rises 0.9s, the text follows 0.15s later (its sentence over 0.8s), the leave takes 0.6s, and the wisps part and close as tweens. The back and front cloud drift and the final fade stay scrubbed. Scene 1–2 and Scene 4 text reveals and the Scene 3 drops were already fixed-speed.
+  - **Unchanged:** reduced motion. There's no Lenis there, so the governor never starts; Page Down, Space and Tab behave natively.
+  - **Checked at 1440×900, holding ↓ from top to bottom:**
+    - It took 12.2s, with a top speed of 1.31 viewports/s (over 0.5s windows).
+    - Time spent per scene: desk 3.0s, path 4.6s, rise 2.5s, features 4.7s.
+    - **Cap only on the first run-through (your request):**
+      - First visit: holding ↓ tops out at 1.3 viewports/s, and a 4,000px flick moves about 1,100–1,500px.
+      - After an End jump: still capped (the flag isn't set).
+      - After holding ↓ to the bottom: the flag is set. In the same visit, the same flick then moves the full 4,000px.
+      - Return visit (reload): starts uncapped.
+      - Holding ↓ once free runs at about 1.4–1.5 viewports/s. That's simply the key-repeat rate (40px per repeat), the same as before the cap existed.
+    - **Scene 4's line lasts longer (your request):** it reveals at 30% (was 35%) and fades from 63% to 69% (was 57–65%); the cloud thinning around it moves with it. Checked with screenshots across 31–66%: no cloud crosses it and it reads clearly on the sky until it fades.
+    - **Scene 2's insight made slower (your request):** the transcript → headline → chips stretch (written 45–80) is 1.5× longer in scroll. The push-in and the dim/handoff are unchanged; the pin grows from 250% to 294%. Checked: the sequence plays in the same order, the snap points follow the warp, and resizing mid-scene from 1280×800 to 1440×900 matches a fresh load (mean pixel difference 0.007/255).
+    - **Features made faster (your request):** pin 120% → 85% per feature, rise 1.2 → 0.9s, leave 0.8 → 0.6s, text delay 0.25 → 0.15s. Holding ↓ now spends 3.8s in Scene 5 (was 4.7s), every screenshot still rises fully, and the handoff into the ending is unchanged.
+    - Every screenshot rose fully (opacity ≥ 0.97), and screenshots along the way show each reveal and drop playing out.
+  - **Other checks:**
+    - A flick of 20 × 400px moved about 1,750px, at most 0.87 viewport/s (measured at the first cap of 1).
+    - One 100px notch moves 100px; one 300px notch moves 300px.
+    - Stepping down in 300px notches never gets pulled back (an earlier version, which snapped both ways within 0.3 viewport, trapped it at one point). Snaps only ever glide forward, 80–200px.
+    - Tab reaches "Start your plan" mid-page.
+    - No console errors. Typecheck and lint clean.
+
 ### Next
 - **Your review** of the whole page in the browser, with and without reduced motion.
 - **The demo account’s real-looking Canvas data** (see open issues), if you want it gone from the app as well as from the landing page.
@@ -516,6 +554,11 @@ All work is on `landing-redesign` as uncommitted changes. Nothing is committed o
 - **`clouds-above-front.webp`** when it arrives, then a timing pass for Scene 5's wisps.
 
 ### Open issues and deviations
+- **Scrollbar dragging isn't speed-capped.** It's native, and capping it would mean fighting the pointer. The entrances that play at their own speed still complete when it's used, and snapping waits until the pointer is released.
+- **Home/End jump** straight to the top or bottom instead of travelling there at the capped speed.
+- **A very hard flick is partly dropped.** Anything beyond half a viewport over the cap is dropped rather than played back later, which would have kept the page moving after the reader stopped.
+- **Snapping only goes forward** (as GSAP's directional snap does), so stopping just past a rest point doesn't pull you back. There's one more rest point than asked for: Scene 2's insight complete.
+- **Scene 2's paper rearrange and GPA chart stay scrubbed.** They weren't on the list of things to make fixed-speed, and and the insight part of it is now 1.5× slower in scroll (see Scene 2).
 - **Login, sign up is taller than the screen:** at 1440×900, the student sign-up form runs to about 1280px, so the panel scrolls while the photo stays put. Its screenshot shows the top of the form, down to "School district".
 - **Login, errors sit above the button, not under each field.** The page has one shared error message, not one per field. Putting each error under its own field would mean changing the validation code, which section 15 rules out.
 - **Login, narrow screens:** mobile is on hold, so the only mobile rule is one media query: under 768px the photo hides and the form takes the full width. No mobile design or testing yet.

@@ -4,7 +4,7 @@ import Image from 'next/image'
 import { useRef } from 'react'
 import { gsap, ScrollTrigger, useGSAP } from '../gsap'
 import { LANDING_ASSETS, type AssetFlags, type AssetKey } from '../assets'
-import { EASE_CROSSFADE, EASE_ENTER, lineReveal, motionAllowed } from '../motion'
+import { EASE_CROSSFADE, EASE_ENTER, lineReveal, motionAllowed, registerSnaps, scrollAt } from '../motion'
 import Placeholder from '../Placeholder'
 
 /** Screenshots: 1440 wide at 2×. Classes and Colleges are the full 900px screen; Roadmap stops above its
@@ -34,18 +34,24 @@ const FEATURES: { title: string; body: string; shot: AssetKey; alt: string; size
 ]
 
 /**
- * Scene 5 (spec section 7): above the clouds, one feature at a time, pinned +=120% each.
+ * Scene 5 (spec section 7): above the clouds, one feature at a time, pinned +=85% each.
  * The section overlaps Scene 4's last viewport (CSS), so the pin starts as Scene 4's ends.
  * Layers, back to front: cream sky with a gold horizon glow, the distant cloud sea (slow), the
  * screenshot, and front wisps (faster) over the screenshot's lower fifth.
  * Each feature, over one unit of the timeline: rises out of the clouds while the front wisps part
- * around it, holds, then drifts up and away as the wisps close again. The last one leaves into the
+ * around it, holds, then drifts up and away as the wisps close again. The rise, text and exit play at
+ * their own speed when the timeline crosses ENTER_AT / LEAVE_FROM; the drift and fades stay scrubbed. The last one leaves into the
  * sunrise while Scene 7's copy of the same cloud photo is already in place behind it (SceneEnding).
  */
-const PIN_PER_FEATURE = 120
-const RISE_END = 0.38
-const TEXT_AT = 0.16
+const PIN_PER_FEATURE = 85
+/** Timeline units (one per feature): in view from ENTER_AT to LEAVE_FROM; the snap rests at SNAP_AT. */
+const ENTER_AT = 0.04
 const LEAVE_FROM = 0.72
+const SNAP_AT = 0.42
+/** Fixed-speed entrances and exits, in seconds. */
+const RISE_S = 0.9
+const LEAVE_S = 0.6
+const TEXT_DELAY_S = 0.15
 const HYSTERESIS = 0.02
 const SHOT_RISE_VH = 38
 const SHOT_LEAVE_VH = 34
@@ -76,28 +82,68 @@ export default function SceneFeatures({ assets }: { assets: AssetFlags }) {
     const items = q('.s-feat__item') as HTMLElement[]
     const [wispL, wispR] = q('.s-feat__wisp') as HTMLElement[]
     const vh = (n: number) => () => (n * window.innerHeight) / 100
-    const vw = (n: number) => () => (n * window.innerWidth) / 100
 
     const showStage = (self: ScrollTrigger) => gsap.set(stage, { autoAlpha: self.progress > 0 ? 1 : 0 })
     const layers = q('.s-feat__back, .s-feat__front, .s-feat__glow, .s-feat__asset')
     // The photo is already in exactly this place at Scene 4's last frame (RiseSea), so it starts fully in.
     const fadeIn = layers.filter(l => !l.classList.contains('s-feat__back--photo'))
 
-    const texts = items.map(item => {
+    // Each feature moves between three states at its own speed (not scrubbed), so its rise, text and
+    // exit always play out in full, even when the page is scrolled past fast. Scrolling back reverses them.
+    type State = 'below' | 'in' | 'above'
+    const features = items.map(item => {
+      const shot = item.querySelector<HTMLElement>('.s-feat__shot')!
+      const text = item.querySelector<HTMLElement>('.s-feat__text')!
       const title = item.querySelector<HTMLElement>('.lp-h2')!
       const body = item.querySelector<HTMLElement>('.s-feat__body')!
       const reveal = lineReveal(title)
-      const enter = gsap.fromTo(body, { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 1.1, ease: EASE_ENTER, delay: 0.25, paused: true })
-      let shown = false
+      const enter = gsap.fromTo(body, { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.8, ease: EASE_ENTER, delay: TEXT_DELAY_S, paused: true })
+      gsap.set(shot, { y: vh(SHOT_RISE_VH)(), opacity: 0 })
+      let state: State = 'below'
       return {
-        set(show: boolean) {
-          if (show === shown) return
-          shown = show
-          if (show) { reveal.play(); enter.timeScale(1).play() } else { reveal.reverse(); enter.timeScale(1.6).reverse() }
+        get state() { return state },
+        set(next: State) {
+          if (next === state) return
+          const from = state
+          state = next
+          if (next === 'in') {
+            gsap.to(shot, { y: 0, opacity: 1, duration: RISE_S, ease: EASE_ENTER, overwrite: 'auto' })
+            gsap.to(text, { y: 0, opacity: 1, duration: from === 'above' ? LEAVE_S : 0.01, ease: EASE_CROSSFADE, overwrite: 'auto' })
+            reveal.play(); enter.timeScale(1).play()
+          } else if (next === 'above') {
+            gsap.to(shot, { y: vh(-SHOT_LEAVE_VH)(), opacity: 0, duration: LEAVE_S, ease: EASE_CROSSFADE, overwrite: 'auto' })
+            gsap.to(text, { y: -TEXT_LEAVE_PX, opacity: 0, duration: LEAVE_S, ease: EASE_CROSSFADE, overwrite: 'auto' })
+          } else {
+            gsap.to(shot, { y: vh(SHOT_RISE_VH)(), opacity: 0, duration: LEAVE_S, ease: EASE_CROSSFADE, overwrite: 'auto' })
+            gsap.set(text, { y: 0, opacity: 1 })
+            reveal.reverse(); enter.timeScale(1.6).reverse()
+          }
         },
         revert: () => reveal.revert(),
       }
     })
+
+    // The wisps part while a feature is in view and close between features, also at their own speed.
+    let parted = false
+    const setParted = (next: boolean) => {
+      if (next === parted) return
+      parted = next
+      const go = (el: HTMLElement, x: number) => gsap.to(el, {
+        x: next ? (x * window.innerWidth) / 100 : 0, y: next ? (PART.y * window.innerHeight) / 100 : 0,
+        duration: next ? RISE_S : LEAVE_S, ease: next ? EASE_ENTER : EASE_CROSSFADE, overwrite: 'auto',
+      })
+      go(wispL, PART.lx)
+      go(wispR, PART.rx)
+    }
+
+    /** Feature i is in view from i + ENTER_AT until i + LEAVE_FROM of the (smoothed) timeline; going back
+     *  across either line needs HYSTERESIS more, so a feature never flickers on the boundary. */
+    const target = (t: number, i: number, current: State): State => {
+      const enterAt = i + ENTER_AT - (current === 'below' ? 0 : HYSTERESIS)
+      const leaveAt = i + LEAVE_FROM - (current === 'above' ? HYSTERESIS : 0)
+      if (t < enterAt) return 'below'
+      return t >= leaveAt ? 'above' : 'in'
+    }
 
     const tl = gsap.timeline({
       defaults: { ease: EASE_CROSSFADE },
@@ -114,37 +160,28 @@ export default function SceneFeatures({ assets }: { assets: AssetFlags }) {
       },
       onUpdate() {
         const t = tl.time()
-        texts.forEach((text, i) => {
-          if (t >= i + TEXT_AT) text.set(true)
-          else if (t < i + TEXT_AT - HYSTERESIS) text.set(false)
-        })
+        features.forEach((f, i) => f.set(target(t, i, f.state)))
+        setParted(features.some(f => f.state === 'in'))
       },
     })
 
-    const rise = RISE_END
     const leave = 1 - LEAVE_FROM
-    items.forEach((item, i) => {
-      const shot = item.querySelector('.s-feat__shot')
-      const text = item.querySelector('.s-feat__text')
-      tl.fromTo(shot, { y: vh(SHOT_RISE_VH), opacity: 0 }, { y: 0, opacity: 1, duration: rise }, i)
-      tl.to(wispL, { x: vw(PART.lx), y: vh(PART.y), duration: rise }, i)
-      tl.to(wispR, { x: vw(PART.rx), y: vh(PART.y), duration: rise }, i)
-
-      tl.to(shot, { y: vh(-SHOT_LEAVE_VH), opacity: 0, duration: leave }, i + LEAVE_FROM)
-      tl.fromTo(text, { y: 0, opacity: 1 }, { y: -TEXT_LEAVE_PX, opacity: 0, duration: leave, immediateRender: false }, i + LEAVE_FROM)
-      tl.to([wispL, wispR], { x: 0, y: 0, duration: leave }, i + LEAVE_FROM)
-    })
     const end = items.length
     // In: the wisps (and the placeholder sea, without the photo) fade in over the first part of the pin.
     tl.fromTo(fadeIn, { opacity: 0 }, { opacity: 1, duration: LAYERS_IN }, 0)
+    // The camera's own slow drift stays scrubbed.
     tl.fromTo(q('.s-feat__back'), { y: 0 }, { y: vh(DRIFT_VH.back), duration: end, ease: 'none' }, 0)
     tl.fromTo(q('.s-feat__front'), { y: 0 }, { y: vh(DRIFT_VH.front), duration: end, ease: 'none' }, 0)
     // The last feature leaves: these layers fade, uncovering Scene 7's identical cloud photo underneath.
     tl.to(layers, { opacity: 0, duration: leave }, end - leave)
+    tl.set({}, {}, end)
+
+    // Rest points for the gentle snap: each feature fully in view, midway through its hold.
+    const stopSnaps = registerSnaps(() => items.flatMap((_, i) => scrollAt(tl, i + SNAP_AT) ?? []))
 
     // Hidden until now (CSS), like Scene 3; the stage itself stays hidden until this pin starts.
     gsap.set(el, { visibility: 'visible' })
-    return () => texts.forEach(t => t.revert())
+    return () => { stopSnaps(); features.forEach(f => f.revert()) }
   }, { scope: section })
 
   const placeholders = [
