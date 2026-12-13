@@ -44,3 +44,6 @@ next-env.d.ts
 .vercel
 .env*
 reference/
+
+# Local-only design files and data backups (contains real student data; never commit)
+design-assets/
