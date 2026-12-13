@@ -75,12 +75,19 @@ describe('calculateFinalNeeded — worked example 88, 91, 85 with a 15% final', 
 })
 
 describe('final-exam rules in the prompts', () => {
-  it('quick chat and Agent Mode must ask for the weight and state the formula', async () => {
+  it('quick chat and Agent Mode must ask for the weight and give the result without the working', async () => {
     const { buildToolLoopSystemPrompt, TOOL_DEFINITIONS } = await import('../toolDefinitions')
+    const { buildChatSystemPrompt } = await import('../../../agent/prompts/chat.prompt')
     const quick = buildToolLoopSystemPrompt(true)
     expect(quick).toMatch(/ask for it/)
     expect(quick).toMatch(/never assume a weight/)
-    expect(quick).toMatch(/state the formula/)
+    for (const prompt of [quick, buildChatSystemPrompt('USER')]) {
+      expect(prompt).toMatch(/Do not show the formula or the steps unless the student asks/)
+    }
+    const { buildGpaSystemPrompt } = await import('../../../agent/prompts/gpa.prompt')
+    for (const prompt of [buildChatSystemPrompt('USER'), buildGpaSystemPrompt('USER')]) {
+      expect(prompt).toMatch(/Do not show the calculation or the steps unless the student asks/)
+    }
     const def = TOOL_DEFINITIONS.find(t => t.function.name === 'calculate_final_needed')!
     expect(def.function.parameters?.required).toContain('examWeightPercent')
   })

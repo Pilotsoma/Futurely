@@ -1,13 +1,13 @@
 'use client'
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, Suspense } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, Suspense } from 'react'
 import Link from 'next/link'
 import { useReducedMotion } from 'framer-motion'
 import './chat.css'
 import { api } from '../../../lib/api'
 import { renderRichMarkdown } from './markdown'
 import { usePerformanceMode } from '../../../lib/performanceMode'
-import { useAiChat, AGENT_MSG_PREFIX, TOOL_FALLBACK_LABELS, type ChatSession, type LiveAnswer } from '../../../components/providers/AiChatProvider'
+import { useAiChat, toChatHistory, AGENT_MSG_PREFIX, TOOL_FALLBACK_LABELS, type ChatSession, type LiveAnswer } from '../../../components/providers/AiChatProvider'
 import { StatusLine, StreamingMarkdown, useStatusSwap } from './live'
 import { AnswerActions, StepSummary } from './answer'
 import { useAgentSession } from '../../../components/agent/useAgentSession'
@@ -106,6 +106,46 @@ function AgentLiveTurn({ toolNames, reduced, onStatus }: {
     <article className="ch-a enter">
       <div className="ch-nm">Futurely AI<span className="ch-ag">Agent</span></div>
       <StatusLine current={status.current} prev={reduced ? null : status.prev} />
+    </article>
+  )
+}
+
+// Agent Mode's answer arrives whole (the agent runs as a session, not a
+// stream), so it is typed out here the way the quick AI's streamed answer
+// appears: same fading text, same "Writing…" line. Short answers type at
+// about streaming speed; long ones finish within ~2.5s.
+const TYPE_TICK_MS = 28
+const TYPE_MAX_TICKS = 90
+
+function AgentTypingTurn({ text, reduced, onDone, onStatus }: {
+  text: string
+  reduced: boolean
+  onDone: () => void
+  onStatus: (label: string) => void
+}) {
+  const [shown, setShown] = useState(reduced ? text.length : 0)
+  const done = shown >= text.length
+  const status = useStatusSwap('Writing…')
+  useEffect(() => { onStatus(status.current) }, [status.current, onStatus])
+
+  useEffect(() => {
+    if (done) { onDone(); return }
+    const step = Math.max(4, Math.ceil(text.length / TYPE_MAX_TICKS))
+    const t = setTimeout(() => {
+      let next = Math.min(text.length, shown + step)
+      // End on a word boundary so words don't appear in pieces.
+      const space = text.indexOf(' ', next)
+      if (space !== -1 && space - next < 12) next = space + 1
+      setShown(next)
+    }, TYPE_TICK_MS)
+    return () => clearTimeout(t)
+  }, [shown, done, text, onDone])
+
+  return (
+    <article className="ch-a enter">
+      <div className="ch-nm">Futurely AI<span className="ch-ag">Agent</span></div>
+      <StreamingMarkdown text={text.slice(0, shown)} reduced={reduced} />
+      {!done && <StatusLine current={status.current} prev={reduced ? null : status.prev} />}
     </article>
   )
 }
@@ -307,13 +347,15 @@ function AIChatInner() {
 
   // In agent mode the send button starts an agent session instead of the
   // regular api.chat() call.  We store the user's message here so the
-  // completion effect below can persist the full Q&A pair.
+  // completion effect below can persist the full Q&A pair. The chat so far
+  // (Quick AI and Agent turns alike) goes with it so a follow-up is read
+  // in context.
   async function handleAgentSend(text: string) {
     const msg = text.trim()
     if (!msg) return
     setInput('')
     setLastAgentUserMsg(msg)
-    await startSession('CHAT', msg)
+    await startSession('CHAT', msg, toChatHistory(messages))
   }
 
   async function handleConfirmAgent(confirmed: boolean) {
@@ -331,17 +373,30 @@ function AIChatInner() {
   // the agent hook so the live agentPhase blocks disappear and the normal
   // messages.map() rendering takes over, which already handles the Agent badge
   // via isAgentMessage / stripAgentPrefix on the stored AGENT_MSG_PREFIX tag.
+  // The answer is typed out first (AgentTypingTurn), then saved.
+  const [agentTypedText, setAgentTypedText] = useState<string | null>(null)
+  const agentAnswerReady = agentPhase === 'completed' && !!agentFinalResponse && !!lastAgentUserMsg
   useEffect(() => {
-    if (agentPhase === 'completed' && agentFinalResponse && lastAgentUserMsg) {
-      persistAgentTurn(lastAgentUserMsg, agentFinalResponse, { tools: agentToolNames, ms: agentDurationMs ?? 0 })
+    if (agentAnswerReady && agentTypedText === agentFinalResponse) {
+      persistAgentTurn(lastAgentUserMsg!, agentFinalResponse!, { tools: agentToolNames, ms: agentDurationMs ?? 0 })
+      pendingAgentTurn.current = null
       setLastAgentUserMsg(null)
+      setAgentTypedText(null)
       resetAgent()
     }
-  }, [agentPhase, agentFinalResponse, lastAgentUserMsg, persistAgentTurn, resetAgent, agentToolNames, agentDurationMs])
+  }, [agentAnswerReady, agentTypedText, agentFinalResponse, lastAgentUserMsg, persistAgentTurn, resetAgent, agentToolNames, agentDurationMs])
+
+  // Leaving the page while the answer is still typing must not lose it.
+  const pendingAgentTurn = useRef<(() => void) | null>(null)
+  pendingAgentTurn.current = agentAnswerReady
+    ? () => persistAgentTurn(lastAgentUserMsg!, agentFinalResponse!, { tools: agentToolNames, ms: agentDurationMs ?? 0 })
+    : null
+  useEffect(() => () => { pendingAgentTurn.current?.() }, [])
+  const finishAgentTyping = useCallback(() => setAgentTypedText(agentFinalResponse ?? null), [agentFinalResponse])
 
   const isEmpty = isEmptyView
   const agentActive = agentPhase !== 'idle'
-  const busy = sending || agentPhase === 'running' || agentPhase === 'awaiting_confirm'
+  const busy = sending || agentPhase === 'running' || agentPhase === 'awaiting_confirm' || agentAnswerReady
   const groups = useMemo(() => groupSessions(sessions), [sessions])
   const sync = syncPhrase(syncedAt)
 
@@ -480,9 +535,23 @@ function AIChatInner() {
                 )
               })}
 
+              {/* Agent session: the question, shown in the chat until the turn is saved */}
+              {agentActive && lastAgentUserMsg && <div className="ch-u enter">{lastAgentUserMsg}</div>}
+
               {/* Agent session: running */}
               {agentPhase === 'running' && (
                 <AgentLiveTurn toolNames={agentToolNames} reduced={prefersReducedMotion} onStatus={setStatusText} />
+              )}
+
+              {/* Agent session: finished — type the answer out, then it's saved */}
+              {agentAnswerReady && (
+                <AgentTypingTurn
+                  key={agentFinalResponse!}
+                  text={agentFinalResponse!}
+                  reduced={!!prefersReducedMotion}
+                  onDone={finishAgentTyping}
+                  onStatus={setStatusText}
+                />
               )}
 
               {/* Agent session: waiting for the student to approve a change */}

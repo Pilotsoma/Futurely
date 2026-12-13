@@ -859,7 +859,7 @@ describe('AgentOrchestrator — tier classification (Feature 2)', () => {
 
     // Classifier must be invoked exactly ONCE regardless of how many LLM turns run.
     expect(mockAnalyze).toHaveBeenCalledTimes(1)
-    expect(mockAnalyze).toHaveBeenCalledWith(BASE_OPTS.userMessage)
+    expect(mockAnalyze).toHaveBeenCalledWith(BASE_OPTS.userMessage, [])
   })
 
   it('passes the resolved tier to every createTieredChatCompletion call including synthesis', async () => {
@@ -1438,5 +1438,45 @@ describe('AgentOrchestrator — current date/time injection (Suite 6)', () => {
     const context = buildCurrentDateContext()
 
     expect(context).toContain('00:00 UTC')
+  })
+})
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Suite: earlier turns of the chat
+//
+// A follow-up such as "The final is 15%" only makes sense next to the question
+// before it, so the agent must see the chat so far, ahead of the new message.
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe('AgentOrchestrator — chat history', () => {
+  const history = [
+    { role: 'user' as const, content: 'What do I need on my APES final to get an A?' },
+    { role: 'assistant' as const, content: 'What percent of your semester grade is the final?' },
+  ]
+
+  it('puts earlier turns before the new message and classifies with them', async () => {
+    mockCreateTieredChatCompletion.mockResolvedValueOnce(
+      makeLlmResponse({ finishReason: 'stop', content: 'You need an 84.' }),
+    )
+
+    await runAgentOrchestrator({ ...BASE_OPTS, userMessage: 'The final is 15%', history })
+
+    const messages = mockCreateTieredChatCompletion.mock.calls[0][1].messages as Array<{ role: string; content: string }>
+    expect(messages.map(m => m.role)).toEqual(['system', 'user', 'assistant', 'user'])
+    expect(messages[1].content).toBe(history[0].content)
+    expect(messages[2].content).toBe(history[1].content)
+    expect(messages[3].content).toBe('The final is 15%')
+    expect(mockAnalyze).toHaveBeenCalledWith('The final is 15%', history)
+  })
+
+  it('sends only the new message when there is no history', async () => {
+    mockCreateTieredChatCompletion.mockResolvedValueOnce(
+      makeLlmResponse({ finishReason: 'stop', content: 'Hi.' }),
+    )
+
+    await runAgentOrchestrator(BASE_OPTS)
+
+    const messages = mockCreateTieredChatCompletion.mock.calls[0][1].messages as Array<{ role: string }>
+    expect(messages.map(m => m.role)).toEqual(['system', 'user'])
   })
 })

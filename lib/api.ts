@@ -1368,10 +1368,10 @@ export const api = {
 
   // ── AI Agent sessions ─────────────────────────────────────────────────────
 
-  startAgentSession: (module: AgentModule, userMessage?: string) =>
+  startAgentSession: (module: AgentModule, userMessage?: string, history?: Array<{ role: 'user' | 'assistant'; content: string }>) =>
     request<{ sessionId: number; status: 'RUNNING' }>('/api/ai/agent/session', {
       method: 'POST',
-      body: JSON.stringify({ module, userMessage }),
+      body: JSON.stringify({ module, userMessage, ...(history && history.length > 0 ? { history } : {}) }),
     }),
 
   getAgentSession: (sessionId: number) =>

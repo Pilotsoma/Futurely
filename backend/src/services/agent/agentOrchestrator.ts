@@ -50,6 +50,7 @@ import { buildGpaSystemPrompt } from './prompts/gpa.prompt'
 import { buildRoadmapSystemPrompt } from './prompts/roadmap.prompt'
 import { buildChatSystemPrompt } from './prompts/chat.prompt'
 import { chatIntentRouter } from '../../services/ai/intentRouter'
+import type { ChatTurn } from '../../services/ai/intentRouter'
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -77,6 +78,8 @@ export interface OrchestratorOptions {
   module: AgentModule
   trigger: AgentTrigger
   userMessage: string
+  /** Earlier turns of the same chat, oldest first, already validated and capped by the route. */
+  history?: ChatTurn[]
   ipAddress: string
 }
 
@@ -401,6 +404,7 @@ async function makeFinalSynthesisCall(
  */
 export async function runAgentOrchestrator(opts: OrchestratorOptions): Promise<void> {
   const { sessionId, module, trigger, userMessage, ipAddress } = opts
+  const history = opts.history ?? []
 
   // Assemble the full system prompt: static module instructions + a freshly
   // computed date/time context injected at request time so the model always
@@ -439,12 +443,14 @@ export async function runAgentOrchestrator(opts: OrchestratorOptions): Promise<v
   // chatIntentRouter.analyze() never throws; it catches internally and fails open.
   let sessionTier: ChatTier | undefined
   if (userMessage.trim().length > 0) {
-    const intentAnalysis = await chatIntentRouter.analyze(userMessage)
+    const intentAnalysis = await chatIntentRouter.analyze(userMessage, history)
     sessionTier = resolveTierForScore(intentAnalysis.complexityScore)
   }
 
   // Conversation history (excludes the system message — prepended on each call).
+  // Earlier turns of the chat come first so a follow-up is read in context.
   const conversationMessages: ChatCompletionMessageParam[] = [
+    ...history.map((h): ChatCompletionMessageParam => ({ role: h.role, content: h.content })),
     { role: 'user', content: userMessage.trim().length > 0 ? userMessage : 'Hello' },
   ]
 
@@ -479,7 +485,16 @@ export async function runAgentOrchestrator(opts: OrchestratorOptions): Promise<v
         const fallback = finalText.length > 0
           ? finalText + '\n\n(I encountered an issue retrieving more information. The above is what I was able to gather.)'
           : buildFallback(module)
-        await completeSession(sessionId, fallback, 'FAILED', 'LLM call failed')
+        // errorMessage is shown to the student as is, so it must be plain words.
+        const busy = llmErr instanceof Error && llmErr.constructor.name === 'RateLimitError'
+        await completeSession(
+          sessionId,
+          fallback,
+          'FAILED',
+          busy
+            ? 'The AI is busy right now. Try again in a minute.'
+            : "The AI couldn't answer just now. Try again in a minute.",
+        )
         return
       }
 

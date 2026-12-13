@@ -54,6 +54,22 @@ export interface ChatSession {
 // so it follows them across devices — it used to live only in localStorage,
 // which meant a fresh browser/machine always started with an empty history.
 
+/**
+ * The chat so far as the AI sees it: the last 10 turns, oldest first, without
+ * failed answers or the internal Agent tag. Quick AI and Agent Mode both send
+ * this, so either mode can read a follow-up against what the other answered.
+ */
+export function toChatHistory(msgs: Msg[]): Array<{ role: 'user' | 'assistant'; content: string }> {
+  return msgs
+    .filter(m => !m.error)
+    .map(m => ({
+      role: m.role === 'ai' ? 'assistant' as const : 'user' as const,
+      content: m.text.startsWith(AGENT_MSG_PREFIX) ? m.text.slice(AGENT_MSG_PREFIX.length) : m.text,
+    }))
+    .filter(m => m.content.trim())
+    .slice(-10)
+}
+
 function newSessionId() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 }
@@ -135,10 +151,10 @@ interface AiChatContextValue {
   startNewChat: () => void
   openSession: (session: ChatSession) => void
   /**
-   * Persist a completed agent-mode turn to the server and update the active
-   * session in the sidebar.  The agentText is stored with AGENT_MSG_PREFIX
-   * prepended so that the rendering layer can detect and badge it correctly.
-   * Returns the new session id.
+   * Add a completed agent-mode turn to the open chat (starting one if none
+   * is open) and save it to the server. The agentText is stored with
+   * AGENT_MSG_PREFIX prepended so that the rendering layer can badge it.
+   * Returns the chat's session id.
    */
   persistAgentTurn: (userText: string, agentText: string, steps?: { tools: string[]; ms: number }) => string
 }
@@ -195,6 +211,12 @@ export function AiChatProvider({ children }: { children: React.ReactNode }) {
   // finishes and saves, but doesn't overwrite what's on screen.
   const activeIdRef = useRef<string | null>(null)
   useEffect(() => { activeIdRef.current = activeId }, [activeId])
+  // Latest messages and sessions, for persistAgentTurn, which can run after
+  // the page has unmounted (an answer still typing out when the student left).
+  const messagesRef = useRef<Msg[]>([])
+  useEffect(() => { messagesRef.current = messages }, [messages])
+  const sessionsRef = useRef<ChatSession[]>([])
+  useEffect(() => { sessionsRef.current = sessions }, [sessions])
 
   /** Sends `userMsg` after `prior` and streams the answer in. */
   const runTurn = useCallback(async (prior: Msg[], userMsg: Msg, sessionId: string, title: string): Promise<void> => {
@@ -258,10 +280,7 @@ export function AiChatProvider({ children }: { children: React.ReactNode }) {
     let final = null as { text: string; steps?: Msg['steps'] } | null
     let failed = false
     try {
-      const history = prior
-        .filter(m => !m.error && m.text.trim())
-        .slice(-10)
-        .map(m => ({ role: m.role === 'ai' ? 'assistant' as const : 'user' as const, content: m.text }))
+      const history = toChatHistory(prior)
       await api.chatStream(userMsg.text, history, ({ event, data }) => {
         if (event === 'stage') {
           const stage = data.stage
@@ -411,23 +430,26 @@ export function AiChatProvider({ children }: { children: React.ReactNode }) {
     void runTurn([], { id: newMsgId(), role: 'user', text: msg }, sessionId, title)
   }, [sending, runTurn])
 
-  // persistAgentTurn — saves a completed agent-mode exchange to the server
-  // and updates the running session list so the sidebar reflects it immediately.
-  // The AI text is stored with AGENT_MSG_PREFIX so that reopening the session
-  // via openSession() still renders the "Agent" badge in the message list.
+  // persistAgentTurn — adds a completed agent-mode exchange to the open chat
+  // (or starts one if none is open), so Quick AI and Agent turns share one
+  // conversation, and saves it to the server. The AI text is stored with
+  // AGENT_MSG_PREFIX so that reopening the session via openSession() still
+  // renders the "Agent" badge in the message list.
   const persistAgentTurn = useCallback((userText: string, agentText: string, steps?: { tools: string[]; ms: number }): string => {
-    const sessionId = newSessionId()
-    const title = userText.length > 40 ? userText.slice(0, 40) + '…' : userText
-    const userMsg: Msg = { id: Date.now().toString(), role: 'user', text: userText }
+    const userMsg: Msg = { id: newMsgId(), role: 'user', text: userText }
     const aiMsg: Msg = {
-      id: (Date.now() + 1).toString(),
+      id: newMsgId(),
       role: 'ai',
       text: AGENT_MSG_PREFIX + agentText,
       ...(steps ? { steps } : {}),
     }
-    const msgs: Msg[] = [userMsg, aiMsg]
-    // Update active session + live message list so the conversation is
-    // immediately visible through the normal messages.map() rendering path.
+    const newTitle = userText.length > 40 ? userText.slice(0, 40) + '…' : userText
+    const openId = activeIdRef.current
+    const sessionId = openId ?? newSessionId()
+    const msgs: Msg[] = openId ? [...messagesRef.current, userMsg, aiMsg] : [userMsg, aiMsg]
+    const title = (openId && sessionsRef.current.find(s => s.id === openId)?.title) || newTitle
+    activeIdRef.current = sessionId
+    messagesRef.current = msgs
     setActiveId(sessionId)
     setMessages(msgs)
     persistMessages(msgs, sessionId, title)

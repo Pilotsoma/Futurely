@@ -28,7 +28,8 @@ export interface UseAgentSessionReturn {
   toolNames: string[]
   /** How long the finished session took, from send to answer, in ms. */
   durationMs: number | null
-  startSession: (module: AgentModule, userMessage: string) => Promise<void>
+  /** `history` is the chat so far (oldest first), so the agent can read a follow-up in context. */
+  startSession: (module: AgentModule, userMessage: string, history?: Array<{ role: 'user' | 'assistant'; content: string }>) => Promise<void>
   confirmAction: (confirmed: boolean) => Promise<void>
   reset: () => void
 }
@@ -122,7 +123,7 @@ export function useAgentSession(): UseAgentSessionReturn {
   }, [])
 
   const startSession = useCallback(
-    async (module: AgentModule, userMessage: string): Promise<void> => {
+    async (module: AgentModule, userMessage: string, history?: Array<{ role: 'user' | 'assistant'; content: string }>): Promise<void> => {
       stopPolling()
       const newToken = Date.now()
       activeSessionRef.current = -newToken // provisional sentinel until we have a real id
@@ -137,7 +138,7 @@ export function useAgentSession(): UseAgentSessionReturn {
       setErrorMessage(null)
 
       try {
-        const { sessionId: id } = await api.startAgentSession(module, userMessage)
+        const { sessionId: id } = await api.startAgentSession(module, userMessage, history)
 
         // Another startSession or reset may have fired while the POST was in-flight.
         if (activeSessionRef.current !== -newToken) return

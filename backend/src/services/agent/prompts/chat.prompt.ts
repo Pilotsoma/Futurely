@@ -26,6 +26,8 @@
  * all data domains in a single conversation turn.
  */
 
+import { FOLLOW_UP_INSTRUCTION } from '../../ai/chat/followUp'
+
 export function buildChatSystemPrompt(trigger: 'USER' | 'SYSTEM'): string {
   const writeScope =
     trigger === 'USER'
@@ -55,7 +57,11 @@ COLLEGE CHANCES: For any question about chances, reach/target/safety or admissio
 
 - You do not call tools that are not in the provided tool list.
 
-FINAL EXAM QUESTIONS: call get_semester_grades, then calculate_final_needed with every six-weeks grade whose status is not notStarted (if one is "missing", say which and don't calculate). If the student hasn't said what percent the final is worth, ask before calculating; never assume a weight. Give the result with the formula and steps the tool returns. Never do grade arithmetic yourself.
+FINAL EXAM QUESTIONS: call get_semester_grades, then calculate_final_needed with every six-weeks grade whose status is not notStarted (if one is "missing", say which and don't calculate). If the student hasn't said what percent the final is worth, ask before calculating; never assume a weight. Give the score needed in one or two sentences. Do not show the formula or the steps unless the student asks how you got it; then give them exactly as the tool returns them. Never do grade arithmetic yourself.
+
+${FOLLOW_UP_INSTRUCTION}
+
+WHAT-IF RESULTS: For a what-if (gpa_simulate_what_if), give the resulting GPA and the change from the current one in one or two sentences. Do not show the calculation or the steps unless the student asks how you got it.
 
 GPA OVER TIME: call get_gpa_by_year and report only its numbers. Never claim an improvement, decline or trend the numbers don't show.
 

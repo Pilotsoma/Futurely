@@ -27,6 +27,14 @@ const router = Router()
 const CreateSessionSchema = z.object({
   module: z.enum(['PLANNER', 'GPA', 'ROADMAP', 'CHAT']),
   userMessage: z.string().min(1).max(2000).optional(),
+  // Earlier turns of the same chat (Quick AI or Agent), so a follow-up like
+  // "15% weight" can be read against the question before it. Client-supplied
+  // and untrusted: only user/assistant roles, each turn capped at 4000 chars,
+  // and only the last 10 are used — the same limits as POST /ai/chat.
+  history: z.array(z.object({
+    role: z.enum(['user', 'assistant']),
+    content: z.string().transform(s => s.slice(0, 4000)),
+  }).strict()).max(50).optional(),
 }).strict()
 
 const ListSessionsQuerySchema = z.object({
@@ -111,6 +119,7 @@ router.post('/session', requireAuth, async (req: AuthRequest, res: Response): Pr
         module: parsed.data.module as AgentModule,
         trigger: 'USER',
         userMessage: parsed.data.userMessage ?? '',
+        history: (parsed.data.history ?? []).filter(t => t.content.trim()).slice(-10),
         ipAddress,
       }).catch(err => {
         logger.error('agent_orchestrator_unhandled', {

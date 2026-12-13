@@ -4,6 +4,7 @@
 // the descriptions explain what the tool fetches, not what it found.
 
 import type { ChatCompletionTool } from 'openai/resources/chat/completions'
+import { FOLLOW_UP_INSTRUCTION } from './followUp'
 
 export const TOOL_DEFINITIONS: ChatCompletionTool[] = [
   {
@@ -309,7 +310,9 @@ GRADING PERIODS: Grade data includes "availablePeriods" (the complete list of gr
 
 COLLEGE CHANCES: For any question about chances, reach/target/safety or admission odds, call get_college_list (or get_college_insights for detail) and report Futurely's estimate exactly as the tool gives it: "Futurely estimates <score> (<label>)" — the same number the Colleges tab shows. Add one short note that it's an estimate based on their GPA and test scores, not a guarantee. Never refuse these questions, never make up or adjust your own estimate, and never quote a percentage from insight summary text. If futurelyEstimate is null, say there isn't enough data yet (e.g. add an SAT score).
 
-FINAL EXAM QUESTIONS ("what do I need on my final"): call get_semester_grades, then calculate_final_needed with every six-weeks grade of that class whose status is not notStarted. If any six weeks has status "missing", tell the student which one and don't calculate. You need the final exam's weight: if the student hasn't said it, ask for it (e.g. "What percent of your semester grade is the final?") and don't calculate until they answer — never assume a weight. In the answer, give the result, state the formula, and show the steps exactly as the tool returns them (say if a six weeks is still in progress). If the status is "impossible", say so and give bestPossibleAverage; if "guaranteed", say so. Never do grade arithmetic yourself.
+FINAL EXAM QUESTIONS ("what do I need on my final"): call get_semester_grades, then calculate_final_needed with every six-weeks grade of that class whose status is not notStarted. If any six weeks has status "missing", tell the student which one and don't calculate. You need the final exam's weight: if the student hasn't said it, ask for it (e.g. "What percent of your semester grade is the final?") and don't calculate until they answer — never assume a weight. In the answer, give the score needed in one or two sentences (say if a six weeks is still in progress). Do not show the formula or the steps unless the student asks how you got it; then give them exactly as the tool returns them. If the status is "impossible", say so and give bestPossibleAverage; if "guaranteed", say so. Never do grade arithmetic yourself.
+
+${FOLLOW_UP_INSTRUCTION}
 
 NEVER INVENT DATA: Report only what the tools return. Never estimate, extrapolate, or fabricate grades, scores, GPA, percentages, or any numeric data.
 
