@@ -35,6 +35,7 @@ import {
 } from './canvasClient'
 import { sendToUser } from '../../lib/websocket'
 import { SyncDeadlineError, beforeDeadline } from '../grades/syncFailure'
+import { completeStaleAssignments, staleOverdueCutoff } from '../../services/staleAssignments'
 
 const router = Router()
 
@@ -340,9 +341,17 @@ export async function syncCanvasConnections(
       courseMap.set(course.id, course.name)
     }
 
-    // Merge upcoming + overdue, dedup by name+course
+    // Merge upcoming + overdue, dedup by name+course (rows are keyed by title+subject).
+    // When a course reuses a name, keep the next one still to come, else the most recent
+    // past one, so the row doesn't jump between dates from sync to sync.
+    const nowMs = Date.now()
+    const rank = (a: { due_at: string | null }): number => {
+      if (!a.due_at) return Number.MAX_SAFE_INTEGER
+      const t = new Date(a.due_at).getTime()
+      return t >= nowMs ? t - nowMs : Number.MAX_SAFE_INTEGER / 2 + (nowMs - t)
+    }
     const seen = new Set<string>()
-    const allAssignments = [...upcomingAssignments, ...overdueAssignments].filter(a => {
+    const allAssignments = [...upcomingAssignments, ...overdueAssignments].sort((a, b) => rank(a) - rank(b)).filter(a => {
       const key = `${a.course_id}:${a.name}`
       if (seen.has(key)) return false
       seen.add(key)
@@ -358,9 +367,14 @@ export async function syncCanvasConnections(
         || submission.workflow_state === 'graded'
     }
 
+    const staleCutoff = staleOverdueCutoff()
+
     const upsertPayloads = allAssignments.map(assignment => {
-      const dueDate = assignment.due_at
-        ? new Date(assignment.due_at)
+      // Canvas due_at is an exact UTC instant; the planner shows it in the student's own
+      // timezone. With no due date, park it a week out, set once on first sync only.
+      const hasDueDate = Boolean(assignment.due_at)
+      const dueDate = hasDueDate
+        ? new Date(assignment.due_at as string)
         : new Date(Date.now() + SEVEN_DAYS_MS)
       // Only treat unlock_at as a span start when it's a distinct earlier day —
       // most Canvas assignments unlock the moment they're due, which isn't a span.
@@ -374,8 +388,12 @@ export async function syncCanvasConnections(
         startDate,
         dueDate,
         source: ASSIGNMENT_SOURCE.CANVAS,
-        completed: isSubmitted(assignment.submission),
-        completedAt: assignment.submission?.submitted_at ? new Date(assignment.submission.submitted_at) : null,
+        // Submitted on Canvas, or more than 60 days overdue: counts as done.
+        completed: isSubmitted(assignment.submission) || dueDate < staleCutoff,
+        completedAt: assignment.submission?.submitted_at
+          ? new Date(assignment.submission.submitted_at)
+          : dueDate < staleCutoff ? new Date() : null,
+        hasDueDate,
       }
     })
 
@@ -398,15 +416,20 @@ export async function syncCanvasConnections(
         await prisma.assignment.update({
           where: { id: existing.id },
           data: {
-            startDate: payload.startDate,
-            dueDate: payload.dueDate,
+            // An undated assignment keeps the date it got on first sync instead of
+            // sliding a week forward every time Canvas syncs.
+            ...(payload.hasDueDate && { startDate: payload.startDate, dueDate: payload.dueDate }),
             ...(payload.completed && { completed: true, completedAt: payload.completedAt ?? new Date() }),
           },
         })
       } else {
-        await prisma.assignment.create({ data: payload })
+        const { title, subject, startDate, dueDate, source, completed, completedAt } = payload
+        await prisma.assignment.create({ data: { userId, title, subject, startDate, dueDate, source, completed, completedAt } })
       }
     }
+
+    // Older synced rows that have since passed 60 days overdue.
+    await completeStaleAssignments(userId)
 
     // Send one summary notification for newly added Canvas assignments
     const newPayloads = upsertPayloads.filter(p => !existingKeys.has(`${p.title}::${p.subject}`))

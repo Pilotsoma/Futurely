@@ -237,6 +237,7 @@ export interface CanvasCourse {
 }
 
 export interface CanvasAssignment {
+  id?: number
   name: string
   due_at: string | null
   unlock_at: string | null
@@ -358,6 +359,32 @@ export async function fetchCanvasCourses(instanceUrl: string, token: string): Pr
   }
 }
 
+const MAX_PAGES = 10
+
+/** Next-page URL from Canvas's Link header, if any. */
+function nextPageUrl(link: unknown): string | null {
+  if (typeof link !== 'string') return null
+  for (const part of link.split(',')) {
+    const m = /<([^>]+)>\s*;\s*rel="next"/.exec(part)
+    if (m) return m[1]
+  }
+  return null
+}
+
+/** GET a Canvas list endpoint and follow its pagination (up to MAX_PAGES pages). */
+async function getAllPages<T>(url: string, headers: Record<string, string>): Promise<T[]> {
+  const out: T[] = []
+  let next: string | null = url
+  for (let page = 0; next && page < MAX_PAGES; page++) {
+    const res: { data: T[]; headers: Record<string, unknown> } = await axios.get<T[]>(next, { headers, timeout: 15_000 })
+    out.push(...res.data)
+    const candidate = nextPageUrl(res.headers?.link)
+    // Only follow pagination on the same Canvas host.
+    next = candidate && new URL(candidate).host === new URL(url).host ? candidate : null
+  }
+  return out
+}
+
 /**
  * Fetch upcoming assignments per-course as a fallback.
  * Used when the /users/self/upcoming_assignments endpoint returns 404.
@@ -373,9 +400,10 @@ async function fetchAssignmentsFromCourses(
 
   for (const courseId of courseIds) {
     try {
-      const url = `${base}/api/v1/courses/${courseId}/assignments?bucket=upcoming&include[]=submission&per_page=50&order_by=due_at`
-      const res = await axios.get<CanvasAssignment[]>(url, { headers, timeout: 15_000 })
-      assignments.push(...res.data)
+      // "future" is everything due after now; "upcoming" only covers the next week.
+      const url = `${base}/api/v1/courses/${courseId}/assignments?bucket=future&include[]=submission&per_page=100&order_by=due_at`
+      const list = await getAllPages<CanvasAssignment>(url, headers)
+      assignments.push(...list.map(a => ({ ...a, course_id: a.course_id ?? courseId })))
     } catch {
       logger.warn('Skipping course assignments — fetch failed', { instanceUrl, courseId })
     }
@@ -401,11 +429,12 @@ export async function fetchCanvasOverdueAssignments(
 
   for (const courseId of courseIds) {
     try {
-      const url = `${base}/api/v1/courses/${courseId}/assignments?bucket=past&include[]=submission&per_page=50&order_by=due_at`
-      const res = await axios.get<CanvasAssignment[]>(url, { headers, timeout: 15_000 })
-      for (const a of res.data) {
+      // Paginate: sorted oldest first, so a single page could miss the most recent ones.
+      const url = `${base}/api/v1/courses/${courseId}/assignments?bucket=past&include[]=submission&per_page=100&order_by=due_at`
+      const list = await getAllPages<CanvasAssignment>(url, headers)
+      for (const a of list) {
         if (a.due_at && new Date(a.due_at) >= threeMonthsAgo) {
-          assignments.push(a)
+          assignments.push({ ...a, course_id: a.course_id ?? courseId })
         }
       }
     } catch {
