@@ -1,0 +1,7 @@
+.lgd { max-width: 760px; margin: 0 auto; padding: 32px 20px 80px; font-family: var(--font-sans); line-height: 1.6; color: var(--ink, #0d1829); }
+.lgd-nav { display: flex; justify-content: space-between; margin-bottom: 32px; font-weight: 600; }
+.lgd-nav a { color: var(--primary, #1f4fd8); text-decoration: none; }
+.lgd h1 { font: 700 32px/1.2 var(--font-h); margin: 0 0 6px; }
+.lgd h2 { font: 600 18px/1.3 var(--font-h); margin: 28px 0 6px; }
+.lgd p { margin: 0 0 12px; }
+.lgd-meta { opacity: .7; font-size: 14px; }
