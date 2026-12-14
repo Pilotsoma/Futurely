@@ -5,7 +5,8 @@
    light-blue theme of every other page, and the dark theme too.
    ───────────────────────────────────────────────────────────────────────────── */
 
-.ch-shell {
+/* The floating panel (.fa-panel, components/layout/ai-panel.css) shares these tokens. */
+:is(.ch-shell, .fa-panel) {
   --c-bg: var(--bg);
   --c-surface: var(--surface);
   --c-ink: var(--text);
@@ -16,7 +17,9 @@
   --c-user: var(--b100);
   --c-accent: var(--blue);
   --c-error: #B4442F;
+}
 
+.ch-shell {
   display: grid;
   grid-template-columns: 300px minmax(0, 1fr);
   gap: 24px;
@@ -29,7 +32,7 @@
 }
 
 /* Dark theme: the tokens above already switch; only the tints need dark versions. */
-html[data-theme="dark"] .ch-shell {
+html[data-theme="dark"] :is(.ch-shell, .fa-panel) {
   --c-hover: rgba(255, 255, 255, 0.06);
   --c-user: rgba(255, 255, 255, 0.08);
 }
@@ -333,13 +336,13 @@ html[data-theme="dark"] .ch-new { background: #F4EAD5; color: #0D1829; box-shado
 
 /* ── Reduced motion (OS setting or the app's performance mode) ────────────── */
 @media (prefers-reduced-motion: reduce) {
-  .ch-shell *, .ch-shell *::before, .ch-shell *::after { animation: none !important; transition: none !important; }
+  :is(.ch-shell, .fa-panel) *, :is(.ch-shell, .fa-panel) *::before, :is(.ch-shell, .fa-panel) *::after { animation: none !important; transition: none !important; }
   .ch-dots i { opacity: .7; }
-  .ch-shell .status-shimmer { background: none; color: var(--c-ink-soft); }
+  :is(.ch-shell, .fa-panel) .status-shimmer { background: none; color: var(--c-ink-soft); }
 }
-.reduce-motion .ch-shell *, .reduce-motion .ch-shell *::before, .reduce-motion .ch-shell *::after { animation: none !important; transition: none !important; }
+.reduce-motion :is(.ch-shell, .fa-panel) *, .reduce-motion :is(.ch-shell, .fa-panel) *::before, .reduce-motion :is(.ch-shell, .fa-panel) *::after { animation: none !important; transition: none !important; }
 .reduce-motion .ch-dots i { opacity: .7; }
-.reduce-motion .ch-shell .status-shimmer { background: none; color: var(--c-ink-soft); }
+.reduce-motion :is(.ch-shell, .fa-panel) .status-shimmer { background: none; color: var(--c-ink-soft); }
 
 /* ── Narrow screens (mobile redesign is on hold; this keeps the page usable) ─ */
 @media (max-width: 1023.98px) {

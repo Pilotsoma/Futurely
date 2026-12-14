@@ -251,6 +251,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     router.push('/login')
   }
 
+  const toggleAi = useCallback(() => setAiOpen(o => !o), [])
+  const closeAi = useCallback(() => setAiOpen(false), [])
+
   if (!checked) return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', color: 'var(--text-muted)', fontSize: 14, flexDirection: 'column', gap: 10 }}>
       <motion.div
@@ -380,7 +383,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </AnimatePresence>
       </main>
 
-      {showAi && <AiPanel open={aiOpen} onToggle={() => setAiOpen(o => !o)} onClose={() => setAiOpen(false)} />}
+      {showAi && <AiPanel open={aiOpen} onToggle={toggleAi} onClose={closeAi} firstName={rawName ? fullName.split(' ')[0] : null} />}
     </div>
     </AiChatProvider>
   )
