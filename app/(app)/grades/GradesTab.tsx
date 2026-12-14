@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { api } from '@/lib/api'
-import ClassWhatIf, { nextHypId, tryableAssignment, type Hyp } from './ClassWhatIf'
+import ClassWhatIf, { nextHypId, tryableAssignment, type Hyp, type WeightTry } from './ClassWhatIf'
 import { CloseIcon7 } from '@/components/v7/icons'
 import { TabControl } from './classes-context'
 import { DEFAULT_WEIGHTS, catKey, normalizeCat, type CourseLevel } from './gpa-math'
@@ -158,6 +158,26 @@ function assignmentScore(a: Assignment): number | null {
   }
   if (a.score !== null) return a.score
   return null
+}
+
+/** The class with the weights being tried in its What if card, so its makeup and list show them. */
+function withWeightTry(c: Course, tried: WeightTry | undefined): Course {
+  const entries = Object.entries(tried ?? {})
+  if (entries.length === 0) return c
+  const next: Record<string, number> = { ...(c.categoryWeights ?? {}) }
+  // With no portal weights, the others keep the usual split the card shows for them.
+  if (Object.keys(next).length === 0) {
+    for (const a of c.scores) {
+      const std = normalizeCat(a.category ?? '')
+      if (std) next[std] = DEFAULT_WEIGHTS[std]
+    }
+  }
+  for (const [key, w] of entries) {
+    const names = Object.keys(next).filter(n => (normalizeCat(n) ?? n.trim()) === key)
+    if (names.length) names.forEach(n => { next[n] = w })
+    else next[key] = w
+  }
+  return { ...c, categoryWeights: next }
 }
 
 // ── Grade makeup: each category's weight and the average in it ──────────────
@@ -422,6 +442,8 @@ export default function GradesTab() {
   const [savedLevels, setSavedLevels] = useState<Record<string, CourseLevel>>({})
   // What-if tries per class, shared by its assignment list and its "What if I score…" card.
   const [tries, setTries] = useState<Record<number, Hyp[]>>({})
+  // Category weights being tried per class, shared the same way.
+  const [weightTries, setWeightTries] = useState<Record<number, WeightTry>>({})
   const settersFor = (i: number): React.Dispatch<React.SetStateAction<Hyp[]>> =>
     action => setTries(prev => ({ ...prev, [i]: typeof action === 'function' ? action(prev[i] ?? []) : action }))
   const courses = useMemo(() => withSchedule(rawCourses, schedule), [rawCourses, schedule])
@@ -502,6 +524,7 @@ export default function GradesTab() {
     loadPeriod(p)
     setActive(0)
     setTries({})
+    setWeightTries({})
   }
 
   const rows: Row[] = useMemo(() => courses.map(c => {
@@ -550,7 +573,11 @@ export default function GradesTab() {
   }
 
   function detail(r: Row, i: number) {
-    const { c } = r
+    const weightTry = weightTries[i] ?? {}
+    const tried = Object.keys(weightTry).length > 0
+    // The class as the student is trying it: the makeup bar and the list show the tried weights.
+    const c = tried ? withWeightTry(r.c, weightTry) : r.c
+    const mk = tried ? makeup(c) : { cats: r.cats, assumed: r.assumed }
     const contact = contactFor(c.teacher)
     const room = roomLabel(c.room) || (contact ? roomLabel(contact.room) : '')
     const letter = letterFromAvg(c.average)
@@ -584,7 +611,7 @@ export default function GradesTab() {
           </div>
         </header>
 
-        <Makeup cats={r.cats} assumed={r.assumed} />
+        <Makeup cats={mk.cats} assumed={mk.assumed} />
 
         <div className="cg-db">
           <div className="cg-list">
@@ -606,11 +633,13 @@ export default function GradesTab() {
               courseName={c.name}
               average={Number.isFinite(r.avg) ? r.avg : 0}
               assignments={c.scores}
-              categoryWeights={c.categoryWeights}
+              categoryWeights={r.c.categoryWeights}
               semester={semester}
               savedLevels={savedLevels}
               hyps={hyps}
               setHyps={setHyps}
+              weightTry={weightTry}
+              setWeightTry={w => setWeightTries(prev => ({ ...prev, [i]: w }))}
             />
             <AiOnly>
               <div className="cg-ask">

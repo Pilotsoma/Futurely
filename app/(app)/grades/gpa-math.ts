@@ -104,7 +104,7 @@ export function assignmentPercent(a: ExistingAssignment): number | null {
  * A category's weight: the portal's, matched by name or by Daily/Minor/Major;
  * else the usual split for those three; else null when nothing is known.
  */
-function weightFor(key: string, categoryWeights: Record<string, number> | undefined): number | null {
+export function weightFor(key: string, categoryWeights: Record<string, number> | undefined): number | null {
   const w = categoryWeights ?? {}
   if (key in w) return w[key]
   const std = normalizeCat(key)
@@ -134,6 +134,8 @@ export function classAverageWith(
   currentAverage: number,
   /** New percent for graded assignments, keyed by their index in `existing`. */
   overrides?: ReadonlyMap<number, number>,
+  /** Category weights (0 to 1) being tried, keyed by catKey, for the projected side only. */
+  simWeights?: Readonly<Record<string, number>>,
 ): { simAvg: number; firstInCat: string[] } {
   const existingByCat = new Map<string, number[]>()
   const simByCat = new Map<string, number[]>()
@@ -157,20 +159,22 @@ export function classAverageWith(
   const fallback = known.length ? known.reduce((s, w) => s + w, 0) / known.length : 1
   const weightOf = (c: string) => weightFor(c, categoryWeights) ?? fallback
 
-  const weighted = (byCat: Map<string, number[]>): number | null => {
+  const simWeightOf = (c: string) => simWeights?.[c] ?? weightOf(c)
+
+  const weighted = (byCat: Map<string, number[]>, wOf: (c: string) => number): number | null => {
     let num = 0
     let den = 0
     for (const [cat, g] of byCat) {
       if (g.length === 0) continue
-      const w = weightOf(cat)
+      const w = wOf(cat)
       num += w * mean(g)
       den += w
     }
     return den > 0 ? num / den : null
   }
 
-  const before = weighted(existingByCat)
-  const after = weighted(simByCat)
+  const before = weighted(existingByCat, weightOf)
+  const after = weighted(simByCat, simWeightOf)
   if (after === null) return { simAvg: currentAverage, firstInCat }
   return { simAvg: before === null ? after : currentAverage + (after - before), firstInCat }
 }
