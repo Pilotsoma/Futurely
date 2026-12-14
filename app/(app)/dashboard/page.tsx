@@ -13,7 +13,7 @@ import {
 } from '@/components/v7/icons'
 import './today.css'
 import {
-  STREAK_MILESTONES, addDays, classKey, dayHeading, dueWord, firstNameOf, greetingWord, minutesLabel, normName,
+  STREAK_MILESTONES, addDays, classKey, dayHeading, dueWord, firstNameOf, greeting, minutesLabel, normName,
   priorityRank, sameClass, sameDay, shortClass, startOfDay, streakBar, streakEncouragement, timeLabel,
   type Assignment, type StreakBar,
 } from './helpers'
@@ -569,7 +569,7 @@ export default function DashboardPage() {
       <div className="t7-hello">
         <div className="td-hello-l">
           <p className="t7-dt td-eyebrow">{dateLine}</p>
-          <h1>Good {greetingWord(now)}, {firstName}</h1>
+          <h1>{greeting(now)}, {firstName}</h1>
           <Link href="/planner" className="td-nn" aria-label={stripLabel}>
             {nowItem ? (
               <>

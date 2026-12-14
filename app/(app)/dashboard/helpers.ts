@@ -79,15 +79,16 @@ const PRIORITY_RANK: Record<string, number> = { HIGH: 0, MEDIUM: 1, LOW: 2 }
 export const priorityRank = (p?: string | null): number => PRIORITY_RANK[(p ?? '').toUpperCase()] ?? 3
 
 /**
- * Evening and night together cover exactly the hours the Auto theme is Navy (5 PM to 6 AM),
- * so the greeting and the theme always agree: evening 5–9 PM, night 9 PM–6 AM.
+ * The dashboard's greeting: "Good morning", "Good afternoon", "Good evening" (5–9 PM), then "Rest well"
+ * (9 PM–6 AM). Evening and night together cover exactly the hours the Auto theme is Navy (5 PM to
+ * 6 AM), so the greeting and the theme always agree.
  */
-export function greetingWord(now: Date): string {
+export function greeting(now: Date): string {
   if (isEvening(now)) {
     const h = now.getHours()
-    return h >= NIGHT_START_HOUR || h < 12 ? 'night' : 'evening'
+    return h >= NIGHT_START_HOUR || h < 12 ? 'Rest well' : 'Good evening'
   }
-  return now.getHours() < 12 ? 'morning' : 'afternoon'
+  return now.getHours() < 12 ? 'Good morning' : 'Good afternoon'
 }
 
 export function firstNameOf(name: string | null | undefined): string {

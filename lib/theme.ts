@@ -11,7 +11,7 @@ export const THEME_KEY = 'ns_theme'
 export const EVENING_START_HOUR = 17
 /** ...until this hour (6 AM). */
 export const MORNING_START_HOUR = 6
-/** Within those Navy hours, "Good night" (and the landing page's night blue) from 9 PM. */
+/** Within those Navy hours, the dashboard says "Rest well" (and the landing page turns its night blue) from 9 PM. */
 export const NIGHT_START_HOUR = 21
 
 export function isEvening(now: Date): boolean {
