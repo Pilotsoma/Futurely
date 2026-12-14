@@ -239,6 +239,9 @@ export interface CanvasCourse {
 export interface CanvasAssignment {
   id?: number
   name: string
+  /** Set when the assignment is a quiz or a graded discussion (their Canvas planner ids). */
+  quiz_id?: number | null
+  discussion_topic?: { id: number } | null
   due_at: string | null
   unlock_at: string | null
   course_id: number
@@ -261,6 +264,7 @@ export interface CanvasSubmission {
   workflow_state: string
   late: boolean
   missing: boolean
+  excused?: boolean | null
 }
 
 export interface CanvasAssignmentWithSubmission {
@@ -444,6 +448,71 @@ export async function fetchCanvasOverdueAssignments(
 
   logger.info('Canvas overdue assignments fetched', { instanceUrl, assignmentCount: assignments.length })
   return assignments
+}
+
+/**
+ * Every assignment the sync needs, per course: undated ones, future ones, and past ones from
+ * the last 3 months, each with the student's submission. No bucket filter, so submitted and
+ * graded work comes through too and its completion reaches the planner. Courses are read in
+ * parallel; a course that fails is skipped.
+ */
+export async function fetchCanvasSyncAssignments(
+  instanceUrl: string,
+  token: string,
+  courseIds: number[],
+): Promise<CanvasAssignment[]> {
+  const base = buildBaseUrl(instanceUrl)
+  const headers = buildAuthHeaders(token)
+  const since = Date.now() - 90 * 86400000
+
+  const perCourse = await Promise.all(courseIds.map(async courseId => {
+    try {
+      const url = `${base}/api/v1/courses/${courseId}/assignments?include[]=submission&per_page=100&order_by=due_at`
+      const list = await getAllPages<CanvasAssignment>(url, headers)
+      return list
+        .filter(a => !a.due_at || new Date(a.due_at).getTime() >= since)
+        .map(a => ({ ...a, course_id: a.course_id ?? courseId }))
+    } catch (err) {
+      if (err instanceof AxiosError && err.response?.status === 401) handleAxiosError(err, instanceUrl)
+      logger.warn('Skipping course assignments — fetch failed', { instanceUrl, courseId })
+      return []
+    }
+  }))
+
+  const assignments = perCourse.flat()
+  logger.info('Canvas sync assignments fetched', { instanceUrl, assignmentCount: assignments.length })
+  return assignments
+}
+
+/** What a student has checked off in Canvas's own planner / To Do list. */
+export interface CanvasMarkedDone {
+  assignmentIds: Set<number>
+  quizIds: Set<number>
+  discussionIds: Set<number>
+}
+
+/**
+ * Items the student marked done in Canvas (planner overrides with marked_complete). Not every
+ * Canvas has the planner turned on: any failure other than a bad token gives an empty result.
+ */
+export async function fetchCanvasMarkedDone(instanceUrl: string, token: string): Promise<CanvasMarkedDone> {
+  const done: CanvasMarkedDone = { assignmentIds: new Set(), quizIds: new Set(), discussionIds: new Set() }
+  try {
+    const url = `${buildBaseUrl(instanceUrl)}/api/v1/planner/overrides?per_page=100`
+    const overrides = await getAllPages<{ plannable_type: string; plannable_id: number; marked_complete: boolean }>(
+      url, buildAuthHeaders(token),
+    )
+    for (const o of overrides) {
+      if (!o.marked_complete) continue
+      if (o.plannable_type === 'assignment') done.assignmentIds.add(o.plannable_id)
+      else if (o.plannable_type === 'quiz') done.quizIds.add(o.plannable_id)
+      else if (o.plannable_type === 'discussion_topic') done.discussionIds.add(o.plannable_id)
+    }
+  } catch (err) {
+    if (err instanceof AxiosError && err.response?.status === 401) handleAxiosError(err, instanceUrl)
+    logger.warn('Canvas planner overrides unavailable', { instanceUrl })
+  }
+  return done
 }
 
 /**

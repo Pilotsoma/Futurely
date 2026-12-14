@@ -9,8 +9,9 @@ import { ASSIGNMENT_SOURCE } from '../../constants/assignmentSource'
 import {
   verifyCanvasToken,
   fetchCanvasCourses,
-  fetchCanvasUpcomingAssignments,
-  fetchCanvasOverdueAssignments,
+  fetchCanvasSyncAssignments,
+  fetchCanvasMarkedDone,
+  type CanvasMarkedDone,
   fetchCanvasCoursesWithGrades,
   fetchCanvasAssignmentsWithSubmissions,
   fetchCanvasTodo,
@@ -287,23 +288,23 @@ export async function syncCanvasConnections(
     logger.info('Canvas sync starting', { userId, canvasInstanceUrl })
 
     let courses: Awaited<ReturnType<typeof fetchCanvasCourses>>
-    let upcomingAssignments: Awaited<ReturnType<typeof fetchCanvasUpcomingAssignments>>
-    let overdueAssignments: Awaited<ReturnType<typeof fetchCanvasOverdueAssignments>>
+    let fetchedAssignments: Awaited<ReturnType<typeof fetchCanvasSyncAssignments>>
+    let markedDone: CanvasMarkedDone
 
     try {
       const fetchAll = async () => {
         const fetchedCourses = await fetchCanvasCourses(canvasInstanceUrl, token)
         const courseIds = fetchedCourses.map(c => c.id)
-        const [upcoming, overdue] = await Promise.all([
-          fetchCanvasUpcomingAssignments(canvasInstanceUrl, token, courseIds),
-          fetchCanvasOverdueAssignments(canvasInstanceUrl, token, courseIds),
+        const [assignments, done] = await Promise.all([
+          fetchCanvasSyncAssignments(canvasInstanceUrl, token, courseIds),
+          fetchCanvasMarkedDone(canvasInstanceUrl, token),
         ])
-        return { fetchedCourses, upcoming, overdue }
+        return { fetchedCourses, assignments, done }
       }
       const fetched = await (deadline === undefined ? fetchAll() : beforeDeadline(fetchAll(), deadline))
       courses = fetched.fetchedCourses
-      upcomingAssignments = fetched.upcoming
-      overdueAssignments = fetched.overdue
+      fetchedAssignments = fetched.assignments
+      markedDone = fetched.done
     } catch (err) {
       if (err instanceof SyncDeadlineError) {
         // Our own time budget, not a Canvas failure: don't count it, try again next time.
@@ -341,7 +342,7 @@ export async function syncCanvasConnections(
       courseMap.set(course.id, course.name)
     }
 
-    // Merge upcoming + overdue, dedup by name+course (rows are keyed by title+subject).
+    // Dedup by name+course (rows are keyed by title+subject).
     // When a course reuses a name, keep the next one still to come, else the most recent
     // past one, so the row doesn't jump between dates from sync to sync.
     const nowMs = Date.now()
@@ -351,7 +352,7 @@ export async function syncCanvasConnections(
       return t >= nowMs ? t - nowMs : Number.MAX_SAFE_INTEGER / 2 + (nowMs - t)
     }
     const seen = new Set<string>()
-    const allAssignments = [...upcomingAssignments, ...overdueAssignments].sort((a, b) => rank(a) - rank(b)).filter(a => {
+    const allAssignments = [...fetchedAssignments].sort((a, b) => rank(a) - rank(b)).filter(a => {
       const key = `${a.course_id}:${a.name}`
       if (seen.has(key)) return false
       seen.add(key)
@@ -360,19 +361,30 @@ export async function syncCanvasConnections(
 
     const isSubmitted = (submission?: typeof allAssignments[number]['submission']): boolean => {
       if (!submission) return false
-      return submission.submitted_at !== null
+      return Boolean(submission.submitted_at)
         || submission.workflow_state === 'submitted'
+        || submission.workflow_state === 'pending_review'
         || submission.workflow_state === 'graded'
+        || submission.excused === true
     }
+
+    // Checked off by the student in Canvas's own planner / To Do list.
+    const isMarkedDone = (a: typeof allAssignments[number]): boolean =>
+      (a.id !== undefined && markedDone.assignmentIds.has(a.id))
+      || (a.quiz_id != null && markedDone.quizIds.has(a.quiz_id))
+      || (a.discussion_topic != null && markedDone.discussionIds.has(a.discussion_topic.id))
 
     const staleCutoff = staleOverdueCutoff()
 
     const upsertPayloads = allAssignments.map(assignment => {
+      const completedOnCanvas = isSubmitted(assignment.submission) || isMarkedDone(assignment)
       // Canvas due_at is an exact UTC instant; the planner shows it in the student's own
       // timezone. With no due date it's flagged noDueDate and shown on the planner's
       // "No due date" tile instead of on a made-up day.
       const hasDueDate = Boolean(assignment.due_at)
       const dueDate = hasDueDate ? new Date(assignment.due_at as string) : NO_DUE_DATE
+      // Submitted, excused or checked off on Canvas, or more than 60 days overdue: done.
+      const completed = completedOnCanvas || (hasDueDate && dueDate < staleCutoff)
       // Only treat unlock_at as a span start when it's a distinct earlier day —
       // most Canvas assignments unlock the moment they're due, which isn't a span.
       const unlockDate = assignment.unlock_at ? new Date(assignment.unlock_at) : null
@@ -386,11 +398,9 @@ export async function syncCanvasConnections(
         dueDate,
         source: ASSIGNMENT_SOURCE.CANVAS,
         noDueDate: !hasDueDate,
-        // Submitted on Canvas, or more than 60 days overdue: counts as done.
-        completed: isSubmitted(assignment.submission) || dueDate < staleCutoff,
-        completedAt: assignment.submission?.submitted_at
-          ? new Date(assignment.submission.submitted_at)
-          : dueDate < staleCutoff ? new Date() : null,
+        completed,
+        completedAt: !completed ? null
+          : assignment.submission?.submitted_at ? new Date(assignment.submission.submitted_at) : new Date(),
       }
     })
 
