@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '@/lib/api'
 import { TabControl } from '../classes-context'
 import { ClEmpty, ClError, ClSkeleton, Mk, fmtAvg, letterFromAvg } from '../cl-shared'
+import { CloseIcon7, PlusIcon7 } from '@/components/v7/icons'
 import {
   LEVELS, detectLevel, fmt2, gpaWithSemester, gradePoints, portalGpaHasSemester,
   type CourseLevel, type GpaType,
@@ -17,6 +18,8 @@ interface SimCourse {
   originalAverage: number
   /** The projected average as typed. Empty means "no change". */
   projected: string
+  /** Made up here with "Add a class", not on the portal. */
+  added?: boolean
 }
 
 /** The projected average, or the real one while the field is empty or unreadable. */
@@ -116,7 +119,7 @@ export default function WhatIfGpaPage() {
     if (base === null) return 0
     const g = gpaWithSemester(
       base, courseCount,
-      simCourses.map(c => ({ level: c.level, from: c.originalAverage, to: avg(c) })),
+      simCourses.map(c => ({ level: c.level, from: c.originalAverage, to: c.added ? effectiveAverage(c) : avg(c), added: c.added })),
       type, hasSemester,
     )
     return Math.round(g * 1000) / 1000
@@ -132,10 +135,20 @@ export default function WhatIfGpaPage() {
 
   const updateAverage = (id: string, value: string) =>
     setSimCourses(prev => prev.map(c => c.id === id ? { ...c, projected: value.replace(/[^\d.]/g, '') } : c))
+  const nextAdded = useRef(1)
+  function addClass() {
+    const n = nextAdded.current++
+    setSimCourses(prev => [...prev, { id: `added-${n}`, name: '', level: 'Regular', originalAverage: 0, projected: '', added: true }])
+  }
+  const removeClass = (id: string) => setSimCourses(prev => prev.filter(c => c.id !== id))
+  const renameClass = (id: string, name: string) =>
+    setSimCourses(prev => prev.map(c => c.id === id ? { ...c, name } : c))
+
   function updateLevel(id: string, level: CourseLevel) {
     const course = simCourses.find(c => c.id === id)
     setSimCourses(prev => prev.map(c => c.id === id ? { ...c, level } : c))
-    if (!course?.name) return
+    // Added classes live only on this page; only portal classes save their level.
+    if (!course?.name || course.added) return
     // Only keep a level that differs from what the name says; picking the
     // name's own level again clears the saved choice.
     const next = { ...levelOverrides.current }
@@ -145,7 +158,10 @@ export default function WhatIfGpaPage() {
     setLevelSaveError(false)
     api.saveCourseLevels(next).catch(() => setLevelSaveError(true))
   }
-  const resetAll = () => setSimCourses(prev => prev.map(c => ({ ...c, projected: c.originalAverage > 0 ? String(c.originalAverage) : '' })))
+  const resetAll = () => setSimCourses(prev => prev
+    .filter(c => !c.added)
+    .map(c => ({ ...c, projected: c.originalAverage > 0 ? String(c.originalAverage) : '' })))
+  const addedCount = simCourses.filter(c => c.added).length
 
   const control = (
     <TabControl>
@@ -163,7 +179,9 @@ export default function WhatIfGpaPage() {
   }
 
   const changes = edits.length
-    ? `${edits.length} ${edits.length > 1 ? 'changes' : 'change'}: ${edits.map(c => `${c.name} ${fmtAvg(c.originalAverage)} to ${fmtAvg(effectiveAverage(c))}`).join(', ')}.`
+    ? `${edits.length} ${edits.length > 1 ? 'changes' : 'change'}: ${edits.map(c => c.added
+      ? `${c.name.trim() || 'a new class'} added at ${fmtAvg(effectiveAverage(c))}`
+      : `${c.name} ${fmtAvg(c.originalAverage)} to ${fmtAvg(effectiveAverage(c))}`).join(', ')}.`
     : 'Change an average to see what it does to your GPA.'
   const note = hasSemester
     ? changes
@@ -187,7 +205,7 @@ export default function WhatIfGpaPage() {
           </div>
         </div>
         <p aria-live="polite">{note}</p>
-        <button type="button" className="t7-btn" onClick={resetAll} disabled={edits.length === 0}>Clear all</button>
+        <button type="button" className="t7-btn" onClick={resetAll} disabled={edits.length === 0 && addedCount === 0}>Clear all</button>
       </div>
 
       {levelSaveError ? (
@@ -213,32 +231,52 @@ export default function WhatIfGpaPage() {
                   const eff = effectiveAverage(c)
                   const p0 = c.originalAverage > 0 ? gradePoints(c.originalAverage, c.level, gpaType) : 0
                   const p1 = eff > 0 ? gradePoints(eff, c.level, gpaType) : 0
+                  const label = c.name.trim() || 'new class'
                   return (
                     <tr key={c.id}>
-                      <td><div className="cl-cn cl-cn-s"><Mk name={c.name} /><span>{c.name}</span></div></td>
+                      <td>
+                        {c.added ? (
+                          <div className="cl-cn cl-cn-s cl-wi-new">
+                            <input
+                              className="t7-in"
+                              value={c.name}
+                              placeholder="Class name"
+                              aria-label="Name of the added class"
+                              onChange={e => renameClass(c.id, e.target.value)}
+                            />
+                            <button type="button" className="t7-x" aria-label={`Remove ${label}`} onClick={() => removeClass(c.id)}><CloseIcon7 /></button>
+                          </div>
+                        ) : (
+                          <div className="cl-cn cl-cn-s"><Mk name={c.name} /><span>{c.name}</span></div>
+                        )}
+                      </td>
                       <td>
                         <select
                           className="t7-in"
                           value={c.level}
                           disabled={gpaType === 'unweighted'}
                           title={gpaType === 'unweighted' ? 'Level only counts toward the weighted GPA' : 'Fix the level if it was detected wrong'}
-                          aria-label={`Level for ${c.name}`}
+                          aria-label={`Level for ${label}`}
                           onChange={e => updateLevel(c.id, e.target.value as CourseLevel)}
                         >
                           {LEVELS.map(l => <option key={l} value={l}>{l === 'Dual Credit' ? 'Dual' : l}</option>)}
                         </select>
                       </td>
                       <td className="r">
-                        <span className="cl-avg cl-num">{fmtAvg(c.originalAverage)}</span>
-                        <span className="cl-mut cl-lt">{letterFromAvg(c.originalAverage)}</span>
+                        {c.added ? <span className="cl-mut">New</span> : (
+                          <>
+                            <span className="cl-avg cl-num">{fmtAvg(c.originalAverage)}</span>
+                            <span className="cl-mut cl-lt">{letterFromAvg(c.originalAverage)}</span>
+                          </>
+                        )}
                       </td>
                       <td>
                         <input
                           className="t7-in n"
                           inputMode="decimal"
                           value={c.projected}
-                          placeholder={fmtAvg(c.originalAverage)}
-                          aria-label={`What-if average for ${c.name}`}
+                          placeholder={c.added ? '0 to 100' : fmtAvg(c.originalAverage)}
+                          aria-label={`What-if average for ${label}`}
                           onChange={e => updateAverage(c.id, e.target.value)}
                         />
                       </td>
@@ -254,15 +292,17 @@ export default function WhatIfGpaPage() {
           </div>
         </div>
       ) : (
-        <ClEmpty title="No classes to try" body="Your classes have not synced yet." />
+        <ClEmpty title="No classes to try" body="Your classes have not synced yet. You can still add one below." />
       )}
+
+      <button type="button" className="t7-btn cl-wi-addc" onClick={addClass}><PlusIcon7 />Add a class</button>
 
       <p className="cl-pgn">
         {gpaType === 'weighted'
           ? 'Weighted scale: an A is worth 5.0 in AP and Pre-AP, 4.5 in dual credit and 4.0 in regular classes. '
           : 'Unweighted scale: every course uses the regular scale (A is 4.0, B is 3.0, C is 2.0, D is 1.0). '}
         {hasSemester ? '' : 'This semester\'s classes are added to your GPA, each counting the same as a finished course. '}
-        Courses are synced from your portal. A level you change is saved to your account and kept until you change it. Type a projected average from 0 to 100 to see how it changes your GPA.
+        Courses are synced from your portal. A level you change is saved to your account and kept until you change it. Type a projected average from 0 to 100 to see how it changes your GPA. An added class counts as one more course once it has an average, and is not saved.
       </p>
     </>
   )

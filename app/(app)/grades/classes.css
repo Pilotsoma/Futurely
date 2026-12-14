@@ -224,6 +224,10 @@ html[data-theme="dark"] .cl-pb button.on { border-color: #8AB6FF; box-shadow: 0 
 .cl-wi-t select.t7-in { height: 36px; padding: 0 8px; }
 .cl-wi-t select.t7-in:disabled { opacity: .55; }
 .cl-wi-t .t7-in.n { height: 38px; }
+.cl-wi-new { display: flex; align-items: center; gap: 6px; }
+.cl-wi-new .t7-in { height: 36px; min-width: 0; flex: 1; }
+.cl-wi-new .t7-x { width: 28px; height: 28px; flex: none; }
+.cl-wi-addc { margin-top: 12px; }
 .cl-chg { font-weight: 600; }
 
 /* ── Schedule: the day as a line ──────────────────────────────────────────── */

@@ -150,6 +150,8 @@ export interface SemesterCourse {
   level: CourseLevel
   from: number
   to: number
+  /** A class the student made up in the what-if, not on the portal: always added, never swapped. */
+  added?: boolean
 }
 
 /**
@@ -171,9 +173,13 @@ export function gpaWithSemester(
 ): number {
   const at = (c: SemesterCourse, avg: number) => (avg > 0 ? gradePoints(avg, c.level, type) : 0)
   if (portalHasSemester) {
-    if (courseCount <= 0) return base
-    const delta = courses.reduce((sum, c) => sum - at(c, c.from) + at(c, c.to), 0)
-    return (base * courseCount + delta) / courseCount
+    const real = courses.filter(c => !c.added)
+    const extra = courses.filter(c => c.added && c.to > 0)
+    const n = Math.max(courseCount, 0) + extra.length
+    if (n <= 0) return base
+    const delta = real.reduce((sum, c) => sum - at(c, c.from) + at(c, c.to), 0)
+      + extra.reduce((sum, c) => sum + at(c, c.to), 0)
+    return (base * Math.max(courseCount, 0) + delta) / n
   }
   const counted = courses.filter(c => c.to > 0)
   const total = base * Math.max(courseCount, 0) + counted.reduce((sum, c) => sum + at(c, c.to), 0)
