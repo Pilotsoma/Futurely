@@ -12,6 +12,7 @@ import { CHANGELOG, CURRENT_VERSION } from '../../../lib/changelog'
 import { setReducedMotionEnabled, usePerformanceMode } from '../../../lib/performanceMode'
 import { ChevIcon7 } from '../../../components/v7/icons'
 import { Section, Row, Switch } from './parts'
+import { useAiEnabled } from '../../../components/providers/SiteModeProvider'
 import { applyTheme, readThemePref, THEME_KEY, type ThemePref } from '../../../lib/theme'
 
 type SystemType = 'HAC' | 'PowerSchool'
@@ -24,13 +25,14 @@ const FUTURE_PLANS = ['Four-year college', 'Community college', 'Trade or techni
 // Older stored values can be enum-style ("COLLEGE"); show them as words, keep the stored value.
 const planLabel = (v: string) => v === v.toUpperCase() ? v.charAt(0) + v.slice(1).toLowerCase().replace(/_/g, ' ') : v
 
-const SECTIONS: { id: string; label: string; dev?: boolean }[] = [
+// `ai` sections are left out on the school site (myfuturely.app), which has no AI features.
+const SECTIONS: { id: string; label: string; dev?: boolean; ai?: boolean }[] = [
   { id: 'profile', label: 'Profile' },
   { id: 'academic', label: 'Academic info' },
   { id: 'portal', label: 'School portal' },
   { id: 'canvas', label: 'Canvas' },
   { id: 'appearance', label: 'Appearance' },
-  { id: 'checkins', label: 'AI check-ins', dev: true },
+  { id: 'checkins', label: 'AI check-ins', dev: true, ai: true },
   { id: 'support', label: 'Support' },
   { id: 'changelog', label: 'Changelog' },
   { id: 'dev', label: 'Developer', dev: true },
@@ -197,7 +199,8 @@ export default function SettingsPage() {
   const lockUntil = useRef(0)
 
   const isDev = data?.role === 'DEV' || data?.role === 'ADMIN'
-  const sections = useMemo(() => SECTIONS.filter(s => !s.dev || isDev), [isDev])
+  const aiEnabled = useAiEnabled()
+  const sections = useMemo(() => SECTIONS.filter(s => (!s.dev || isDev) && (!s.ai || aiEnabled)), [isDev, aiEnabled])
   const sectionKey = sections.map(s => s.id).join(',')
 
   async function handleSaveAvatar() {
@@ -865,7 +868,7 @@ export default function SettingsPage() {
           {/* Agentic and autonomous AI features: DEV and ADMIN only until a premium tier
               exists (see backend requirePremiumAiAccess). Hidden for everyone else rather
               than shown locked, since there is nothing a regular user can do with them yet. */}
-          {isDev && (
+          {isDev && aiEnabled && (
             <Section id="checkins" title="AI check-ins" desc="Automatic check-ins need your consent. Every action the AI takes is logged in AI Activity.">
               <Row title="Automatic AI check-ins" desc="Manage automatic AI activity on your account">
                 <Link href="/settings/ai-features" className="t7-btn">Manage<ChevIcon7 /></Link>
@@ -878,6 +881,9 @@ export default function SettingsPage() {
 
           {/* Support */}
           <Section id="support" title="Support">
+            {!aiEnabled && (
+              <Row title="School version" desc="You're on myfuturely.app, the version of myFuturely made for school networks." />
+            )}
             <Row title="Contact support" desc={SUPPORT_EMAIL}>
               <a className="t7-btn" href={`mailto:${SUPPORT_EMAIL}`}>Send an email</a>
             </Row>

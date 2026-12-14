@@ -9,6 +9,7 @@ import CollegesTab from './CollegesTab'
 import './future.css'
 
 const AgentPanel = dynamic(() => import('../../../components/agent/AgentPanel'))
+import { AiOnly } from '../../../components/providers/SiteModeProvider'
 
 // My Future: Roadmap and Colleges under one header. /colleges?tab=colleges opens the second tab.
 
@@ -69,13 +70,15 @@ function MyFuture(): React.JSX.Element {
           <h1>My Future</h1>
           {sub ? <p>{sub}</p> : null}
         </div>
-        <div className="mf-ai">
-          <AgentPanel
-            module="ROADMAP"
-            buttonLabel="Ask AI about my plan"
-            inputPlaceholder="e.g. What courses should I take next year for my college goals?"
-          />
-        </div>
+        <AiOnly>
+          <div className="mf-ai">
+            <AgentPanel
+              module="ROADMAP"
+              buttonLabel="Ask AI about my plan"
+              inputPlaceholder="e.g. What courses should I take next year for my college goals?"
+            />
+          </div>
+        </AiOnly>
       </div>
 
       <div className="t7-tabs" role="tablist" aria-label="My Future sections" onKeyDown={onTabKey}>

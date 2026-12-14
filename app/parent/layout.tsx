@@ -9,7 +9,7 @@ import './parent.css'
 
 const NAV: NavItem[] = [
   { href: '/parent/dashboard', label: 'Students', tab: 'Students', match: ['/parent/dashboard', '/parent/students'], Icon: StudentsIcon7 },
-  { href: '/parent/ai', label: 'Futurely AI', tab: 'AI', match: ['/parent/ai'], Icon: ChatIcon7 },
+  { href: '/parent/ai', label: 'Futurely AI', tab: 'AI', match: ['/parent/ai'], Icon: ChatIcon7, ai: true },
   { href: '/parent/settings', label: 'Settings', tab: 'Settings', match: ['/parent/settings'], Icon: GearIcon7 },
 ]
 

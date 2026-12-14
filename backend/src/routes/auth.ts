@@ -12,6 +12,7 @@ import { filterUsername } from '../lib/contentFilter'
 import { sendEmail } from '../lib/email'
 import { codeEmail, verifyEmail, resetEmail } from '../lib/emailTemplate'
 import { logger } from '../common/logger'
+import { appUrlFor } from '../lib/siteMode'
 import { validateDobInput, encryptDob, MAX_DOB_CORRECTION_ATTEMPTS, liftExpiredBanIfNeeded } from '../lib/dobVerification'
 import { passwordSchema } from '../modules/auth/validators/password.validator'
 import { RegisterDto } from '../modules/auth/dtos/register.dto'
@@ -146,8 +147,9 @@ async function issueRefreshToken(userId: number): Promise<string> {
   return token
 }
 
-async function sendVerificationEmail(email: string, token: string): Promise<void> {
-  const appUrl = process.env.APP_URL ?? 'https://myfuturely.ai'
+// appUrl is the site the request came in on (lib/siteMode.ts appUrlFor), so a
+// student who signed up on the school site gets a link back to the school site.
+async function sendVerificationEmail(email: string, token: string, appUrl: string): Promise<void> {
   const link = `${appUrl}/verify-email?token=${token}`
   await sendEmail({ to: email, ...verifyEmail(link, VERIFY_TOKEN_EXPIRY_HOURS) })
 }
@@ -167,8 +169,7 @@ async function hasValidMailDomain(email: string): Promise<boolean> {
   }
 }
 
-async function sendPasswordResetEmail(email: string, token: string): Promise<void> {
-  const appUrl = process.env.APP_URL ?? 'https://myfuturely.ai'
+async function sendPasswordResetEmail(email: string, token: string, appUrl: string): Promise<void> {
   const link = `${appUrl}/reset-password?token=${token}`
   await sendEmail({ to: email, ...resetEmail(link, RESET_TOKEN_EXPIRY_MINUTES) })
 }
@@ -585,7 +586,7 @@ router.post('/forgot-password', passwordResetLimiter, async (req: Request, res: 
     await prisma.passwordResetToken.create({ data: { userId: user.id, tokenHash, expiresAt } })
     logger.info('auth.password_reset_requested', { userId: user.id })
 
-    await sendPasswordResetEmail(email, rawToken)
+    await sendPasswordResetEmail(email, rawToken, appUrlFor(req.headers))
   } catch (e) {
     logger.error('auth.error', { event: 'forgot_password', error: e instanceof Error ? e.message : String(e) })
     res.status(500).json({ data: null, error: { code: 'INTERNAL_ERROR', message: 'Something went wrong. Please try again.' } })
@@ -746,7 +747,7 @@ router.post('/resend-verification', resendVerifyLimiter, requireAuth, async (req
       data: { emailVerificationToken: verificationToken, emailVerificationExpiry: verificationExpiry },
     })
 
-    void sendVerificationEmail(user.email, verificationToken).catch((err: unknown) =>
+    void sendVerificationEmail(user.email, verificationToken, appUrlFor(req.headers)).catch((err: unknown) =>
       logger.error('auth.error', { event: 'send_verification_email', error: err instanceof Error ? err.message : String(err) }),
     )
 
@@ -994,8 +995,8 @@ async function finishOAuth(
   email: string,
   name: string | undefined,
   intent: string,
+  appUrl: string,
 ): Promise<void> {
-  const appUrl = process.env.APP_URL ?? 'https://myfuturely.ai'
 
   let existing = await prisma.oAuthAccount.findFirst({ where: { provider, providerId } })
   let userId: number
@@ -1085,7 +1086,9 @@ async function finishOAuth(
 router.get('/oauth/google', (req: Request, res: Response): void => {
   const clientId = process.env.GOOGLE_CLIENT_ID
   if (!clientId) { res.status(500).json({ error: 'Google OAuth not configured' }); return }
-  const redirect = encodeURIComponent(`${process.env.APP_URL ?? 'https://myfuturely.ai'}/api/auth/oauth/google/callback`)
+  // The callback must come back to the site the student started on: the
+  // school site (myfuturely.app) can't reach a myfuturely.ai redirect.
+  const redirect = encodeURIComponent(`${appUrlFor(req.headers)}/api/auth/oauth/google/callback`)
   // Accept 'login' or 'signup' intent from the frontend. Default to 'signup'
   // for any missing/unrecognised value so malformed links never silently block
   // a legitimate new-account creation (fail toward the less-restrictive path).
@@ -1097,7 +1100,7 @@ router.get('/oauth/google', (req: Request, res: Response): void => {
 })
 
 router.get('/oauth/google/callback', async (req: Request, res: Response): Promise<void> => {
-  const appUrl = process.env.APP_URL ?? 'https://myfuturely.ai'
+  const appUrl = appUrlFor(req.headers)
   try {
     const { code, state } = req.query as { code?: string; state?: string }
     if (!code || !state) { res.redirect(`${appUrl}/login?error=oauth_cancelled`); return }
@@ -1130,7 +1133,7 @@ router.get('/oauth/google/callback', async (req: Request, res: Response): Promis
     const info = await userRes.json() as { sub?: string; email?: string; name?: string }
     if (!info.sub || !info.email) { res.redirect(`${appUrl}/login?error=oauth_failed`); return }
 
-    await finishOAuth(res, 'google', info.sub, info.email, info.name, intent)
+    await finishOAuth(res, 'google', info.sub, info.email, info.name, intent, appUrl)
   } catch (e) {
     logger.error('auth.error', { event: 'oauth_google_callback', error: e instanceof Error ? e.message : String(e) })
     res.redirect(`${appUrl}/login?error=oauth_failed`)
@@ -1141,7 +1144,7 @@ router.get('/oauth/google/callback', async (req: Request, res: Response): Promis
 router.get('/oauth/microsoft', (req: Request, res: Response): void => {
   const clientId = process.env.MICROSOFT_CLIENT_ID
   if (!clientId) { res.status(500).json({ error: 'Microsoft OAuth not configured' }); return }
-  const redirect = encodeURIComponent(`${process.env.APP_URL ?? 'https://myfuturely.ai'}/api/auth/oauth/microsoft/callback`)
+  const redirect = encodeURIComponent(`${appUrlFor(req.headers)}/api/auth/oauth/microsoft/callback`)
   // Accept 'login' or 'signup' intent from the frontend. Default to 'signup'
   // for any missing/unrecognised value so malformed links never silently block
   // a legitimate new-account creation (fail toward the less-restrictive path).
@@ -1153,7 +1156,7 @@ router.get('/oauth/microsoft', (req: Request, res: Response): void => {
 })
 
 router.get('/oauth/microsoft/callback', async (req: Request, res: Response): Promise<void> => {
-  const appUrl = process.env.APP_URL ?? 'https://myfuturely.ai'
+  const appUrl = appUrlFor(req.headers)
   try {
     const { code, state } = req.query as { code?: string; state?: string }
     if (!code || !state) { res.redirect(`${appUrl}/login?error=oauth_cancelled`); return }
@@ -1184,7 +1187,7 @@ router.get('/oauth/microsoft/callback', async (req: Request, res: Response): Pro
     const email = info.mail ?? info.userPrincipalName
     if (!info.id || !email) { res.redirect(`${appUrl}/login?error=oauth_failed`); return }
 
-    await finishOAuth(res, 'microsoft', info.id, email, info.displayName, intent)
+    await finishOAuth(res, 'microsoft', info.id, email, info.displayName, intent, appUrl)
   } catch (e) {
     logger.error('auth.error', { event: 'oauth_microsoft_callback', error: e instanceof Error ? e.message : String(e) })
     res.redirect(`${appUrl}/login?error=oauth_failed`)

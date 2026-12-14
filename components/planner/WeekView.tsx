@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react'
 import type { PlannerItem } from '../../lib/api'
 import CalPopover, { activate, useCalPopover } from './CalPopover'
+import { useAiEnabled } from '../providers/SiteModeProvider'
 import {
   addDays, classKeyOf, classLabel, dayDiff, fmtMinRange, fmtMinSpan, isOverdue, sameDay, startOfDay,
   type StudyBlock,
@@ -44,6 +45,8 @@ export default function WeekView({
 }: WeekViewProps) {
   const [over, setOver] = useState<string | null>(null)
   const { wrapRef, pop, open, close } = useCalPopover()
+  // Study blocks come from the AI study plan, which the school site does not have.
+  const aiEnabled = useAiEnabled()
   const today = startOfDay(now)
 
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)), [weekStart])
@@ -185,7 +188,7 @@ export default function WeekView({
                   {i === todayIdx && showNow && <div className="pl-nowl" style={{ top: nowTop }} />}
                 </div>
               ))}
-              {!hasBlocks && (
+              {!hasBlocks && aiEnabled && (
                 <div className="pl-gridhint">
                   <div>
                     <p>{hasPlan ? 'No study blocks fall in this week.' : 'Study blocks from Futurely AI show up here, dashed until you accept them.'}</p>

@@ -3,6 +3,7 @@ import { requireAuth, AuthRequest } from '../middleware/auth'
 import { writeAuditLog } from '../lib/auditLog'
 import { generatePersonalizedMilestones, buildFallbackMilestones } from '../services/ai/roadmapInsights'
 import { gatherRoadmapCore } from '../services/roadmap/roadmapCore.service'
+import { siteModeFromHeaders } from '../lib/siteMode'
 
 const router = Router()
 
@@ -55,7 +56,11 @@ router.get('/insights', requireAuth, async (req: AuthRequest, res: Response): Pr
     })
 
     const core = await gatherRoadmapCore(req.userId)
-    const milestones = await generatePersonalizedMilestones(core)
+    // The school site (myfuturely.app) has no AI features, so it gets the
+    // standard rule-based goals and never makes the LLM call.
+    const milestones = siteModeFromHeaders(req.headers) === 'school'
+      ? buildFallbackMilestones(core.gradeLevel)
+      : await generatePersonalizedMilestones(core)
 
     res.json({ data: { milestones } })
   } catch {

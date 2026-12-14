@@ -9,6 +9,7 @@ import {
 } from './planUtils'
 
 const AgentPanel = dynamic(() => import('../agent/AgentPanel'))
+import { useAiEnabled } from '../providers/SiteModeProvider'
 
 const MAX_ROWS = 6
 
@@ -119,10 +120,13 @@ export default function StudyRail(p: StudyRailProps) {
   const { upcoming, uncovered, blocks, plan, acceptedKeys } = p
   const added = blocks.filter(b => acceptedKeys.has(b.key))
   const planned = added.reduce((n, b) => n + (b.endMin - b.startMin), 0)
+  // The study plan generator and the agent are AI features, which the school
+  // site (myfuturely.app) does not have. The deadline summaries stay.
+  const aiEnabled = useAiEnabled()
 
   return (
     <div className="pl-rail">
-      <StudyCard {...p} />
+      {aiEnabled && <StudyCard {...p} />}
 
       {upcoming.length > 0 && uncovered.length > 0 && (
         <div className="t7-panel pl-rc">
@@ -137,7 +141,7 @@ export default function StudyRail(p: StudyRailProps) {
                   <div className="s">{classLabel(item.subject)}</div>
                   <div className="s">Due {fmtShort(new Date(item.dueDate))}</div>
                 </div>
-                {!plan && <button type="button" className="pl-link" onClick={p.onGenerate} disabled={p.loading}>Schedule</button>}
+                {aiEnabled && !plan && <button type="button" className="pl-link" onClick={p.onGenerate} disabled={p.loading}>Schedule</button>}
               </div>
             ))}
             {uncovered.length > 4 && <p className="pl-quiet">and {uncovered.length - 4} more</p>}
@@ -159,13 +163,13 @@ export default function StudyRail(p: StudyRailProps) {
         </div>
       )}
 
-      <div className="t7-panel pl-rc">
+      {aiEnabled && <div className="t7-panel pl-rc">
         <h2>Ask Futurely AI</h2>
         <p>Move or reschedule tasks in plain words, like &quot;push my math homework to Friday&quot;.</p>
         <div className="pl-agent">
           <AgentPanel module="PLANNER" buttonLabel="Ask AI Agent" inputPlaceholder="e.g. Reschedule all math assignments to next week" />
         </div>
-      </div>
+      </div>}
     </div>
   )
 }

@@ -4,11 +4,13 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import Link from 'next/link'
 import Image from 'next/image'
 import NotificationBell from '@/components/ui/NotificationBell'
+import { useAiEnabled } from '@/components/providers/SiteModeProvider'
 import {
   GearIcon7, SignOutIcon7, UserIcon7, ShieldIcon7, TodayIcon7, ClassesIcon7, PlanIcon7, FutureIcon7, ChatIcon7,
 } from '@/components/v7/icons'
 
-export interface NavItem { href: string; label: string; tab: string; match: string[]; Icon: React.ComponentType }
+/** `ai` items are left out on the school site (myfuturely.app), which has no AI features. */
+export interface NavItem { href: string; label: string; tab: string; match: string[]; Icon: React.ComponentType; ai?: boolean }
 
 // `tab` is the shorter label on the phone tab bar.
 const NAV: NavItem[] = [
@@ -16,7 +18,7 @@ const NAV: NavItem[] = [
   { href: '/grades', label: 'Classes', tab: 'Classes', match: ['/grades'], Icon: ClassesIcon7 },
   { href: '/planner', label: 'Plan', tab: 'Plan', match: ['/planner'], Icon: PlanIcon7 },
   { href: '/colleges', label: 'My Future', tab: 'My Future', match: ['/colleges', '/roadmap'], Icon: FutureIcon7 },
-  { href: '/ai', label: 'Futurely AI', tab: 'AI', match: ['/ai'], Icon: ChatIcon7 },
+  { href: '/ai', label: 'Futurely AI', tab: 'AI', match: ['/ai'], Icon: ChatIcon7, ai: true },
 ]
 
 // Features hidden from regular users, shown only to DEV through the menu toggle.
@@ -61,8 +63,10 @@ function isActive(pathname: string, match: string[]): boolean {
 export default function TopNav({
   pathname, fullName, initials, gradeLine, updatedLabel, updatedTitle, connLine, statusTone,
   isAdmin, isDev, onLogout, onMenuOpen,
-  nav = NAV, homeHref = '/dashboard', settingsHref = '/settings', showGear = true, showBell = true,
+  nav: allNav = NAV, homeHref = '/dashboard', settingsHref = '/settings', showGear = true, showBell = true,
 }: TopNavProps) {
+  const aiEnabled = useAiEnabled()
+  const nav = aiEnabled ? allNav : allNav.filter(n => !n.ai)
   const [menuOpen, setMenuOpen] = useState(false)
   const [showHidden, setShowHidden] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -118,6 +122,8 @@ export default function TopNav({
         <Link href={homeHref} className="t7-brand" aria-label="myFuturely home">
           <span className="t7-lm"><Image src="/logo.png" alt="" width={31} height={31} priority /></span>
           <span className="t7-wm">myFuturely</span>
+          {/* The school site (myfuturely.app) says so, quietly, next to the name. */}
+          {!aiEnabled && <span className="t7-school" title="School version of myFuturely">School</span>}
         </Link>
 
         <nav className="t7-links" ref={linksRef} aria-label="Main">

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { api, type StudentData } from '../../../../lib/api'
 import { AiSymbol, ChevIcon7, SendIcon7 } from '../../../../components/v7/icons'
+import { useAiEnabled } from '../../../../components/providers/SiteModeProvider'
 
 type Tab = 'overview' | 'grades' | 'assignments' | 'chat'
 const TABS: { id: Tab; label: string }[] = [
@@ -45,6 +46,9 @@ export default function ParentStudentDetailPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError]     = useState<string | null>(null)
   const [tab, setTab]         = useState<Tab>('overview')
+  // The school site (myfuturely.app) has no AI features, so no Ask AI tab.
+  const aiEnabled = useAiEnabled()
+  const tabs = aiEnabled ? TABS : TABS.filter(t => t.id !== 'chat')
 
   // Grades tab state
   const [hacClasses, setHacClasses]             = useState<HacClass[]>([])
@@ -176,7 +180,7 @@ export default function ParentStudentDetailPage() {
       </div>
 
       <div className="t7-tabs" role="tablist" aria-label="Student report">
-        {TABS.map(t => (
+        {tabs.map(t => (
           <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : undefined} onClick={() => setTab(t.id)}>
             {t.label}
           </button>
@@ -339,7 +343,7 @@ export default function ParentStudentDetailPage() {
         </section>
       )}
 
-      {tab === 'chat' && (
+      {aiEnabled && tab === 'chat' && (
         <section className="t7-panel pa-chat" aria-label={`Ask about ${displayName}`}>
           <div className="pa-chat-b" ref={bodyRef} role="log" aria-live="polite">
             {messages.length === 0 && (

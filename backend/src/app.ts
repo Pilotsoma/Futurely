@@ -70,6 +70,8 @@ import classlinkRouter from './integrations/classlink/classlinkRouter'
 import { logger } from './common/logger'
 import { runWithAiRequestContext } from './lib/aiRequestContext'
 import { resolveDevAuthBypass } from './lib/devAuthBypass'
+import { SITE_ORIGINS } from './lib/siteMode'
+import { blockInSchoolMode } from './middleware/blockInSchoolMode'
 
 const app = express()
 const isProd = process.env.NODE_ENV === 'production'
@@ -109,12 +111,16 @@ const DEV_ORIGINS = [
   'http://localhost:3000',  // Next.js web dev server
   'http://localhost:19006', // Expo web
   'http://localhost:8081',  // Expo bundler / Metro
+  'http://school.localhost:3000', // Next.js dev server as the school site (see lib/siteMode.ts)
 ]
 
 // Use ALLOWED_ORIGINS if explicitly set (works regardless of NODE_ENV),
 // otherwise fall back to DEV_ORIGINS. This handles Vercel's experimental
 // backend where NODE_ENV may not be 'production'.
-const ACTIVE_ORIGINS = ALLOWED_ORIGINS.length > 0 ? ALLOWED_ORIGINS : DEV_ORIGINS
+// Both production sites (myfuturely.ai and the school site myfuturely.app,
+// apex and www) are always allowed: they are served by this same deployment,
+// and a missing entry would break every POST on that site.
+const ACTIVE_ORIGINS = [...new Set([...(ALLOWED_ORIGINS.length > 0 ? ALLOWED_ORIGINS : DEV_ORIGINS), ...SITE_ORIGINS])]
 console.log(`[CORS] Active origins:`, ACTIVE_ORIGINS.join(', ') || '(none — all non-browser requests allowed)')
 
 // Dev-only convenience: when testing the Expo web preview from a phone on the
@@ -304,6 +310,14 @@ app.get('/health/connectivity', async (_req, res) => {
     })
   }
 })
+
+// ── School site (myfuturely.app): no AI endpoints ────────────────────────────
+// Mounted ahead of every router so a request on the school host is refused
+// before auth or any AI code runs. /ai also covers /ai/agent. See
+// lib/siteMode.ts and middleware/blockInSchoolMode.ts.
+app.use('/ai', blockInSchoolMode)
+app.use(/^\/colleges\/[^/]+\/insights\/?$/, blockInSchoolMode)
+app.use(/^\/parent\/students\/[^/]+\/chat\/?$/, blockInSchoolMode)
 
 // Auth routes get their own tight limiter; register gets an even stricter one
 app.use('/auth/register', registerLimiter)

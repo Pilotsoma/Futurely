@@ -6,6 +6,7 @@ import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { api, isWebAuthed } from '@/lib/api'
 import { clearWebAuth } from '@/lib/authState'
 import { usePerformanceMode } from '@/lib/performanceMode'
+import { AiOnly } from '@/components/providers/SiteModeProvider'
 import Particles from '../../app/Particles'
 
 const IDLE_MS         = 10 * 60 * 1000  // 10 minutes idle before the animation appears
@@ -191,12 +192,14 @@ function SmartPlannerMockup({ reduced }: { reduced: boolean }) {
         <span style={{ fontSize: 17, fontWeight: 700, letterSpacing: '1.4px', textTransform: 'uppercase', color: '#52698A' }}>
           Smart Planner
         </span>
-        <span style={{
-          fontSize: 15, background: 'rgba(124,58,237,0.15)', color: '#A78BFA',
-          border: '1px solid rgba(124,58,237,0.35)', borderRadius: 20, padding: '7px 18px', fontWeight: 700,
-        }}>
-          ✦ AI Sorted
-        </span>
+        <AiOnly>
+          <span style={{
+            fontSize: 15, background: 'rgba(124,58,237,0.15)', color: '#A78BFA',
+            border: '1px solid rgba(124,58,237,0.35)', borderRadius: 20, padding: '7px 18px', fontWeight: 700,
+          }}>
+            ✦ AI Sorted
+          </span>
+        </AiOnly>
       </div>
 
       {/* Assignment cards */}

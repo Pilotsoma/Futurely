@@ -1,3 +1,5 @@
+import { isAiApiPath } from './siteMode'
+
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? ''
 
 // Web never holds the raw JWT at all — auth is entirely via the httpOnly
@@ -83,7 +85,19 @@ function markAiFallbackSeen(): void {
   sessionStorage.setItem(AI_SKIP_PRIMARY_KEY, '1')
 }
 
+// On the school site (myfuturely.app, see lib/siteMode.ts) the AI endpoints
+// are never called, so no request URL from that site names an AI path. The UI
+// hides those features already; this catches anything that slips through.
+// The root layout sets data-site on <html> from the request's host.
+function refuseOnSchoolSite(path: string): void {
+  if (typeof document === 'undefined') return
+  if (document.documentElement.dataset.site === 'school' && isAiApiPath(path)) {
+    throw new ApiError('This feature is not available on the school version of myFuturely.', 'NOT_AVAILABLE_ON_SCHOOL_SITE', undefined, 403)
+  }
+}
+
 async function request<T>(path: string, options?: RequestInit, _retried = false, timeoutMs = 30000): Promise<T> {
+  refuseOnSchoolSite(path)
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), timeoutMs)
   let res: Response
@@ -138,6 +152,7 @@ async function streamChat(
   signal: AbortSignal,
   _retried = false,
 ): Promise<void> {
+  refuseOnSchoolSite('/api/ai/chat/stream')
   const res = await fetch(`${BASE}/api/ai/chat/stream`, {
     method: 'POST',
     signal,
@@ -181,6 +196,7 @@ async function streamChat(
 // silently discards. Use this for paginated endpoints that return
 // { data: T, meta: { nextCursor, hasNextPage, ... } }.
 async function requestWithMeta<T>(path: string, options?: RequestInit, _retried = false, timeoutMs = 30000): Promise<{ data: T; meta?: Record<string, unknown> }> {
+  refuseOnSchoolSite(path)
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), timeoutMs)
   let res: Response
