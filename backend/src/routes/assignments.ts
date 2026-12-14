@@ -9,6 +9,7 @@ import { siteModeFromHeaders } from '../lib/siteMode'
 import { createAndSendNotification } from '../lib/notifications'
 import { scoreSingleAssignmentPriority } from '../services/assignmentPriorityScorer'
 import { formatDueDateForPreview } from '../lib/dateFormat'
+import { completeStaleAssignments } from '../services/staleAssignments'
 
 const router = Router()
 
@@ -69,6 +70,9 @@ router.get('/', requireAuth, async (req: AuthRequest, res: Response): Promise<vo
   const { status, cursor, limit } = parsed.data
 
   try {
+    // Anything left unfinished more than 60 days past due is treated as done.
+    await completeStaleAssignments(req.userId)
+
     const where = {
       userId: req.userId,
       source: visibleSourceFilter(siteModeFromHeaders(req.headers)),
