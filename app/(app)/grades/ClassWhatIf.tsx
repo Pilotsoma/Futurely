@@ -26,27 +26,46 @@ interface Props {
   semester: Array<{ name: string; average: number }>
   /** Levels the student saved in the GPA what-if, by course name. */
   savedLevels?: Record<string, CourseLevel>
+  /** The tries, owned by the class row so the assignment list can add and show them too. */
+  hyps: Hyp[]
+  setHyps: React.Dispatch<React.SetStateAction<Hyp[]>>
 }
 
-interface Hyp {
+export interface Hyp {
   id: number
   label: string
   grade: number
   type: AssignmentType
   /** Set when this changes a grade that is already in: its index in `assignments` and its real percent. */
   edit?: { index: number; from: number }
+  /** Set when this scores an assignment that is not graded yet: its index in `assignments`. */
+  slot?: number
+}
+
+let hypSeq = 1
+/** Ids for tries, shared by the card and the assignment list so they never collide. */
+export const nextHypId = () => hypSeq++
+
+/** Which assignments can take a try from the list: graded work in a known category, or ungraded work with points. */
+export function tryableAssignment(a: WhatIfAssignment): { kind: 'edit'; pct: number; outOf: number } | { kind: 'upcoming'; outOf: number } | null {
+  if (a.score === null && !a.percentage) {
+    return a.totalPoints !== null && a.totalPoints > 0 ? { kind: 'upcoming', outOf: a.totalPoints } : null
+  }
+  const pct = assignmentPercent({ score: a.score, total: a.totalPoints, category: a.category, percentage: a.percentage })
+  if (pct === null || normalizeCat(a.category) === null) return null
+  // A grade that only came with a percent is scored out of 100.
+  return { kind: 'edit', pct, outOf: a.totalPoints !== null && a.totalPoints > 0 ? a.totalPoints : 100 }
 }
 
 const NEW_PREFIX = 'new:'
 const r1 = (n: number) => Math.round(n * 10) / 10
-const EDIT_PREFIX = 'edit:'
 
 /**
  * The "What if" card inside an expanded class row: score an upcoming assignment
  * (or a new one), or change a grade that is already in, and see the class
  * average, and the cumulative GPA, move.
  */
-export default function ClassWhatIf({ courseName, average, assignments, categoryWeights, semester, savedLevels }: Props) {
+export default function ClassWhatIf({ courseName, average, assignments, categoryWeights, semester, savedLevels, hyps, setHyps }: Props) {
   const { info } = useClasses()
   const uid = useId()
   const upcoming = useMemo(
@@ -55,38 +74,20 @@ export default function ClassWhatIf({ courseName, average, assignments, category
       .filter(({ a }) => a.score === null && a.totalPoints !== null && a.totalPoints > 0),
     [assignments],
   )
-  const graded = useMemo(
-    () => assignments
-      .map((a, i) => ({ a, i, pct: assignmentPercent({ score: a.score, total: a.totalPoints, category: a.category, percentage: a.percentage }) }))
-      .filter((g): g is { a: WhatIfAssignment; i: number; pct: number } => g.pct !== null && normalizeCat(g.a.category) !== null),
-    [assignments],
-  )
 
-  const [hyps, setHyps] = useState<Hyp[]>([])
   const [pick, setPick] = useState<string>('')
   const [score, setScore] = useState('')
   const [total, setTotal] = useState('100')
-  const nextId = React.useRef(1)
 
-  const used = new Set(hyps.filter(h => !h.edit).map(h => h.label))
-  const edited = new Set(hyps.flatMap(h => (h.edit ? [h.edit.index] : [])))
-  const choices = upcoming.filter(({ a }) => !used.has(a.name))
-  const editChoices = graded.filter(g => !edited.has(g.i))
+  const used = new Set(hyps.flatMap(h => (h.slot !== undefined ? [h.slot] : [])))
+  const choices = upcoming.filter(({ i }) => !used.has(i))
   // Default selection: the first upcoming assignment not used yet, else a new Daily grade.
-  const effectivePick = pick && (
-    pick.startsWith(NEW_PREFIX)
-    || choices.some(c => String(c.i) === pick)
-    || editChoices.some(g => `${EDIT_PREFIX}${g.i}` === pick)
-  )
+  const effectivePick = pick && (pick.startsWith(NEW_PREFIX) || choices.some(c => String(c.i) === pick))
     ? pick
     : choices[0] ? String(choices[0].i) : `${NEW_PREFIX}Daily`
   const isNew = effectivePick.startsWith(NEW_PREFIX)
-  const editing = effectivePick.startsWith(EDIT_PREFIX)
-    ? graded.find(g => g.i === Number(effectivePick.slice(EDIT_PREFIX.length))) ?? null
-    : null
-  const picked = isNew ? null : editing ? editing.a : assignments[Number(effectivePick)]
-  // A grade that only came with a percent is scored out of 100.
-  const outOf = isNew ? parseFloat(total) : picked?.totalPoints && picked.totalPoints > 0 ? picked.totalPoints : editing ? 100 : 0
+  const picked = isNew ? null : assignments[Number(effectivePick)]
+  const outOf = isNew ? parseFloat(total) : picked?.totalPoints && picked.totalPoints > 0 ? picked.totalPoints : 0
   const sc = parseFloat(score)
   const canAdd = Number.isFinite(sc) && sc >= 0 && Number.isFinite(outOf) && outOf > 0 && sc <= outOf * 1.5
 
@@ -96,8 +97,8 @@ export default function ClassWhatIf({ courseName, average, assignments, category
       ? (effectivePick.slice(NEW_PREFIX.length) as AssignmentType)
       : normalizeCat(picked?.category ?? '') ?? 'Daily'
     const label = isNew ? `New ${type.toLowerCase()} grade` : (picked?.name ?? 'Assignment')
-    const edit = editing ? { index: editing.i, from: editing.pct } : undefined
-    setHyps(prev => [...prev, { id: nextId.current++, label, grade: (sc / outOf) * 100, type, edit }])
+    const slot = isNew ? undefined : Number(effectivePick)
+    setHyps(prev => [...prev, { id: nextHypId(), label, grade: (sc / outOf) * 100, type, slot }])
     setScore('')
   }
 
@@ -147,13 +148,6 @@ export default function ClassWhatIf({ courseName, average, assignments, category
             {ASSIGNMENT_TYPES.map(t => (
               <option key={t} value={`${NEW_PREFIX}${t}`}>A new {t.toLowerCase()} grade ({Math.round(((categoryWeights ?? DEFAULT_WEIGHTS)[t] ?? DEFAULT_WEIGHTS[t]) * 100)}%)</option>
             ))}
-            {editChoices.length > 0 ? (
-              <optgroup label="Change a grade you already have">
-                {editChoices.map(({ a, i, pct }) => (
-                  <option key={`e${i}`} value={`${EDIT_PREFIX}${i}`}>{a.name}, now {r1(pct)}%</option>
-                ))}
-              </optgroup>
-            ) : null}
           </select>
         </label>
       </div>
@@ -163,7 +157,7 @@ export default function ClassWhatIf({ courseName, average, assignments, category
           id={`${uid}-s`} className="t7-in n" inputMode="decimal" value={score}
           onChange={e => setScore(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter') add() }}
-          placeholder={editing ? String(editing.a.score ?? r1(editing.pct)) : '0'}
+          placeholder="0"
         />
         <span>out of</span>
         {isNew ? (
@@ -173,6 +167,8 @@ export default function ClassWhatIf({ courseName, average, assignments, category
         )}
         <button type="button" className="t7-btn sm cl-wi-add" onClick={add} disabled={!canAdd}><PlusIcon7 />Add</button>
       </div>
+
+      <p className="cl-wi-fn">To change a grade you already have, click it in the assignment list.</p>
 
       {hyps.length > 0 ? (
         <ul className="cl-wi-list">

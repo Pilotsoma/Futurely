@@ -109,6 +109,19 @@ html[data-theme="dark"] .cl-tbl > tbody > tr.ex > td { border-bottom-color: var(
 .cl-asg td, .cl-asg th { padding-right: 12px; }
 .cl-asg td.r, .cl-asg th.r { padding-right: 0; }
 .cl-asg-n { font-weight: 500; }
+/* Click an assignment to try a different score; the What if card picks it up. */
+.cl-asg tr.cl-try { cursor: pointer; }
+.cl-asg tr.cl-try:hover td { color: var(--text); }
+.cl-asg tr.cl-try:hover .cl-try-b { border-color: var(--b200); background: var(--b50); }
+.cl-try-b {
+  font: inherit; color: inherit; background: none; cursor: pointer;
+  border: 1px dashed transparent; border-radius: 6px; padding: 2px 6px; margin-right: -7px;
+}
+.cl-try-b:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.cl-asg tr.cl-try.on .cl-try-b { color: var(--primary); font-weight: 600; border-color: var(--b200); background: var(--b50); }
+.cl-try-v, .cl-try-ed { display: inline-flex; align-items: center; gap: 6px; justify-content: flex-end; white-space: nowrap; }
+.cl-try-v .t7-x { width: 26px; height: 26px; margin-right: -6px; }
+.cl-try-ed .t7-in.n { width: 64px; height: 30px; font-size: 14px; text-align: right; padding: 0 8px; }
 /* Navy: the breakdown sits in the nav's whitish blue. */
 html[data-theme="dark"] .cl-exc {
   --surface: #DCE7FA; --text: #0D1829; --text-secondary: #3A4B6B; --text-muted: #3A4B6B;
