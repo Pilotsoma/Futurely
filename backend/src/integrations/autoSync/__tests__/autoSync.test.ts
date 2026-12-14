@@ -6,7 +6,10 @@ const schoolConnection = { findUnique: jest.fn(), update: jest.fn() }
 const canvasConnection = { findMany: jest.fn(), updateMany: jest.fn() }
 
 jest.mock('../../../lib/prisma', () => ({ prisma: { user, schoolConnection, canvasConnection } }))
-jest.mock('../../../common/logger', () => ({ logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() } }))
+const logger = { info: jest.fn(), warn: jest.fn(), error: jest.fn() }
+jest.mock('../../../common/logger', () => ({ logger }))
+// A short time budget so the deadline can be tested without waiting 50 seconds.
+jest.mock('../../grades/syncFailure', () => ({ ...jest.requireActual('../../grades/syncFailure'), SYNC_BUDGET_MS: 40 }))
 
 const autoReloginDetailed = jest.fn()
 jest.mock('../../../lib/sessionResolver', () => ({ autoReloginDetailed: (...a: unknown[]) => autoReloginDetailed(...a) }))
@@ -71,8 +74,8 @@ describe('autoSync', () => {
     expect(await autoSync(1, 'ip')).toEqual({ portal: 'started', canvas: 'started' })
     await flush()
     expect(autoReloginDetailed).not.toHaveBeenCalled()
-    expect(runBackgroundSync).toHaveBeenCalledWith(1, 'tok', { force: true })
-    expect(syncCanvasConnections).toHaveBeenCalledWith(1, [expect.objectContaining({ canvasInstanceUrl: 'https://canvas.example.edu' })], 'ip')
+    expect(runBackgroundSync).toHaveBeenCalledWith(1, 'tok', expect.objectContaining({ force: true, trigger: 'unknown' }))
+    expect(syncCanvasConnections).toHaveBeenCalledWith(1, [expect.objectContaining({ canvasInstanceUrl: 'https://canvas.example.edu' })], 'ip', expect.any(Number))
   })
 
   it('signs in with saved credentials when there is no live session', async () => {
@@ -81,7 +84,7 @@ describe('autoSync', () => {
     autoReloginDetailed.mockResolvedValue({ entry: { token: 'new' }, reason: 'ok' })
     await autoSync(1, 'ip')
     await flush()
-    expect(runBackgroundSync).toHaveBeenCalledWith(1, 'new', { force: true })
+    expect(runBackgroundSync).toHaveBeenCalledWith(1, 'new', expect.objectContaining({ force: true }))
   })
 
   it('records a rejected password and never retries it in the background', async () => {
@@ -104,15 +107,54 @@ describe('autoSync', () => {
     expect(autoReloginDetailed).not.toHaveBeenCalled()
   })
 
-  it('records an unreachable portal as UNREACHABLE', async () => {
+  it('records an unreachable portal as UNREACHABLE and counts it', async () => {
     schoolConnection.findUnique.mockResolvedValue(portalRow())
     getSessionByUserId.mockReturnValue(null)
-    autoReloginDetailed.mockResolvedValue({ entry: null, reason: 'unreachable' })
-    await autoSync(1, 'ip')
+    const refused = Object.assign(new Error('connect ECONNREFUSED'), { isAxiosError: true, code: 'ECONNREFUSED' })
+    autoReloginDetailed.mockResolvedValue({ entry: null, reason: 'unreachable', error: refused })
+    await autoSync(1, 'ip', 'app_open')
     await flush()
     expect(schoolConnection.update).toHaveBeenLastCalledWith(expect.objectContaining({
-      data: expect.objectContaining({ syncError: 'UNREACHABLE' }),
+      data: expect.objectContaining({ syncError: 'UNREACHABLE', consecutiveSyncFailures: { increment: 1 } }),
     }))
+  })
+
+  it('does not count our own failures toward the portal-down notice', async () => {
+    schoolConnection.findUnique.mockResolvedValue(portalRow())
+    getSessionByUserId.mockReturnValue(null)
+    // e.g. the database timing out while signing in: not the portal's fault
+    autoReloginDetailed.mockResolvedValue({ entry: null, reason: 'unreachable', error: new Error('Timed out fetching a new connection') })
+    await autoSync(1, 'ip', 'app_open')
+    await flush()
+    const data = schoolConnection.update.mock.calls.at(-1)[0].data
+    expect(data.syncError).toBe('SYNC_FAILED')
+    expect(data).not.toHaveProperty('consecutiveSyncFailures')
+  })
+
+  it('stops a sign-in that outlasts the time budget without counting it as a portal failure', async () => {
+    schoolConnection.findUnique.mockResolvedValue(portalRow())
+    getSessionByUserId.mockReturnValue(null)
+    autoReloginDetailed.mockReturnValue(new Promise(() => {})) // never answers
+    await autoSync(1, 'ip', 'tab_return')
+    await new Promise(r => setTimeout(r, 80))
+    const data = schoolConnection.update.mock.calls.at(-1)[0].data
+    expect(data).toEqual({ syncStatus: 'error', syncError: 'INTERRUPTED' })
+    expect(runBackgroundSync).not.toHaveBeenCalled()
+    expect(logger.info).toHaveBeenCalledWith('background_sync', expect.objectContaining({
+      source: 'portal', userId: 1, trigger: 'tab_return', outcome: 'interrupted', failureType: 'deadline',
+    }))
+  })
+
+  it('logs one line per sync with only ids, codes and timings', async () => {
+    schoolConnection.findUnique.mockResolvedValue(portalRow())
+    getSessionByUserId.mockReturnValue(null)
+    autoReloginDetailed.mockResolvedValue({ entry: null, reason: 'auth_failed', error: new Error('Invalid credentials') })
+    await autoSync(1, 'ip', 'app_open')
+    await flush()
+    const lines = logger.info.mock.calls.filter(c => c[0] === 'background_sync')
+    expect(lines).toHaveLength(1)
+    expect(Object.keys(lines[0][1]).sort()).toEqual(['durationMs', 'failureType', 'outcome', 'source', 'trigger', 'userId'])
+    expect(lines[0][1]).toMatchObject({ outcome: 'failed', failureType: 'portal_auth' })
   })
 
   it('does not retry a failed sync on every app load', async () => {

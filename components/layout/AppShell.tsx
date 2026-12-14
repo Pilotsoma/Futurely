@@ -181,10 +181,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   // refresh the school portal and Canvas with the saved credentials. Nothing waits on it: when it
   // finishes, the status line updates and open pages reload their data (AUTO_SYNC_DONE_EVENT).
   const lastAutoSync = useRef(0)
-  const runAutoSync = useCallback(async (isCancelled: () => boolean) => {
+  const runAutoSync = useCallback(async (isCancelled: () => boolean, trigger: 'app_open' | 'tab_return') => {
     if (Date.now() - lastAutoSync.current < AUTO_SYNC_GAP_MS) return
     lastAutoSync.current = Date.now()
-    const started = await api.autoSync().catch(() => null)
+    const started = await api.autoSync(trigger).catch(() => null)
     if (!started || (started.portal !== 'started' && started.canvas !== 'started')) return
     void refreshStatus() // shows "syncing" straight away
     const until = Date.now() + AUTO_SYNC_WATCH_MS
@@ -209,9 +209,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     if (!checked || accountStatus) return
     let cancelled = false
     const isCancelled = () => cancelled
-    void runAutoSync(isCancelled)
+    void runAutoSync(isCancelled, 'app_open')
     const onVisible = () => {
-      if (document.visibilityState === 'visible') void runAutoSync(isCancelled)
+      if (document.visibilityState === 'visible') void runAutoSync(isCancelled, 'tab_return')
     }
     document.addEventListener('visibilitychange', onVisible)
     return () => {

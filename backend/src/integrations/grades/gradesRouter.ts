@@ -27,6 +27,20 @@ import { encryptPassword, decryptPassword } from './credentialCrypto'
 import { assertPublicHttpUrl } from '../../lib/ssrfGuard'
 import { parseHacDate, encryptDob, evaluateDobVerification } from '../../lib/dobVerification'
 import { AccountStatus } from '@prisma/client'
+import { waitUntil } from '@vercel/functions'
+import {
+  SYNC_BUDGET_MS,
+  SyncDeadlineError,
+  beforeDeadline,
+  classifySyncFailure,
+  countsAsPortalFailure,
+  logSyncOutcome,
+  syncErrorCode,
+  watchForSuspension,
+  type SyncFailureType,
+  type SyncOutcome,
+  type SyncTrigger,
+} from './syncFailure'
 import { logger } from '../../common/logger'
 import {
   demoCurrentGrades, demoTranscript, demoSchedule, demoGpa, demoStudentInfo,
@@ -423,107 +437,139 @@ function isCacheStale(lastSynced: Date | null): boolean {
 }
 
 // ── Background grade sync ──────────────────────────────────────────────────────
-// Fired without await after /hac/login responds, and by background auto-sync
-// (autoSync.ts, with force: it has already decided the data is stale). Updates
-// syncStatus on SchoolConnection so the client can poll GET /sync-status.
-export async function runBackgroundSync(userId: number, sessionToken: string, opts: { force?: boolean } = {}): Promise<void> {
-  console.log('[GRADES ROUTER] Background sync starting for userId:', userId)
+// Run after /hac/login responds, and by background auto-sync (autoSync.ts, with force: it has
+// already decided the data is stale), inside waitUntil() so Vercel keeps the function alive.
+// Updates syncStatus on SchoolConnection so the client can poll GET /sync-status.
+//
+// It stops by `deadline` (default SYNC_BUDGET_MS from now, before Vercel's 60s cutoff), keeping
+// what was fetched. Only real portal errors count toward portalDown (see syncFailure.ts).
+// Writes one log line per sync (logSyncOutcome).
+// Copies the student's name, counselor, graduation year and HAC date of birth into User and
+// Profile (background sync). The DOB check never aborts the sync.
+async function syncStudentInfo(userId: number, sessionToken: string): Promise<void> {
+  const studentInfo = await getStudentInfo(sessionToken)
+  if (studentInfo.name?.trim()) {
+    // Write to hacName — never overwrite the user's chosen display name
+    await prisma.user.update({ where: { id: userId }, data: { hacName: studentInfo.name.trim() } })
+    console.log('[GRADES ROUTER] Background sync: updated hacName for userId:', userId)
+  }
+  const profileUpdate: Record<string, unknown> = {}
+  if (studentInfo.counselor?.trim()) profileUpdate.counselorName = studentInfo.counselor.trim()
+  const cohortNum = studentInfo.cohortYear ? parseInt(studentInfo.cohortYear.replace(/\D/g, ''), 10) : NaN
+  if (!isNaN(cohortNum) && cohortNum > 2000 && cohortNum < 2060) {
+    profileUpdate.graduationYear = cohortNum
+    const now = new Date()
+    const effectiveYear = now.getMonth() >= 7 ? now.getFullYear() + 1 : now.getFullYear()
+    const derived = 12 - (cohortNum - effectiveYear)
+    if (derived >= 9 && derived <= 12) profileUpdate.gradeLevel = derived
+  }
+  if (Object.keys(profileUpdate).length > 0) {
+    await prisma.profile.upsert({ where: { userId }, create: { userId, ...profileUpdate }, update: profileUpdate })
+  }
 
-  // Persist session cookie immediately so restart-recovery works even if sync fails
-  try {
-    const stored = getSessionByToken(sessionToken)
-    if (stored) {
-      await prisma.schoolConnection.update({
-        where: { userId },
-        data: { cachedSession: wrapCachedSession(stored.sessionData) },
-      })
+  // DOB verification — compare HAC-reported DOB against self-reported DOB.
+  // Non-fatal: a failure here must never abort the grade sync.
+  if (studentInfo.dateOfBirth) {
+    const parsedDob = parseHacDate(studentInfo.dateOfBirth)
+    if (parsedDob) {
+      try {
+        const hacDobEncrypted = encryptDob(parsedDob)
+        const user = await prisma.user.findUnique({ where: { id: userId }, select: { dateOfBirth: true } })
+        if (user) {
+          const evaluation = user.dateOfBirth
+            ? evaluateDobVerification({ selfReportedDobEncrypted: user.dateOfBirth, hacDobEncrypted })
+            : { status: AccountStatus.DOB_MISMATCH_LOCKED, ageYears: null, bannedUntilDate: null }
+          const auditAction = evaluation.status === AccountStatus.ACTIVE
+            ? 'DOB_MATCH_VERIFIED'
+            : evaluation.status === AccountStatus.UNDER_13_BANNED
+              ? 'UNDER_13_BANNED'
+              : 'DOB_MISMATCH_LOCKED'
+          await prisma.$transaction([
+            prisma.user.update({
+              where: { id: userId },
+              data: {
+                hacDateOfBirth: hacDobEncrypted,
+                accountStatus: evaluation.status,
+                bannedUntilDate: evaluation.bannedUntilDate,
+              },
+            }),
+            prisma.complianceAuditLog.create({
+              data: { userId, resourceType: 'user_identity', resourceId: String(userId), action: 'HAC_DOB_SYNCED', ipAddress: 'background-sync' },
+            }),
+            prisma.complianceAuditLog.create({
+              data: { userId, resourceType: 'user_identity', resourceId: String(userId), action: auditAction, ipAddress: 'background-sync' },
+            }),
+          ])
+        }
+      } catch (dobErr) {
+        logger.error('grades.dobVerification.failed', { userId, error: dobErr instanceof Error ? dobErr.message : String(dobErr) })
+        // Non-fatal — DOB comparison failure must not abort the grade sync.
+      }
     }
-  } catch (e) {
-    console.warn('[GRADES ROUTER] Background sync: could not persist session:', e instanceof Error ? e.message : String(e))
   }
+}
 
-  // Staleness check — skip re-scrape if data is fresh
-  const connection = await prisma.schoolConnection.findUnique({ where: { userId } }).catch(() => null)
-  if (!opts.force && connection && !isCacheStale(connection.lastSynced)) {
-    console.log('[GRADES ROUTER] Background sync skipped — data fresh, last synced:', connection.lastSynced)
-    await prisma.schoolConnection.update({ where: { userId }, data: { syncStatus: 'complete' } }).catch(() => {})
-    return
-  }
+/** Time allowed after the deadline to record a failure (Vercel stops the function at 60s). */
+const RECORD_MARGIN_MS = 5_000
 
-  // Mark sync in progress
-  await prisma.schoolConnection.update({
-    where: { userId },
-    data: { syncStatus: 'syncing', syncError: null },
-  }).catch(() => {})
+export interface BackgroundSyncOptions {
+  force?: boolean
+  trigger?: SyncTrigger
+  /** When the sync began, for the logged duration (autoSync includes its re-login). */
+  startedAt?: number
+  /** Epoch ms by which the sync must stop. */
+  deadline?: number
+}
 
+export async function runBackgroundSync(userId: number, sessionToken: string, opts: BackgroundSyncOptions = {}): Promise<void> {
+  const startedAt = opts.startedAt ?? Date.now()
+  const deadline = opts.deadline ?? Date.now() + SYNC_BUDGET_MS
+  const trigger = opts.trigger ?? 'unknown'
+  const step = <T,>(work: Promise<T>) => beforeDeadline(work, deadline)
+  const watch = watchForSuspension()
+  let outcome: SyncOutcome = 'success'
+  let failureType: SyncFailureType | null = null
+  console.log('[GRADES ROUTER] Background sync starting for userId:', userId)
   try {
+    // Persist session cookie immediately so restart-recovery works even if sync fails
+    try {
+      const stored = getSessionByToken(sessionToken)
+      if (stored) {
+        await step(prisma.schoolConnection.update({
+          where: { userId },
+          data: { cachedSession: wrapCachedSession(stored.sessionData) },
+        }))
+      }
+    } catch (e) {
+      if (e instanceof SyncDeadlineError) throw e
+      console.warn('[GRADES ROUTER] Background sync: could not persist session:', e instanceof Error ? e.message : String(e))
+    }
+
+    // Staleness check — skip re-scrape if data is fresh
+    const connection = await step(prisma.schoolConnection.findUnique({ where: { userId } }).catch(() => null))
+    if (!opts.force && connection && !isCacheStale(connection.lastSynced)) {
+      console.log('[GRADES ROUTER] Background sync skipped — data fresh, last synced:', connection.lastSynced)
+      await prisma.schoolConnection.update({ where: { userId }, data: { syncStatus: 'complete' } }).catch(() => {})
+      outcome = 'skipped_fresh'
+      return
+    }
+
+    // Mark sync in progress
+    await step(prisma.schoolConnection.update({
+      where: { userId },
+      data: { syncStatus: 'syncing', syncError: null },
+    }).catch(() => {}))
+
+    let prewarm: Promise<void> | null = null
     const entry = getSessionByUserId(userId)
     if (!entry) throw new Error('Session expired before sync could run')
 
     if (entry.session.systemType === 'HAC') {
       // Sync student info into User + Profile
       try {
-        const studentInfo = await getStudentInfo(sessionToken)
-        if (studentInfo.name?.trim()) {
-          // Write to hacName — never overwrite the user's chosen display name
-          await prisma.user.update({ where: { id: userId }, data: { hacName: studentInfo.name.trim() } })
-          console.log('[GRADES ROUTER] Background sync: updated hacName for userId:', userId)
-        }
-        const profileUpdate: Record<string, unknown> = {}
-        if (studentInfo.counselor?.trim()) profileUpdate.counselorName = studentInfo.counselor.trim()
-        const cohortNum = studentInfo.cohortYear ? parseInt(studentInfo.cohortYear.replace(/\D/g, ''), 10) : NaN
-        if (!isNaN(cohortNum) && cohortNum > 2000 && cohortNum < 2060) {
-          profileUpdate.graduationYear = cohortNum
-          const now = new Date()
-          const effectiveYear = now.getMonth() >= 7 ? now.getFullYear() + 1 : now.getFullYear()
-          const derived = 12 - (cohortNum - effectiveYear)
-          if (derived >= 9 && derived <= 12) profileUpdate.gradeLevel = derived
-        }
-        if (Object.keys(profileUpdate).length > 0) {
-          await prisma.profile.upsert({ where: { userId }, create: { userId, ...profileUpdate }, update: profileUpdate })
-        }
-
-        // DOB verification — compare HAC-reported DOB against self-reported DOB.
-        // Non-fatal: a failure here must never abort the grade sync.
-        if (studentInfo.dateOfBirth) {
-          const parsedDob = parseHacDate(studentInfo.dateOfBirth)
-          if (parsedDob) {
-            try {
-              const hacDobEncrypted = encryptDob(parsedDob)
-              const user = await prisma.user.findUnique({ where: { id: userId }, select: { dateOfBirth: true } })
-              if (user) {
-                const evaluation = user.dateOfBirth
-                  ? evaluateDobVerification({ selfReportedDobEncrypted: user.dateOfBirth, hacDobEncrypted })
-                  : { status: AccountStatus.DOB_MISMATCH_LOCKED, ageYears: null, bannedUntilDate: null }
-                const auditAction = evaluation.status === AccountStatus.ACTIVE
-                  ? 'DOB_MATCH_VERIFIED'
-                  : evaluation.status === AccountStatus.UNDER_13_BANNED
-                    ? 'UNDER_13_BANNED'
-                    : 'DOB_MISMATCH_LOCKED'
-                await prisma.$transaction([
-                  prisma.user.update({
-                    where: { id: userId },
-                    data: {
-                      hacDateOfBirth: hacDobEncrypted,
-                      accountStatus: evaluation.status,
-                      bannedUntilDate: evaluation.bannedUntilDate,
-                    },
-                  }),
-                  prisma.complianceAuditLog.create({
-                    data: { userId, resourceType: 'user_identity', resourceId: String(userId), action: 'HAC_DOB_SYNCED', ipAddress: 'background-sync' },
-                  }),
-                  prisma.complianceAuditLog.create({
-                    data: { userId, resourceType: 'user_identity', resourceId: String(userId), action: auditAction, ipAddress: 'background-sync' },
-                  }),
-                ])
-              }
-            } catch (dobErr) {
-              logger.error('grades.dobVerification.failed', { userId, error: dobErr instanceof Error ? dobErr.message : String(dobErr) })
-              // Non-fatal — DOB comparison failure must not abort the grade sync.
-            }
-          }
-        }
+        await step(syncStudentInfo(userId, sessionToken))
       } catch (infoErr) {
+        if (infoErr instanceof SyncDeadlineError) throw infoErr
         console.warn('[GRADES ROUTER] Background sync: student info fetch failed (non-fatal):',
           infoErr instanceof Error ? infoErr.message : String(infoErr))
       }
@@ -532,17 +578,21 @@ export async function runBackgroundSync(userId: number, sessionToken: string, op
       // types have Classes/Classwork disabled; in that case skip the cache write and let the
       // other endpoints (transcript, schedule, etc.) still populate so the sync is not a total
       // failure). The on-demand /classwork route will surface a clear error to the client.
+      // The cache is written as soon as the grades arrive, even if that is after the deadline.
       try {
-        const { classes: rawHacGrades, availablePeriods: hacAvailablePeriods, currentPeriod: hacCurrentPeriod } = await hacGrades(entry.token)
-        void writeHacCache(userId, 'classwork:__default__', { classes: rawHacGrades, availablePeriods: hacAvailablePeriods, currentPeriod: hacCurrentPeriod })
+        await step(hacGrades(entry.token).then(({ classes, availablePeriods, currentPeriod }) =>
+          writeHacCache(userId, 'classwork:__default__', { classes, availablePeriods, currentPeriod })))
       } catch (cwErr) {
+        if (cwErr instanceof SyncDeadlineError) throw cwErr
+        outcome = 'partial'
+        failureType = classifySyncFailure(cwErr, { suspended: watch.suspended() })
         console.warn('[GRADES ROUTER] Background sync: classwork fetch failed (non-fatal):',
           cwErr instanceof Error ? cwErr.message : String(cwErr))
       }
 
-      // Pre-warm the remaining slow endpoints in parallel — fire and forget, non-fatal
-      // By the time the user navigates to these pages the cache will already be populated
-      void Promise.allSettled([
+      // Pre-warm the remaining slow endpoints in parallel, non-fatal. Each saves its own cache
+      // entry as it arrives; whatever hasn't arrived by the deadline is left for next time.
+      prewarm = Promise.allSettled([
         hacTranscript(entry.token).then(t => writeHacCache(userId, 'transcript', t)),
         getSchedule(entry.token).then(s => writeHacCache(userId, 'schedule', s)),
         getAttendance(entry.token, 0).then(a => writeHacCache(userId, 'attendance:0', a)),
@@ -553,33 +603,42 @@ export async function runBackgroundSync(userId: number, sessionToken: string, op
       })
     }
 
-    await prisma.schoolConnection.update({
+    await step(prisma.schoolConnection.update({
       where: { userId },
       data: { syncStatus: 'complete', syncError: null, lastSynced: new Date(), consecutiveSyncFailures: 0 },
-    }).catch(() => {})
+    }).catch(() => {}))
     console.log('[GRADES ROUTER] Background sync complete for userId:', userId)
+
+    if (prewarm) {
+      try {
+        await step(prewarm)
+      } catch {
+        // Deadline: the grades are saved and the sync is recorded as complete already.
+        outcome = 'partial'
+        failureType = 'deadline'
+      }
+    }
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err)
-    console.error('[GRADES ROUTER] Background sync failed for userId:', userId, ':', msg, err instanceof Error ? err.stack : '')
-    // Store a safe category code — never raw exception text — because syncError
-    // is returned to the client via GET /sync-status.
-    const syncErrCode =
-      err instanceof AuthenticationError
-        ? 'AUTH_FAILED'
-        : msg.toLowerCase().includes('timeout') || msg.toLowerCase().includes('reach') || msg.toLowerCase().includes('network')
-        ? 'UNREACHABLE'
-        : 'SYNC_FAILED'
-    await prisma.schoolConnection.update({
+    failureType = classifySyncFailure(err, { suspended: watch.suspended() })
+    outcome = failureType === 'deadline' || failureType === 'server_suspended' ? 'interrupted' : 'failed'
+    console.error('[GRADES ROUTER] Background sync failed for userId:', userId, ':', failureType,
+      err instanceof Error ? err.message : String(err))
+    // Store a safe category code, never raw exception text: syncError is returned to the client
+    // via GET /sync-status. Only real portal errors count toward consecutiveSyncFailures, which
+    // drives the "your school portal is down" notice (portalDown). Our own deadline, the server
+    // being frozen mid-sync and database errors used to be reported to students as an outage.
+    // The deadline may have passed already: allow a short margin to record the outcome.
+    await beforeDeadline(prisma.schoolConnection.update({
       where: { userId },
       data: {
         syncStatus: 'error',
-        syncError: syncErrCode,
-        // Increment regardless of error type — any repeated failure is worth tracking.
-        // The portalDown flag (derived in GET /sync-status) only fires for UNREACHABLE
-        // so students are not alarmed about auth errors they can fix themselves.
-        consecutiveSyncFailures: { increment: 1 },
+        syncError: syncErrorCode(failureType),
+        ...(countsAsPortalFailure(failureType) ? { consecutiveSyncFailures: { increment: 1 } } : {}),
       },
-    }).catch(() => {})
+    }), Math.max(deadline, Date.now()) + RECORD_MARGIN_MS).catch(() => {})
+  } finally {
+    watch.stop()
+    logSyncOutcome({ source: 'portal', userId, trigger, startedAt, outcome, failureType })
   }
 }
 
@@ -587,6 +646,8 @@ export async function runBackgroundSync(userId: number, sessionToken: string, op
 
 router.post('/hac/login', asyncHandler(async (req: AuthRequest, res: Response): Promise<void> => {
   console.log('[GRADES ROUTER] HAC login route hit')
+  // The function's 60s limit runs from here, so the background sync's budget does too.
+  const requestStartedAt = Date.now()
 
   const parse = hacLoginSchema.safeParse(req.body)
 
@@ -730,10 +791,15 @@ router.post('/hac/login', asyncHandler(async (req: AuthRequest, res: Response): 
       },
     })
 
-    // Fire-and-forget: persist session + sync grades in background
-    runBackgroundSync(userId, sessionToken).catch(e =>
+    // Persist session + sync grades in the background. waitUntil keeps the function running
+    // after the response: without it Vercel could freeze the sync mid-request, and the requests
+    // that timed out when it thawed were reported as the portal being down.
+    waitUntil(runBackgroundSync(userId, sessionToken, {
+      trigger: 'portal_connect',
+      deadline: requestStartedAt + SYNC_BUDGET_MS,
+    }).catch(e =>
       console.error('[GRADES ROUTER] Unhandled background sync error:', e instanceof Error ? e.message : String(e))
-    )
+    ))
   } catch (err: unknown) {
     sendError(res, 'HAC_LOGIN', err, 'LOGIN_FAILED')
   }

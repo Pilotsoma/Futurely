@@ -40,7 +40,8 @@ export type SessionEntry = NonNullable<ReturnType<typeof getSessionByUserId>>
 
 export type ReloginOutcome =
   | { entry: SessionEntry; reason: 'ok' }
-  | { entry: null; reason: 'no_credentials' | 'auth_failed' | 'unreachable' }
+  // error: what the login threw, so background sync can tell a portal outage from our own failure
+  | { entry: null; reason: 'no_credentials' | 'auth_failed' | 'unreachable'; error?: unknown }
 
 /** A login error that means the saved username or password was rejected (not a network problem). */
 function isCredentialRejection(e: unknown): boolean {
@@ -98,7 +99,7 @@ export async function autoReloginDetailed(userId: number): Promise<ReloginOutcom
       userId,
       error: e instanceof Error ? e.message : String(e),
     })
-    return { entry: null, reason: isCredentialRejection(e) ? 'auth_failed' : 'unreachable' }
+    return { entry: null, reason: isCredentialRejection(e) ? 'auth_failed' : 'unreachable', error: e }
   }
 }
 

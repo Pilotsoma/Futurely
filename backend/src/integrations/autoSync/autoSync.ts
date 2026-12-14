@@ -2,7 +2,9 @@
 // and Canvas) with the credentials they already saved, without making them press "Sync".
 //
 // Called from POST /integrations/auto-sync. It decides what to sync, starts it without awaiting,
-// and answers at once; the client follows progress through the existing status endpoints.
+// and answers at once; the client follows progress through the existing status endpoints. The
+// syncs run inside waitUntil() so Vercel keeps the function alive until they finish, and each
+// stops by SYNC_BUDGET_MS, before the function's 60s limit.
 //
 // Safety rules:
 // - Only connections the student set up themselves (consent was recorded then; the route also
@@ -10,15 +12,28 @@
 // - A rejected portal password is never retried in the background: repeated failed logins can
 //   lock the student's district account. It waits until they reconnect (a successful login
 //   clears syncError). Same for a revoked Canvas token.
-// - An unreachable portal or Canvas backs off to once an hour after two failures in a row.
+// - An unreachable portal or Canvas backs off to once an hour after two failures in a row. Only
+//   real portal errors count as failures (grades/syncFailure.ts), not our own timeouts.
 // - One background sync per user at a time (several tabs, quick reloads).
 
+import { waitUntil } from '@vercel/functions'
 import { prisma } from '../../lib/prisma'
 import { logger } from '../../common/logger'
 import { autoReloginDetailed } from '../../lib/sessionResolver'
 import { getSessionByUserId } from '../grades/sessionStore'
 import { runBackgroundSync } from '../grades/gradesRouter'
 import { syncCanvasConnections } from '../canvas/canvasRouter'
+import {
+  SYNC_BUDGET_MS,
+  beforeDeadline,
+  classifySyncFailure,
+  countsAsPortalFailure,
+  logSyncOutcome,
+  syncErrorCode,
+  watchForSuspension,
+  type SyncFailureType,
+  type SyncTrigger,
+} from '../grades/syncFailure'
 
 /** Data older than this is refreshed. Matches the grades router's SYNC_STALE_MS. */
 export const AUTO_SYNC_STALE_MS = 15 * 60 * 1000
@@ -51,16 +66,18 @@ function due(lastSynced: Date | null, attemptedAt: number | undefined, failures:
   return attemptedAt === undefined || now - attemptedAt >= wait
 }
 
-export async function autoSync(userId: number, ipAddress: string): Promise<AutoSyncResult> {
+export async function autoSync(userId: number, ipAddress: string, trigger: SyncTrigger = 'unknown'): Promise<AutoSyncResult> {
+  // The function's 60s limit runs from the request, so the syncs' budget does too.
+  const deadline = Date.now() + SYNC_BUDGET_MS
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { isDemoAccount: true } })
   if (!user || user.isDemoAccount) return { portal: 'not_connected', canvas: 'not_connected' }
 
   const [portal, canvas] = await Promise.all([
-    startPortal(userId).catch(e => {
+    startPortal(userId, trigger, deadline).catch(e => {
       logger.error('auto_sync_portal_error', { userId, error: e instanceof Error ? e.message : String(e) })
       return 'not_connected' as const
     }),
-    startCanvas(userId, ipAddress).catch(e => {
+    startCanvas(userId, ipAddress, trigger, deadline).catch(e => {
       logger.error('auto_sync_canvas_error', { userId, error: e instanceof Error ? e.message : String(e) })
       return 'not_connected' as const
     }),
@@ -68,7 +85,7 @@ export async function autoSync(userId: number, ipAddress: string): Promise<AutoS
   return { portal, canvas }
 }
 
-async function startPortal(userId: number): Promise<SourceOutcome> {
+async function startPortal(userId: number, trigger: SyncTrigger, deadline: number): Promise<SourceOutcome> {
   const connection = await prisma.schoolConnection.findUnique({
     where: { userId },
     select: { hacUsername: true, encryptedPassword: true, lastSynced: true, syncError: true, consecutiveSyncFailures: true },
@@ -84,41 +101,61 @@ async function startPortal(userId: number): Promise<SourceOutcome> {
 
   running.portal.add(userId)
   lastAttempt.portal.set(userId, now)
-  void syncPortal(userId)
+  waitUntil(syncPortal(userId, trigger, deadline)
     .catch(e => logger.error('auto_sync_portal_failed', { userId, error: e instanceof Error ? e.message : String(e) }))
-    .finally(() => running.portal.delete(userId))
+    .finally(() => running.portal.delete(userId)))
   return 'started'
 }
 
-async function syncPortal(userId: number): Promise<void> {
+async function syncPortal(userId: number, trigger: SyncTrigger, deadline: number): Promise<void> {
+  const startedAt = Date.now()
   // Reuse a live session when there is one; otherwise sign in with the saved credentials.
   let entry = getSessionByUserId(userId)
   if (!entry) {
-    await prisma.schoolConnection.update({ where: { userId }, data: { syncStatus: 'syncing' } }).catch(() => {})
-    const outcome = await autoReloginDetailed(userId)
-    if (!outcome.entry) {
-      if (outcome.reason === 'no_credentials') {
+    const watch = watchForSuspension()
+    let failureType: SyncFailureType | null = null
+    try {
+      await beforeDeadline(prisma.schoolConnection.update({ where: { userId }, data: { syncStatus: 'syncing' } }), deadline)
+        .catch(e => { if (classifySyncFailure(e) === 'deadline') throw e })
+      const outcome = await beforeDeadline(autoReloginDetailed(userId), deadline)
+      if (outcome.entry) {
+        entry = outcome.entry
+      } else if (outcome.reason === 'no_credentials') {
         await prisma.schoolConnection.update({ where: { userId }, data: { syncStatus: 'idle' } }).catch(() => {})
+        logSyncOutcome({ source: 'portal', userId, trigger, startedAt, outcome: 'no_credentials', failureType: null })
         return
+      } else {
+        failureType = outcome.reason === 'auth_failed'
+          ? 'portal_auth'
+          : outcome.error === undefined ? 'internal' : classifySyncFailure(outcome.error, { suspended: watch.suspended() })
       }
-      await prisma.schoolConnection.update({
+    } catch (e) {
+      failureType = classifySyncFailure(e, { suspended: watch.suspended() })
+    } finally {
+      watch.stop()
+    }
+
+    if (!entry) {
+      const type = failureType ?? 'internal'
+      // A rejected password pauses background sync until the student reconnects (see top).
+      // Only real portal errors count toward the "portal is down" notice.
+      await beforeDeadline(prisma.schoolConnection.update({
         where: { userId },
         data: {
           syncStatus: 'error',
-          syncError: outcome.reason === 'auth_failed' ? CREDENTIALS_REJECTED : 'UNREACHABLE',
-          consecutiveSyncFailures: { increment: 1 },
+          syncError: type === 'portal_auth' ? CREDENTIALS_REJECTED : syncErrorCode(type),
+          ...(countsAsPortalFailure(type) ? { consecutiveSyncFailures: { increment: 1 } } : {}),
         },
-      }).catch(() => {})
-      logger.warn('auto_sync_portal_relogin_failed', { userId, reason: outcome.reason })
+      }), Math.max(deadline, Date.now()) + 5_000).catch(() => {})
+      const outcome = type === 'deadline' || type === 'server_suspended' ? 'interrupted' : 'failed'
+      logSyncOutcome({ source: 'portal', userId, trigger, startedAt, outcome, failureType: type })
       return
     }
-    entry = outcome.entry
   }
-  logger.info('auto_sync_portal_start', { userId })
-  await runBackgroundSync(userId, entry.token, { force: true })
+  await runBackgroundSync(userId, entry.token, { force: true, trigger, startedAt, deadline })
 }
 
-async function startCanvas(userId: number, ipAddress: string): Promise<SourceOutcome> {
+async function startCanvas(userId: number, ipAddress: string, trigger: SyncTrigger, deadline: number): Promise<SourceOutcome> {
   const connections = await prisma.canvasConnection.findMany({ where: { userId } })
   if (connections.length === 0) return 'not_connected'
   if (running.canvas.has(userId)) return 'running'
@@ -134,17 +171,23 @@ async function startCanvas(userId: number, ipAddress: string): Promise<SourceOut
 
   running.canvas.add(userId)
   lastAttempt.canvas.set(userId, now)
-  void syncCanvasConnections(userId, stale, ipAddress)
-    .then(({ totalSynced, lastError }) => logger.info('auto_sync_canvas_done', { userId, totalSynced, lastError }))
+  const startedAt = Date.now()
+  waitUntil(syncCanvasConnections(userId, stale, ipAddress, deadline)
+    .then(({ lastError, interrupted }) => logSyncOutcome({
+      source: 'canvas', userId, trigger, startedAt,
+      outcome: interrupted ? 'interrupted' : lastError ? 'failed' : 'success',
+      failureType: interrupted ? 'deadline' : lastError === 'CANVAS_TOKEN_EXPIRED' ? 'portal_auth' : lastError ? 'portal_unreachable' : null,
+    }))
     .catch(async e => {
       logger.error('auto_sync_canvas_failed', { userId, error: e instanceof Error ? e.message : String(e) })
+      logSyncOutcome({ source: 'canvas', userId, trigger, startedAt, outcome: 'failed', failureType: classifySyncFailure(e) })
       // Don't leave a connection stuck on "syncing" after an unexpected error.
       await prisma.canvasConnection.updateMany({
         where: { userId, syncStatus: 'syncing' },
         data: { syncStatus: 'error', syncError: 'SYNC_FAILED', consecutiveSyncFailures: { increment: 1 } },
       }).catch(() => {})
     })
-    .finally(() => running.canvas.delete(userId))
+    .finally(() => running.canvas.delete(userId)))
   return 'started'
 }
 

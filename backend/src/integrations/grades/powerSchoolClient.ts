@@ -8,6 +8,7 @@ import { wrapper } from 'axios-cookiejar-support'
 import { CookieJar } from 'tough-cookie'
 import * as cheerio from 'cheerio'
 import { saveSession, getSessionByToken, StoredSession } from './sessionStore'
+import { PortalUnreachableError, isPortalNetworkError } from './errors'
 
 export interface PSClass {
   name: string
@@ -88,8 +89,10 @@ export async function loginPowerSchool(
   try {
     const res = await http.get(loginUrl)
     loginPage = res.data as string
-  } catch {
-    throw new Error(`Could not reach PowerSchool at ${baseUrl} — check the district URL`)
+  } catch (e) {
+    const message = `Could not reach PowerSchool at ${baseUrl} — check the district URL`
+    // Only a network error or a 5xx means the portal is down (see errors.ts).
+    throw isPortalNetworkError(e) ? new PortalUnreachableError(message) : new Error(message)
   }
 
   const $ = cheerio.load(loginPage)
@@ -115,8 +118,9 @@ export async function loginPowerSchool(
       maxRedirects: 10,
     })
     loginResponse = res.data as string
-  } catch {
-    throw new Error('Login request failed — network error')
+  } catch (e) {
+    const message = 'Login request failed — network error'
+    throw isPortalNetworkError(e) ? new PortalUnreachableError(message) : new Error(message)
   }
 
   // Detect invalid credentials

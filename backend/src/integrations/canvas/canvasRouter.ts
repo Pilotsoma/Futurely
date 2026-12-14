@@ -34,6 +34,7 @@ import {
   CanvasNetworkError,
 } from './canvasClient'
 import { sendToUser } from '../../lib/websocket'
+import { SyncDeadlineError, beforeDeadline } from '../grades/syncFailure'
 
 const router = Router()
 
@@ -259,17 +260,21 @@ export type CanvasSyncError = 'CANVAS_TOKEN_EXPIRED' | 'CANVAS_UNREACHABLE'
  * Syncs the given Canvas connections into the user's assignments, recording each connection's
  * sync status. Used by POST /sync and by background auto-sync (integrations/autoSync).
  * Token and network failures are recorded per connection and reported as lastError; anything
- * else throws.
+ * else throws. With a deadline (background auto-sync), it stops cleanly once the deadline passes:
+ * connections already saved stay saved, the rest are left for next time (interrupted: true).
  */
 export async function syncCanvasConnections(
   userId: number,
   connections: CanvasConnectionRow[],
   ipAddress: string,
-): Promise<{ totalSynced: number; lastError: CanvasSyncError | null }> {
+  deadline?: number,
+): Promise<{ totalSynced: number; lastError: CanvasSyncError | null; interrupted: boolean }> {
   let totalSynced = 0
   let lastError: CanvasSyncError | null = null
+  let interrupted = false
 
   for (const connection of connections) {
+    if (deadline !== undefined && Date.now() >= deadline) { interrupted = true; break }
     const token = decryptPassword(connection.encryptedToken)
     const { canvasInstanceUrl } = connection
 
@@ -285,13 +290,29 @@ export async function syncCanvasConnections(
     let overdueAssignments: Awaited<ReturnType<typeof fetchCanvasOverdueAssignments>>
 
     try {
-      courses = await fetchCanvasCourses(canvasInstanceUrl, token)
-      const courseIds = courses.map(c => c.id)
-      ;[upcomingAssignments, overdueAssignments] = await Promise.all([
-        fetchCanvasUpcomingAssignments(canvasInstanceUrl, token, courseIds),
-        fetchCanvasOverdueAssignments(canvasInstanceUrl, token, courseIds),
-      ])
+      const fetchAll = async () => {
+        const fetchedCourses = await fetchCanvasCourses(canvasInstanceUrl, token)
+        const courseIds = fetchedCourses.map(c => c.id)
+        const [upcoming, overdue] = await Promise.all([
+          fetchCanvasUpcomingAssignments(canvasInstanceUrl, token, courseIds),
+          fetchCanvasOverdueAssignments(canvasInstanceUrl, token, courseIds),
+        ])
+        return { fetchedCourses, upcoming, overdue }
+      }
+      const fetched = await (deadline === undefined ? fetchAll() : beforeDeadline(fetchAll(), deadline))
+      courses = fetched.fetchedCourses
+      upcomingAssignments = fetched.upcoming
+      overdueAssignments = fetched.overdue
     } catch (err) {
+      if (err instanceof SyncDeadlineError) {
+        // Our own time budget, not a Canvas failure: don't count it, try again next time.
+        await prisma.canvasConnection.update({
+          where: { userId_canvasInstanceUrl: { userId, canvasInstanceUrl } },
+          data: { syncStatus: 'error', syncError: 'INTERRUPTED' },
+        }).catch(() => {})
+        interrupted = true
+        break
+      }
       if (err instanceof CanvasTokenError) {
         await prisma.canvasConnection.update({
           where: { userId_canvasInstanceUrl: { userId, canvasInstanceUrl } },
@@ -427,7 +448,7 @@ export async function syncCanvasConnections(
     totalSynced += upsertPayloads.length
   }
 
-  return { totalSynced, lastError }
+  return { totalSynced, lastError, interrupted }
 }
 
 // ── POST /sync ───────────────────────────────────────────────────────────────

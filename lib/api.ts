@@ -770,8 +770,8 @@ export const api = {
    * Starts background syncs of whatever is stale (school portal, Canvas) and answers at once.
    * Progress shows up in portalSyncStatus() and canvasStatus().
    */
-  autoSync: () =>
-    request<AutoSyncResult>('/api/integrations/auto-sync', { method: 'POST' }),
+  autoSync: (trigger: 'app_open' | 'tab_return') =>
+    request<AutoSyncResult>('/api/integrations/auto-sync', { method: 'POST', body: JSON.stringify({ trigger }) }),
 
   canvasStatus: () =>
     request<CanvasStatus>('/api/integrations/canvas/status'),

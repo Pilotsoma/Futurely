@@ -11,7 +11,7 @@ import { CookieJar } from 'tough-cookie'
 import * as cheerio from 'cheerio'
 import type { AnyNode } from 'domhandler'
 import { saveSession, getSessionByToken, StoredSession } from './sessionStore'
-import { AuthenticationError, ScrapeError } from './errors'
+import { AuthenticationError, ScrapeError, PortalUnreachableError, isPortalNetworkError } from './errors'
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 
@@ -137,22 +137,28 @@ function throwDetailedAxiosError(label: string, err: unknown): never {
         : details.responseData,
   })
 
+  const net = { code: details.code, httpStatus: details.status }
   if (details.code === 'ENOTFOUND') {
-    throw new ScrapeError(`Cannot reach HAC URL. DNS lookup failed for ${details.url ?? 'unknown URL'}`)
+    throw new PortalUnreachableError(`Cannot reach HAC URL. DNS lookup failed for ${details.url ?? 'unknown URL'}`, net)
   }
 
   if (details.code === 'ECONNREFUSED') {
-    throw new ScrapeError(`Connection refused by HAC at ${details.url ?? 'unknown URL'}`)
+    throw new PortalUnreachableError(`Connection refused by HAC at ${details.url ?? 'unknown URL'}`, net)
   }
 
   if (details.code === 'ETIMEDOUT' || details.code === 'ECONNABORTED') {
-    throw new ScrapeError(`Connection timed out while contacting HAC at ${details.url ?? 'unknown URL'}`)
+    throw new PortalUnreachableError(`Connection timed out while contacting HAC at ${details.url ?? 'unknown URL'}`, net)
   }
 
   if (details.status) {
-    throw new ScrapeError(
-      `HAC request failed with HTTP ${details.status} at ${details.url ?? 'unknown URL'}`,
-    )
+    const message = `HAC request failed with HTTP ${details.status} at ${details.url ?? 'unknown URL'}`
+    // 5xx: the portal is down. Other statuses are answers from a working portal.
+    if (details.status >= 500) throw new PortalUnreachableError(message, net)
+    throw new ScrapeError(message)
+  }
+
+  if (isPortalNetworkError(err)) {
+    throw new PortalUnreachableError(`HAC request failed: ${details.message} (${details.code})`, net)
   }
 
   throw new ScrapeError(
