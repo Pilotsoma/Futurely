@@ -510,7 +510,12 @@ html[data-theme="dark"] .t7-scrim { background: rgba(3,8,16,.6); }
 .t7-wk.f::before { background: #8FA3CF; }
 .t7-wk:hover, .t7-wk:focus-visible, .t7-wk.sel { background-color: var(--b100); }
 .t7-wk:focus-visible { box-shadow: inset 0 0 0 2px var(--primary); }
-.t7-wk b { font: 500 12px/1 var(--font-n); font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+/* Only a month's first Monday is labelled: the name starts at that week's tick, which stands taller. */
+.t7-wk b {
+  font: 600 12px/1 var(--font-sans, inherit); color: var(--text-secondary);
+  justify-self: start; margin-left: 5px; white-space: nowrap; min-height: 12px;
+}
+.t7-wk.ms::before { width: 2px; height: 16px; }
 .t7-wk.p b { color: var(--text); }
 .t7-wk.n b { color: var(--link); font-weight: 700; }
 .t7-wk em { font: 400 11px/1 var(--font-sans, inherit); font-style: normal; color: var(--text-secondary); height: 11px; }

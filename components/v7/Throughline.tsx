@@ -22,7 +22,11 @@ export interface Semester {
   weeks: number
   /** 1-based current week, clamped to the term during breaks. */
   current: number
-  /** 0..1 position of today inside the current week cell (school days Mon to Fri). */
+  /**
+   * 0..1 position of today inside the current week cell. The cell's left edge is
+   * that Monday's date; each school day takes a fifth, so Monday sits exactly on
+   * the tick labelled with its date and the weekend sits just before next Monday.
+   */
   frac: number
   daysLeft: number
 }
@@ -58,7 +62,7 @@ export function getSemester(now: Date = new Date()): Semester {
   const weeks = Math.max(1, Math.ceil((end.getTime() - start.getTime()) / (7 * DAY)))
   const current = Math.min(weeks, Math.max(1, Math.floor((t - start.getTime()) / (7 * DAY)) + 1))
   const dayIdx = (now.getDay() + 6) % 7 // Mon 0 .. Sun 6
-  const frac = dayIdx < 5 ? (dayIdx + 0.5) / 5 : 0.95
+  const frac = dayIdx < 5 ? dayIdx / 5 : 0.97
   const daysLeft = Math.max(0, Math.ceil((end.getTime() - t) / DAY))
   return { term, start, end, weeks, current, frac, daysLeft }
 }
@@ -147,9 +151,12 @@ export default function Throughline({
     return () => window.removeEventListener('resize', measure)
   }, [measure, slim])
 
-  const monthAt = (n: number): string => {
-    const m = weekStart(sem, n).getMonth()
-    return n === 1 || weekStart(sem, n - 1).getMonth() !== m ? MON[m] : ''
+  // The axis is a calendar: each tick is a Monday. Only the first Monday of
+  // each month is labelled, with the month's name; the "Today" tag names the date.
+  const tickLabel = (n: number): { text: string; month: boolean } => {
+    const d = weekStart(sem, n)
+    const month = n === 1 || weekStart(sem, n - 1).getMonth() !== d.getMonth()
+    return { text: month ? MON[d.getMonth()] : '', month }
   }
 
   const detailNote = (n: number): string => {
@@ -179,11 +186,12 @@ export default function Throughline({
             {Array.from({ length: weeks }, (_, k) => {
               const n = k + 1
               const cls = n < current ? 'p' : n === current ? 'n' : 'f'
+              const tick = tickLabel(n)
               return (
                 <div
                   key={n}
                   ref={el => { weekRefs.current[k] = el }}
-                  className={`t7-wk ${cls}${sel === n && n !== current ? ' sel' : ''}`}
+                  className={`t7-wk ${cls}${tick.month ? ' ms' : ''}${sel === n && n !== current ? ' sel' : ''}`}
                   tabIndex={0}
                   aria-label={`Week ${n}, ${weekRange(sem, n)}${n === current ? ', this week' : ''}`}
                   onMouseEnter={() => setSel(n)}
@@ -191,8 +199,7 @@ export default function Throughline({
                   onBlur={() => setSel(current)}
                 >
                   {reportWeeks?.includes(n) ? <u /> : null}
-                  <b>{n}</b>
-                  <em>{monthAt(n)}</em>
+                  <b aria-hidden="true">{tick.text}</b>
                   {n === current ? (
                     <>
                       {dueColors && dueColors.length > 0 ? (

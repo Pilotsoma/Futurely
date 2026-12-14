@@ -30,6 +30,45 @@ function effectiveAverage(c: SimCourse): number {
 
 const isEdited = (c: SimCourse) => effectiveAverage(c) !== c.originalAverage
 
+// ── Slider over the letter bands ─────────────────────────────────────────────
+/** The slider runs 50 to 100: below 50 every average is an F worth nothing. */
+const SL_MIN = 50
+const SL_MAX = 100
+const BANDS: Array<{ l: string; b: string }> = [
+  { l: 'F', b: 'f' }, { l: 'D', b: 'd' }, { l: 'C', b: 'c' }, { l: 'B', b: 'b' }, { l: 'A', b: 'a' },
+]
+/** 0..1 along the slider; the thumb's centre travels inset by its half width, as does everything drawn under it. */
+const slPos = (v: number) => (Math.max(SL_MIN, Math.min(SL_MAX, v)) - SL_MIN) / (SL_MAX - SL_MIN)
+const along = (p: number) => `calc(var(--th) / 2 + (100% - var(--th)) * ${p})`
+
+function bandOf(n: number): string | undefined {
+  if (!(n > 0)) return undefined
+  return n >= 90 ? 'a' : n >= 80 ? 'b' : n >= 70 ? 'c' : n >= 60 ? 'd' : 'f'
+}
+
+/** Where the GPA sits on its scale, now and in the what-if. */
+function GpaScale({ from, to, max }: { from: number; to: number; max: number }) {
+  const MIN = 2
+  const pos = (g: number) => Math.max(0, Math.min(1, (g - MIN) / (max - MIN))) * 100
+  const a = pos(from)
+  const b = pos(to)
+  const dir = to > from ? 'up' : to < from ? 'dn' : ''
+  return (
+    <div className={`cw-scale ${dir}`} aria-hidden="true">
+      <div className="cw-scale-t">
+        {dir ? <i className="cw-scale-m" style={{ left: `${Math.min(a, b)}%`, width: `${Math.abs(b - a)}%` }} /> : null}
+        <i className="cw-scale-was" style={{ left: `${a}%` }} />
+        <i className="cw-scale-now" style={{ left: `${b}%` }} />
+      </div>
+      <div className="cw-scale-l cl-num">
+        {Array.from({ length: max - MIN + 1 }, (_, i) => MIN + i).map(n => (
+          <span key={n} style={{ left: `${pos(n)}%` }}>{n.toFixed(1)}</span>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export default function WhatIfGpaPage() {
   const [simCourses, setSimCourses] = useState<SimCourse[]>([])
   const [loading, setLoading] = useState(true)
@@ -161,6 +200,8 @@ export default function WhatIfGpaPage() {
   const resetAll = () => setSimCourses(prev => prev
     .filter(c => !c.added)
     .map(c => ({ ...c, projected: c.originalAverage > 0 ? String(c.originalAverage) : '' })))
+  const resetOne = (id: string) =>
+    setSimCourses(prev => prev.map(c => c.id === id ? { ...c, projected: c.originalAverage > 0 ? String(c.originalAverage) : '' } : c))
   const addedCount = simCourses.filter(c => c.added).length
 
   const control = (
@@ -182,127 +223,134 @@ export default function WhatIfGpaPage() {
     ? `${edits.length} ${edits.length > 1 ? 'changes' : 'change'}: ${edits.map(c => c.added
       ? `${c.name.trim() || 'a new class'} added at ${fmtAvg(effectiveAverage(c))}`
       : `${c.name} ${fmtAvg(c.originalAverage)} to ${fmtAvg(effectiveAverage(c))}`).join(', ')}.`
-    : 'Change an average to see what it does to your GPA.'
+    : 'Drag a class, or type an average, to see what it does to your GPA.'
   const note = hasSemester
     ? changes
     : `Your portal GPA counts finished semesters only. The new number adds this semester's ${counted} ${counted === 1 ? 'class' : 'classes'}${edits.length ? '' : ' at their current averages'}. ${
       edits.length ? `${changes} At current averages it would be ${fmt2(nowGpa)}.` : changes}`
+  const scaleMax = gpaType === 'weighted' ? 5 : 4
 
   return (
     <>
       {control}
 
-      <div className="t7-panel cl-wih">
-        <div>
+      <section className="t7-panel cw-sum" aria-label="Your GPA with these changes">
+        <div className="cw-sum-n">
           <small>Cumulative GPA, {gpaType}{hasSemester ? '' : ', then with this semester'}</small>
-          <div className="cl-wig cl-gv" aria-live="polite">
-            <span className="was">{fmt2(baselineGpa)}</span>
-            <em>to</em>
-            <span>{fmt2(simGPA)}</span>
-            <em className={delta > 0 ? 'up' : delta < 0 ? 'dn' : undefined}>
+          <div className="cw-big cl-gv" aria-live="polite">
+            <b className="cl-num">{fmt2(simGPA)}</b>
+            <span className={`cw-d${delta > 0 ? ' up' : delta < 0 ? ' dn' : ''}`}>
               {delta > 0 ? `up ${fmt2(delta / 100)}` : delta < 0 ? `down ${fmt2(Math.abs(delta) / 100)}` : 'no change'}
-            </em>
+            </span>
           </div>
+          <span className="cw-was">from <b className="cl-num cl-gv">{fmt2(baselineGpa)}</b></span>
         </div>
-        <p aria-live="polite">{note}</p>
+        <div className="cw-sum-s">
+          <GpaScale from={baselineGpa} to={simGPA} max={scaleMax} />
+          <p aria-live="polite">{note}</p>
+        </div>
         <button type="button" className="t7-btn" onClick={resetAll} disabled={edits.length === 0 && addedCount === 0}>Clear all</button>
-      </div>
+      </section>
 
       {levelSaveError ? (
         <p className="cl-pgn" role="alert">Could not save that level. It will reset next time you sign in. Try changing it again.</p>
       ) : null}
 
-      {simCourses.length > 0 ? (
-        <div className="cl-tw">
-          <div className="cl-scroll">
-            <table className="cl-tbl cl-wi-t">
-              <thead>
-                <tr>
-                  <th>Class</th>
-                  <th>Level</th>
-                  <th className="r">Current average</th>
-                  <th>What-if average</th>
-                  <th className="r">Points now</th>
-                  <th className="r">Points, what-if</th>
-                </tr>
-              </thead>
-              <tbody>
-                {simCourses.map(c => {
-                  const eff = effectiveAverage(c)
-                  const p0 = c.originalAverage > 0 ? gradePoints(c.originalAverage, c.level, gpaType) : 0
-                  const p1 = eff > 0 ? gradePoints(eff, c.level, gpaType) : 0
-                  const label = c.name.trim() || 'new class'
-                  return (
-                    <tr key={c.id}>
-                      <td>
-                        {c.added ? (
-                          <div className="cl-cn cl-cn-s cl-wi-new">
-                            <input
-                              className="t7-in"
-                              value={c.name}
-                              placeholder="Class name"
-                              aria-label="Name of the added class"
-                              onChange={e => renameClass(c.id, e.target.value)}
-                            />
-                            <button type="button" className="t7-x" aria-label={`Remove ${label}`} onClick={() => removeClass(c.id)}><CloseIcon7 /></button>
-                          </div>
-                        ) : (
-                          <div className="cl-cn cl-cn-s"><Mk name={c.name} /><span>{c.name}</span></div>
-                        )}
-                      </td>
-                      <td>
-                        <select
-                          className="t7-in"
-                          value={c.level}
-                          disabled={gpaType === 'unweighted'}
-                          title={gpaType === 'unweighted' ? 'Level only counts toward the weighted GPA' : 'Fix the level if it was detected wrong'}
-                          aria-label={`Level for ${label}`}
-                          onChange={e => updateLevel(c.id, e.target.value as CourseLevel)}
-                        >
-                          {LEVELS.map(l => <option key={l} value={l}>{l === 'Dual Credit' ? 'Dual' : l}</option>)}
-                        </select>
-                      </td>
-                      <td className="r">
-                        {c.added ? <span className="cl-mut">New</span> : (
-                          <>
-                            <span className="cl-avg cl-num">{fmtAvg(c.originalAverage)}</span>
-                            <span className="cl-mut cl-lt">{letterFromAvg(c.originalAverage)}</span>
-                          </>
-                        )}
-                      </td>
-                      <td>
-                        <input
-                          className="t7-in n"
-                          inputMode="decimal"
-                          value={c.projected}
-                          placeholder={c.added ? '0 to 100' : fmtAvg(c.originalAverage)}
-                          aria-label={`What-if average for ${label}`}
-                          onChange={e => updateAverage(c.id, e.target.value)}
-                        />
-                      </td>
-                      <td className="r cl-num">{p0.toFixed(1)}</td>
-                      <td className="r cl-num cl-chg" style={{ color: p1 > p0 ? 'var(--good)' : p1 < p0 ? 'var(--attn)' : 'var(--text-secondary)', fontWeight: p1 === p0 ? 400 : 600 }}>
-                        {p1.toFixed(1)}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      ) : (
-        <ClEmpty title="No classes to try" body="Your classes have not synced yet. You can still add one below." />
-      )}
+      <section className="t7-panel cw-list" aria-label="Classes">
+        {simCourses.length > 0 ? (
+          <>
+            <div className="cw-h" aria-hidden="true">
+              <span>Class</span><span>What-if average</span><span /><span className="r">Grade points</span>
+            </div>
+            {simCourses.map(c => {
+              const eff = effectiveAverage(c)
+              const p0 = c.originalAverage > 0 ? gradePoints(c.originalAverage, c.level, gpaType) : 0
+              const p1 = eff > 0 ? gradePoints(eff, c.level, gpaType) : 0
+              const label = c.name.trim() || 'new class'
+              const edited = isEdited(c)
+              const counts = eff > 0
+              return (
+                <div key={c.id} className={`cw-r${edited ? ' ed' : ''}${c.added ? ' add' : ''}`}>
+                  <div className="cw-c">
+                    {c.added ? (
+                      <div className="cw-new">
+                        <input className="t7-in" value={c.name} placeholder="Class name" aria-label="Name of the added class" onChange={e => renameClass(c.id, e.target.value)} />
+                        <button type="button" className="t7-x" aria-label={`Remove ${label}`} onClick={() => removeClass(c.id)}><CloseIcon7 /></button>
+                      </div>
+                    ) : (
+                      <b><Mk name={c.name} /><span>{c.name}</span></b>
+                    )}
+                    <select
+                      className="t7-in cw-lv"
+                      value={c.level}
+                      disabled={gpaType === 'unweighted'}
+                      title={gpaType === 'unweighted' ? 'Level only counts toward the weighted GPA' : 'Fix the level if it was detected wrong'}
+                      aria-label={`Level for ${label}`}
+                      onChange={e => updateLevel(c.id, e.target.value as CourseLevel)}
+                    >
+                      {LEVELS.map(l => <option key={l} value={l}>{l === 'Dual Credit' ? 'Dual credit' : l}</option>)}
+                    </select>
+                  </div>
 
-      <button type="button" className="t7-btn cl-wi-addc" onClick={addClass}><PlusIcon7 />Add a class</button>
+                  <div className="cw-sl">
+                    <div className="cw-zones" aria-hidden="true">
+                      {BANDS.map(z => <i key={z.l} data-b={z.b}><span>{z.l}</span></i>)}
+                    </div>
+                    {!c.added && c.originalAverage > 0 ? (
+                      <i className="cw-now" style={{ left: along(slPos(c.originalAverage)) }} title={`Now ${fmtAvg(c.originalAverage)}`} aria-hidden="true" />
+                    ) : null}
+                    <input
+                      type="range"
+                      min={SL_MIN}
+                      max={SL_MAX}
+                      step={0.5}
+                      value={counts ? Math.max(SL_MIN, eff) : SL_MIN}
+                      data-b={bandOf(eff)}
+                      className={counts ? undefined : 'unset'}
+                      aria-label={`What-if average for ${label}`}
+                      aria-valuetext={counts ? `${fmtAvg(eff)}, ${letterFromAvg(eff)}` : 'Not set'}
+                      onChange={e => updateAverage(c.id, e.target.value)}
+                    />
+                  </div>
+
+                  <div className="cw-av">
+                    <input
+                      className="t7-in n"
+                      inputMode="decimal"
+                      value={c.projected}
+                      placeholder={c.added ? '0-100' : fmtAvg(c.originalAverage)}
+                      aria-label={`What-if average for ${label}, typed`}
+                      onChange={e => updateAverage(c.id, e.target.value)}
+                    />
+                    <span className="cw-lt" data-b={bandOf(eff)}>{counts ? letterFromAvg(eff) : ''}</span>
+                    {edited && !c.added ? (
+                      <button type="button" className="cw-undo" onClick={() => resetOne(c.id)} aria-label={`Put ${label} back to ${fmtAvg(c.originalAverage)}`}>
+                        was {fmtAvg(c.originalAverage)}
+                      </button>
+                    ) : c.added ? <small className="cw-hint">{counts ? 'Added' : 'Not counted yet'}</small> : null}
+                  </div>
+
+                  <div className={`cw-pt cl-num${p1 > p0 ? ' up' : p1 < p0 ? ' dn' : ''}`}>
+                    {c.added || p1 === p0 ? <b>{p1.toFixed(1)}</b> : (
+                      <><span>{p0.toFixed(1)}</span><i aria-hidden="true">→</i><b>{p1.toFixed(1)}</b></>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+          </>
+        ) : (
+          <ClEmpty title="No classes to try" body="Your classes have not synced yet. You can still add one below." cta={false} />
+        )}
+        <button type="button" className="cw-add" onClick={addClass}><PlusIcon7 />Add a class</button>
+      </section>
 
       <p className="cl-pgn">
         {gpaType === 'weighted'
           ? 'Weighted scale: an A is worth 5.0 in AP and Pre-AP, 4.5 in dual credit and 4.0 in regular classes. '
           : 'Unweighted scale: every course uses the regular scale (A is 4.0, B is 3.0, C is 2.0, D is 1.0). '}
         {hasSemester ? '' : 'This semester\'s classes are added to your GPA, each counting the same as a finished course. '}
-        Courses are synced from your portal. A level you change is saved to your account and kept until you change it. Type a projected average from 0 to 100 to see how it changes your GPA. An added class counts as one more course once it has an average, and is not saved.
+        Courses are synced from your portal. A level you change is saved to your account and kept until you change it. Drag a slider or type an average from 0 to 100. An added class counts as one more course once it has an average, and is not saved.
       </p>
     </>
   )
