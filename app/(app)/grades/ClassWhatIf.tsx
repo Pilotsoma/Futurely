@@ -4,7 +4,7 @@ import React, { useId, useMemo, useState } from 'react'
 import Link from 'next/link'
 import {
   ASSIGNMENT_TYPES, assignmentPercent, catKey, classAverageWith, detectLevel, fmt2, gpaWithSemester, weightFor,
-  type AssignmentType, type CourseLevel, type ExistingAssignment,
+  type CourseLevel, type ExistingAssignment,
 } from './gpa-math'
 import { CloseIcon7, PlusIcon7 } from '@/components/v7/icons'
 import { useClasses } from './classes-context'
@@ -125,10 +125,10 @@ export default function ClassWhatIf({ courseName, average, assignments, category
 
   const used = new Set(hyps.flatMap(h => (h.slot !== undefined ? [h.slot] : [])))
   const choices = upcoming.filter(({ i }) => !used.has(i))
-  // Default selection: the first upcoming assignment not used yet, else a new Daily grade.
+  // Default selection: the first upcoming assignment not used yet, else a new grade in the class's first category.
   const effectivePick = pick && (pick.startsWith(NEW_PREFIX) || choices.some(c => String(c.i) === pick))
     ? pick
-    : choices[0] ? String(choices[0].i) : `${NEW_PREFIX}Daily`
+    : choices[0] ? String(choices[0].i) : `${NEW_PREFIX}${cats[0]}`
   const isNew = effectivePick.startsWith(NEW_PREFIX)
   const picked = isNew ? null : assignments[Number(effectivePick)]
   const outOf = isNew ? parseFloat(total) : picked?.totalPoints && picked.totalPoints > 0 ? picked.totalPoints : 0
@@ -138,7 +138,7 @@ export default function ClassWhatIf({ courseName, average, assignments, category
   function add() {
     if (!canAdd) return
     const type: string = isNew
-      ? (effectivePick.slice(NEW_PREFIX.length) as AssignmentType)
+      ? effectivePick.slice(NEW_PREFIX.length)
       : catKey(picked?.category ?? '')
     const label = isNew ? `New ${type.toLowerCase()} grade` : (picked?.name ?? 'Assignment')
     const slot = isNew ? undefined : Number(effectivePick)
@@ -191,7 +191,8 @@ export default function ClassWhatIf({ courseName, average, assignments, category
             {choices.map(({ a, i }) => (
               <option key={i} value={String(i)}>{a.name}, out of {a.totalPoints}</option>
             ))}
-            {ASSIGNMENT_TYPES.map(t => (
+            {/* The class's own categories, so a new grade never lands in one it doesn't have. */}
+            {cats.map(t => (
               <option key={t} value={`${NEW_PREFIX}${t}`}>A new {t.toLowerCase()} grade{weightNow(t) !== null ? ` (${pctText(weightNow(t) as number)}%)` : ''}</option>
             ))}
           </select>
