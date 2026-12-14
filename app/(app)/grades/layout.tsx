@@ -15,7 +15,7 @@ type TabKey = 'grades' | 'whatif' | 'reports' | 'schedule' | 'attendance' | 'tra
 const TABS: Array<{ key: TabKey; label: string; href: string; match: string[] }> = [
   { key: 'grades',     label: 'Grades',     href: '/grades',             match: ['/grades', '/grades/classwork'] },
   { key: 'whatif',     label: 'What-If',    href: '/grades/what-if',     match: ['/grades/what-if'] },
-  { key: 'reports',    label: 'Reports',    href: '/grades/report-card', match: ['/grades/report-card', '/grades/progress'] },
+  { key: 'reports',    label: 'Reports',    href: '/grades/progress', match: ['/grades/progress', '/grades/report-card'] },
   { key: 'schedule',   label: 'Schedule',   href: '/grades/schedule',    match: ['/grades/schedule'] },
   { key: 'attendance', label: 'Attendance', href: '/grades/attendance',  match: ['/grades/attendance'] },
   { key: 'transcript', label: 'Transcript', href: '/grades/transcript',  match: ['/grades/transcript'] },
@@ -126,8 +126,8 @@ function ClassesFrame({ tab, pathname, children }: { tab: TabKey; pathname: stri
           <div className="cl-ctl" ref={setSlot}>
             {onReports ? (
               <div className="t7-vs" role="group" aria-label="Report type">
-                <button type="button" className={pathname.startsWith('/grades/progress') ? undefined : 'on'} aria-pressed={!pathname.startsWith('/grades/progress')} onClick={() => router.push('/grades/report-card')}>Report card</button>
                 <button type="button" className={pathname.startsWith('/grades/progress') ? 'on' : undefined} aria-pressed={pathname.startsWith('/grades/progress')} onClick={() => router.push('/grades/progress')}>Progress</button>
+                <button type="button" className={pathname.startsWith('/grades/progress') ? undefined : 'on'} aria-pressed={!pathname.startsWith('/grades/progress')} onClick={() => router.push('/grades/report-card')}>Report card</button>
               </div>
             ) : null}
           </div>
