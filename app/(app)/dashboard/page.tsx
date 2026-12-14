@@ -109,6 +109,8 @@ export default function DashboardPage() {
   // (UNREACHABLE for 2+ consecutive cycles). When true, the resync popup is
   // suppressed in favour of the informational portal-down notice.
   const portalDownDetected = useRef(false)
+  // Set when this load fetched live grades from the portal (so it is reachable right now).
+  const portalReachedNow = useRef(false)
 
   useEffect(() => {
     setHideGpa(localStorage.getItem('ns_hide_gpa') === '1')
@@ -266,6 +268,7 @@ export default function DashboardPage() {
 
       portalGradesPromise.then(result => {
         if (result.ok) {
+          portalReachedNow.current = true
           setCourseCount(new Set(result.g.grades.map(c => c.name)).size)
           setPortalCourses(result.g.grades)
           return
@@ -284,7 +287,9 @@ export default function DashboardPage() {
     }).catch(() => {})
 
     const resyncTimer = setTimeout(() => {
-      if (portalDownDetected.current) {
+      // portalDown describes the last background syncs, which can be stale. If this load just fetched
+      // live grades from the portal, the portal is up right now: say nothing.
+      if (portalDownDetected.current && !portalReachedNow.current) {
         // The portal itself is unreachable: show an informational notice explaining
         // this is an outage the user can't fix, rather than the "please re-sync"
         // popup which implies user action is required.
