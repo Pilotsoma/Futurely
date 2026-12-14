@@ -61,6 +61,43 @@ function sameTeacher(a: string, b: string): boolean {
 const isHeaderRow = (a: Assignment) =>
   (a.name ?? '').trim().toLowerCase() === 'assignment' && (a.category ?? '').trim().toLowerCase() === 'category'
 
+/**
+ * HAC only lists the weights of categories that have grades in its summary, so a
+ * class can show Major 70% and Minor 20% with nothing for Daily. Weights add up
+ * to 100%, so whatever is left is split evenly across the class's categories
+ * that have no weight. With no weights known at all there is nothing to go on,
+ * and with nothing left over the gap is left alone.
+ */
+function withInferredWeights(c: Course): Course {
+  const known = c.categoryWeights
+  if (!known || Object.keys(known).length === 0) return c
+  const has = (key: string) => key in known || Object.keys(known).some(k => normalizeCat(k) === normalizeCat(key) && normalizeCat(key) !== null)
+  const missing: string[] = []
+  for (const a of c.scores ?? []) {
+    const raw = (a.category ?? '').trim()
+    if (!raw) continue
+    const key = normalizeCat(raw) ?? raw
+    if (!has(key) && !missing.includes(key)) missing.push(key)
+  }
+  const left = 1 - Object.values(known).reduce((sum, w) => sum + w, 0)
+  if (missing.length === 0 || left <= 0.0001) return c
+  const each = left / missing.length
+  return { ...c, categoryWeights: { ...known, ...Object.fromEntries(missing.map(k => [k, each])) } }
+}
+
+/** A category's weight, matching "Daily Grades" to a "Daily" weight and back. */
+function weightOf(c: Course, category: string): number | undefined {
+  const w = c.categoryWeights
+  if (!w) return undefined
+  const raw = (category ?? '').trim()
+  if (raw in w) return w[raw]
+  const cat = normalizeCat(raw)
+  if (!cat) return undefined
+  if (cat in w) return w[cat]
+  const k = Object.keys(w).find(key => normalizeCat(key) === cat)
+  return k ? w[k] : undefined
+}
+
 const squash = (s: string) => (s ?? '').replace(/\s+/g, '').toUpperCase()
 
 /**
@@ -129,8 +166,7 @@ function AssignmentRow({ a, c }: { a: Assignment; c: Course }) {
     else if (d && dayDiff(d, startOfToday()) === 0) { pct = 'Due tonight'; pctClass = 'cl-due' }
     else { pct = 'Not graded'; pctClass = 'cl-mut' }
   }
-  const cat = normalizeCat(a.category)
-  const w = cat && c.categoryWeights ? c.categoryWeights[cat] : undefined
+  const w = weightOf(c, a.category)
   const catText = a.category ? (typeof w === 'number' ? `${a.category}, ${Math.round(w * 100)}%` : a.category) : '-'
   return (
     <tr>
@@ -162,7 +198,7 @@ export default function GradesTab() {
     setError(null)
     api.portalClasswork(period)
       .then(json => {
-        setCourses(((json.classes ?? []) as Course[]).map(c => ({ ...c, scores: (c.scores ?? []).filter(a => !isHeaderRow(a)) })))
+        setCourses(((json.classes ?? []) as Course[]).map(c => withInferredWeights({ ...c, scores: (c.scores ?? []).filter(a => !isHeaderRow(a)) })))
         setAvailablePeriods(json.availablePeriods ?? [])
         if (!period) setSelectedPeriod(json.currentPeriod ?? '')
       })
