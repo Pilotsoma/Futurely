@@ -104,7 +104,16 @@ export async function autoReloginDetailed(userId: number): Promise<ReloginOutcom
     if (stored) {
       await prisma.schoolConnection.update({
         where: { userId },
-        data: { cachedSession: wrapCachedSession(stored.sessionData), lastSynced: new Date() },
+        // The portal just accepted the saved login, so it is up and the credentials work:
+        // clear earlier failures, or the "portal is down" notice (GET /sync-status) would stay.
+        // Without this nothing cleared it: lastSynced moves forward here, so background sync
+        // treats the data as fresh and never runs to reset it.
+        data: {
+          cachedSession: wrapCachedSession(stored.sessionData),
+          lastSynced: new Date(),
+          syncError: null,
+          consecutiveSyncFailures: 0,
+        },
       }).catch(e => logger.warn('session_resolver_persist_failed', {
         userId,
         error: e instanceof Error ? e.message : String(e),

@@ -276,6 +276,15 @@ export default function DashboardPage() {
         }
       })
 
+      // portalDown describes past background syncs and can be stale. Only tell the student
+      // their portal is down once this load's own live fetch has failed too; this waits for
+      // that fetch however long it takes (it often takes longer than the timer below).
+      Promise.all([portalSyncStatusPromise, portalGradesPromise]).then(([syncStatus, result]) => {
+        if (syncStatus?.portalDown && !result.ok && localStorage.getItem('ns_hide_portal_down_notice') !== '1') {
+          setShowPortalDownNotice(true)
+        }
+      })
+
       portalGradesPromise.then(result => {
         if (result.ok) {
           portalReachedNow.current = true
@@ -297,18 +306,11 @@ export default function DashboardPage() {
     }).catch(() => {})
 
     const resyncTimer = setTimeout(() => {
-      // portalDown describes the last background syncs, which can be stale. If this load just fetched
-      // live grades from the portal, the portal is up right now: say nothing.
+      // The portal-down notice is decided above, once the live fetch finishes. Skip the resync
+      // popup while it may apply: an unreachable portal makes portalGrades() fail too, and the
+      // two popups together would be contradictory.
       if (portalDownDetected.current && !portalReachedNow.current) {
-        // The portal itself is unreachable: show an informational notice explaining
-        // this is an outage the user can't fix, rather than the "please re-sync"
-        // popup which implies user action is required.
-        // Deliberately skip the resync popup even if gpaNeedsResync is also set:
-        // an unreachable portal will cause portalGrades() to fail too, but showing
-        // both popups simultaneously would be contradictory and confusing.
-        if (localStorage.getItem('ns_hide_portal_down_notice') !== '1') {
-          setShowPortalDownNotice(true)
-        }
+        // Nothing here: see the Promise.all above.
       } else if (gpaNeedsResync.current) {
         if (needsReconnectAtLoad.current) {
           // Hard case: credentials are genuinely broken, always surface the warning

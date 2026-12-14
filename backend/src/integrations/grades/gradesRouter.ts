@@ -707,6 +707,18 @@ export async function runBackgroundSync(userId: number, sessionToken: string, op
   }
 }
 
+/**
+ * The portal just answered with live grades, so it isn't down: clear an "unreachable" record
+ * left by earlier background syncs (it drives the "portal is down" notice). Runs after the
+ * response, inside waitUntil.
+ */
+function clearPortalDown(userId: number): void {
+  waitUntil(prisma.schoolConnection.updateMany({
+    where: { userId, syncError: 'UNREACHABLE' },
+    data: { syncError: null, consecutiveSyncFailures: 0 },
+  }).then(() => {}, () => {}))
+}
+
 // ── Routes ─────────────────────────────────────────────────────────────────────
 
 router.post('/hac/login', asyncHandler(async (req: AuthRequest, res: Response): Promise<void> => {
@@ -983,6 +995,7 @@ router.get('/current', asyncHandler(async (req: AuthRequest, res: Response): Pro
         ? await hacGrades(entry.token)
         : await icCall(userId, entry.token, t => getIcClasswork(t))
       const normalizedGrades = normalizeHacGrades(rawHacGrades)
+      clearPortalDown(userId)
 
       res.json({
         data: {
@@ -993,6 +1006,7 @@ router.get('/current', asyncHandler(async (req: AuthRequest, res: Response): Pro
     } else {
       const rawPsGrades = await psGrades(entry.token)
       const normalizedGrades = normalizePsGrades(rawPsGrades)
+      clearPortalDown(userId)
 
       res.json({
         data: {
