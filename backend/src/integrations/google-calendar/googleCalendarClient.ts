@@ -56,6 +56,8 @@ export interface GoogleCalendarEvent {
 export interface FetchCalendarEventsResult {
   events: GoogleCalendarEvent[]
   nextSyncToken: string | null
+  /** The calendar's IANA time zone (e.g. "America/Chicago"), used to place Google Tasks due dates. */
+  timeZone: string | null
 }
 
 export interface GoogleTask {
@@ -165,6 +167,7 @@ type FetchCalendarEventsParams =
 
 interface CalendarEventsListResponse {
   items?: GoogleCalendarEvent[]
+  timeZone?: string
   nextPageToken?: string
   nextSyncToken?: string
   error?: { code: number; message: string }
@@ -205,6 +208,7 @@ export async function fetchCalendarEvents(
   const allEvents: GoogleCalendarEvent[] = []
   let pageToken: string | undefined
   let nextSyncToken: string | null = null
+  let timeZone: string | null = null
 
   for (let page = 0; page < MAX_PAGES; page++) {
     const qp = new URLSearchParams({ ...sharedParams, ...(pageToken ? { pageToken } : {}) })
@@ -245,12 +249,13 @@ export async function fetchCalendarEvents(
     if (body.nextSyncToken) {
       nextSyncToken = body.nextSyncToken
     }
+    if (body.timeZone) timeZone = body.timeZone
 
     if (!body.nextPageToken) break
     pageToken = body.nextPageToken
   }
 
-  return { events: allEvents, nextSyncToken }
+  return { events: allEvents, nextSyncToken, timeZone }
 }
 
 // ── Google Tasks ─────────────────────────────────────────────────────────────

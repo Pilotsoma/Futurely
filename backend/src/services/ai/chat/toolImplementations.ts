@@ -299,7 +299,7 @@ export async function getAssignmentsTool(ctx: ToolContext): Promise<ToolResult> 
       userId: ctx.userId,
       completed: false,
       OR: [
-        { source: { notIn: ['SEED', 'HAC'] }, user: { isDemoAccount: false } },
+        { source: { notIn: ['SEED', 'HAC', 'GOOGLE_TASKS'] }, user: { isDemoAccount: false } },
         { source: 'SEED', user: { isDemoAccount: true } },
       ],
     }
@@ -318,13 +318,13 @@ export async function getAssignmentsTool(ctx: ToolContext): Promise<ToolResult> 
       title: a.title,
       subject: a.subject,
       dueDate: a.dueDate.toISOString().slice(0, 10),
-      source: a.source === 'CANVAS' ? 'Canvas' : a.source === 'GOOGLE_CLASSROOM' ? 'Google Classroom' : a.source === 'GOOGLE_TASKS' ? 'Google Tasks' : 'Planner',
+      source: a.source === 'CANVAS' ? 'Canvas' : a.source === 'GOOGLE_CLASSROOM' ? 'Google Classroom' : 'Planner',
     }))
     const fromHac = ctx.isDemoAccount ? [] : await upcomingHacAssignments(ctx.userId)
     const upcoming = [...fromApp, ...fromHac].sort((a, b) => a.dueDate.localeCompare(b.dueDate))
     return {
       today: startOfToday.toISOString().slice(0, 10),
-      checked: ctx.isDemoAccount ? ['planner'] : ['planner', 'Canvas', 'Google Classroom', 'Google Tasks', 'school portal (HAC)'],
+      checked: ctx.isDemoAccount ? ['planner'] : ['planner', 'Canvas', 'Google Classroom', 'school portal (HAC)'],
       upcoming,
       overdueUnfinishedCount: overdueCount,
     }

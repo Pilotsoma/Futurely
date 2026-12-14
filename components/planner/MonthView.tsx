@@ -173,8 +173,8 @@ export default function MonthView({ items, month, now, gcalEvents = [], onAddOn,
             data-pl-pop
             aria-haspopup="dialog"
             aria-expanded={pop?.id === `d${d}`}
-            aria-label={`Show all ${list.length} due ${date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}`}
-            onClick={e => open(e, `d${d}`, { kind: 'day', day: date, items: list })}
+            aria-label={`Show all ${list.length + gcalList.length} items on ${date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}`}
+            onClick={e => open(e, `d${d}`, { kind: 'day', day: date, items: list, events: gcalList })}
           >
             +{totalHidden} more
           </button>
@@ -216,6 +216,7 @@ export default function MonthView({ items, month, now, gcalEvents = [], onAddOn,
           onToggle={onToggle}
           onDelete={onDelete}
           onPick={item => swap(`i${item.id}`, { kind: 'item', item })}
+          onPickEvent={ev => swap(`gcal-${ev.id}`, { kind: 'gcal', event: ev })}
         />
       )}
     </div>

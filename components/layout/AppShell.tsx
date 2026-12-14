@@ -183,7 +183,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }, [checked, accountStatus, schoolSite, refreshStatus])
 
   // Background sync: when the app opens (after login too) and when the tab comes back after a while,
-  // refresh the school portal and Canvas with the saved credentials. The school site connects to
+  // refresh the school portal, Canvas and Google Calendar with the saved credentials. The school site connects to
   // neither, so it never syncs. Nothing waits on it: when it
   // finishes, the status line updates and open pages reload their data (AUTO_SYNC_DONE_EVENT).
   const lastAutoSync = useRef(0)
@@ -191,19 +191,22 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     if (Date.now() - lastAutoSync.current < AUTO_SYNC_GAP_MS) return
     lastAutoSync.current = Date.now()
     const started = await api.autoSync(trigger).catch(() => null)
-    if (!started || (started.portal !== 'started' && started.canvas !== 'started')) return
+    const gcalStarted = started?.googleCalendar === 'started'
+    if (!started || (started.portal !== 'started' && started.canvas !== 'started' && !gcalStarted)) return
     void refreshStatus() // shows "syncing" straight away
     const until = Date.now() + AUTO_SYNC_WATCH_MS
     while (Date.now() < until) {
       await new Promise(r => setTimeout(r, AUTO_SYNC_POLL_MS))
       if (isCancelled()) return
-      const [portal, canvas] = await Promise.all([
+      const [portal, canvas, gcal] = await Promise.all([
         started.portal === 'started' ? api.portalSyncStatus().catch(() => null) : null,
         started.canvas === 'started' ? api.canvasStatus().catch(() => null) : null,
+        gcalStarted ? api.googleCalendarStatus().catch(() => null) : null,
       ])
       const portalBusy = portal?.status === 'syncing'
       const canvasBusy = !!canvas?.connections?.some(c => c.syncStatus === 'syncing')
-      if (!portalBusy && !canvasBusy) break
+      const gcalBusy = gcal?.syncStatus === 'syncing'
+      if (!portalBusy && !canvasBusy && !gcalBusy) break
     }
     if (isCancelled()) return
     await refreshStatus()

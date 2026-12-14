@@ -147,6 +147,8 @@ export default function PlannerPage() {
   // Google Calendar
   const [gcalStatus, setGcalStatus] = useState<GoogleCalendarStatus | null>(null)
   const [gcalEvents, setGcalEvents] = useState<GoogleCalendarEvent[]>([])
+  // Bumped after a background sync so the events below are fetched again.
+  const [gcalReload, setGcalReload] = useState(0)
 
   // Class dropdown for the new task form, from the student's portal grades
   const [classOptions, setClassOptions] = useState<string[]>([])
@@ -214,7 +216,7 @@ export default function PlannerPage() {
       .then(evs => { if (!cancelled) setGcalEvents(evs) })
       .catch(() => { if (!cancelled) setGcalEvents([]) })
     return () => { cancelled = true }
-  }, [gcalStatus?.connected, view, cursor])
+  }, [gcalStatus?.connected, view, cursor, gcalReload])
 
   useEffect(() => {
     void fetchData()
@@ -422,6 +424,11 @@ export default function PlannerPage() {
           setCanvasStatus(status)
         })
         .catch(() => { /* keep what's on screen */ })
+      if (!schoolSite) {
+        api.googleCalendarStatus()
+          .then(s => { setGcalStatus(s); setGcalReload(n => n + 1) })
+          .catch(() => { /* keep what's on screen */ })
+      }
     }
     window.addEventListener(AUTO_SYNC_DONE_EVENT, onSynced)
     return () => window.removeEventListener(AUTO_SYNC_DONE_EVENT, onSynced)

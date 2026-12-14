@@ -39,8 +39,6 @@ const FULL_SYNC_PAST_DAYS = 7
 const FULL_SYNC_FUTURE_DAYS = 90
 /** Prune CalendarEvent rows older than this to keep the table bounded. */
 const PRUNE_PAST_DAYS = 30
-/** Safety margin subtracted from lastSynced when computing Tasks updatedMin. */
-const TASKS_SAFETY_MARGIN_MS = 5 * 60 * 1000
 /** Maximum character lengths to prevent absurdly long strings from external sources. */
 const MAX_TITLE_LEN = 500
 const MAX_DESCRIPTION_LEN = 10_000
@@ -180,7 +178,7 @@ async function runSync(
     const tasksResult = await syncTasks(
       userId,
       accessToken,
-      connection.lastSynced,
+      eventsResult.timeZone,
       opts.deadline,
     )
     tasksUpserted = tasksResult.upserted
@@ -261,6 +259,7 @@ interface EventsSyncResult {
   upserted: number
   deleted: number
   nextSyncToken: string | null | undefined
+  timeZone: string | null
 }
 
 async function syncEvents(
@@ -321,7 +320,7 @@ async function syncEventsIncremental(
     }
   }
 
-  return { upserted, deleted, nextSyncToken: result.nextSyncToken }
+  return { upserted, deleted, nextSyncToken: result.nextSyncToken, timeZone: result.timeZone }
 }
 
 async function syncEventsFull(
@@ -360,7 +359,7 @@ async function syncEventsFull(
     new Date(timeMax),
   )
 
-  return { upserted, deleted, nextSyncToken: result.nextSyncToken }
+  return { upserted, deleted, nextSyncToken: result.nextSyncToken, timeZone: result.timeZone }
 }
 
 interface MappedEvent {
@@ -495,17 +494,16 @@ interface TasksSyncResult {
 async function syncTasks(
   userId: number,
   accessToken: string,
-  lastSynced: Date | null,
+  timeZone: string | null,
   deadline?: number,
 ): Promise<TasksSyncResult> {
-  const isFullFetch = lastSynced === null
-
-  const updatedMin = lastSynced
-    ? new Date(lastSynced.getTime() - TASKS_SAFETY_MARGIN_MS).toISOString()
-    : undefined
+  // Always read the whole list: a student's default task list is small, and a
+  // full read lets every sync correct stored rows (e.g. a due-date fix) and
+  // catch deletions that an updatedMin query can miss.
+  const isFullFetch = true
 
   checkDeadline(deadline)
-  const tasks = await fetchTasks(accessToken, updatedMin ? { updatedMin } : undefined)
+  const tasks = await fetchTasks(accessToken)
 
   let upserted = 0
   let deleted = 0
@@ -521,7 +519,7 @@ async function syncTasks(
       await deleteGoogleTaskAssignment(userId, task.id)
       deleted++
     } else {
-      const payload = buildTaskPayload(userId, task)
+      const payload = buildTaskPayload(userId, task, timeZone)
       if (!payload) continue
       await upsertGoogleTaskAssignment(payload)
       returnedIds.add(task.id)
@@ -547,6 +545,7 @@ async function syncTasks(
 function buildTaskPayload(
   userId: number,
   task: GoogleTask,
+  timeZone: string | null,
 ): Parameters<typeof upsertGoogleTaskAssignment>[0] | null {
   if (!task.id) return null
 
@@ -559,8 +558,9 @@ function buildTaskPayload(
   let dueDate: Date
   let noDueDate: boolean
 
-  if (task.due) {
-    dueDate = new Date(task.due)
+  const due = task.due ? taskDueDate(task.due, timeZone) : null
+  if (due) {
+    dueDate = due
     noDueDate = false
   } else {
     dueDate = NO_DUE_DATE
@@ -604,4 +604,50 @@ function checkDeadline(deadline?: number): void {
   if (deadline !== undefined && Date.now() >= deadline) {
     throw new GoogleNetworkError('Sync deadline exceeded')
   }
+}
+
+// ── Google Tasks due dates ───────────────────────────────────────────────────
+
+/**
+ * Google Tasks only stores a due DATE: the API sends it as midnight UTC
+ * ("2026-12-14T00:00:00.000Z") and drops any time set in the UI. Taken at face
+ * value that is the previous evening anywhere west of UTC, so the task showed a
+ * day early. Place it at 11:59 PM of that date in the student's calendar time
+ * zone (the same end-of-day due time Canvas uses), or at noon UTC when the zone
+ * is unknown, which is still the right date from UTC-11 to UTC+11.
+ */
+export function taskDueDate(due: string, timeZone: string | null): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(due)
+  if (!m) return null
+  const [y, mo, d] = [Number(m[1]), Number(m[2]) - 1, Number(m[3])]
+  if (timeZone) {
+    const at = zonedTimeToUtc(y, mo, d, 23, 59, timeZone)
+    if (at) return at
+  }
+  return new Date(Date.UTC(y, mo, d, 12, 0, 0))
+}
+
+/** The UTC instant of a wall-clock time in an IANA zone, or null for an unknown zone. */
+function zonedTimeToUtc(y: number, mo: number, d: number, h: number, mi: number, timeZone: string): Date | null {
+  let fmt: Intl.DateTimeFormat
+  try {
+    fmt = new Intl.DateTimeFormat('en-US', {
+      timeZone, hourCycle: 'h23',
+      year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric',
+    })
+  } catch {
+    return null
+  }
+  const offsetAt = (ms: number): number => {
+    const p: Record<string, number> = {}
+    for (const part of fmt.formatToParts(new Date(ms))) {
+      if (part.type !== 'literal') p[part.type] = Number(part.value)
+    }
+    return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - ms
+  }
+  const wall = Date.UTC(y, mo, d, h, mi, 0)
+  // Two passes settle the offset across a DST change.
+  let ms = wall - offsetAt(wall)
+  ms = wall - offsetAt(ms)
+  return new Date(ms)
 }

@@ -1560,6 +1560,8 @@ export type AutoSyncOutcome = 'started' | 'fresh' | 'running' | 'backoff' | 'pau
 export interface AutoSyncResult {
   portal: AutoSyncOutcome
   canvas: AutoSyncOutcome
+  /** Optional so an older backend that doesn't send it still type-checks at runtime. */
+  googleCalendar?: AutoSyncOutcome
 }
 
 /** Fired on window when a background auto-sync finishes, so open pages can reload their data. */

@@ -241,7 +241,7 @@ async function buildPersonalizedMessages(
         // matches the "sample data" banner (anything else synced onto that
         // public login stays out of the AI).
         OR: [
-          { source: { notIn: ['SEED', 'HAC'] }, user: { isDemoAccount: false } },
+          { source: { notIn: ['SEED', 'HAC', 'GOOGLE_TASKS'] }, user: { isDemoAccount: false } },
           { source: 'SEED', user: { isDemoAccount: true } },
         ],
       },
@@ -597,7 +597,8 @@ router.get('/study-plan', requireAuth, async (req: AuthRequest, res: Response): 
   try {
     const [assignments, portalData] = await Promise.all([
       prisma.assignment.findMany({
-        where: { userId: req.userId, completed: false, source: { notIn: ['SEED', 'HAC'] } },
+        // Google Tasks stay out of AI prompts (Google API Services User Data Policy).
+        where: { userId: req.userId, completed: false, source: { notIn: ['SEED', 'HAC', 'GOOGLE_TASKS'] } },
         orderBy: { dueDate: 'asc' },
         take: 20,
       }),

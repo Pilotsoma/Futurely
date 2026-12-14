@@ -97,7 +97,8 @@ export const PRIVACY_SECTIONS: ReadonlyArray<LegalSection> = [
       'Infinite Campus, or ClassLink) or Canvas, we store the sign-in details or access token you ' +
       'provide, encrypted, so we can keep your grades and assignments up to date; they are used ' +
       'only to fetch your own academic data, and disconnecting the portal or deleting your ' +
-      'account removes them. We also store the academic data we fetch (such as classes, grades, ' +
+      'account removes them. If you connect Google Calendar, we read your calendar events and ' +
+      'Google Tasks as described in section 8. We also store the academic data we fetch (such as classes, grades, ' +
       'assignments, and attendance) and collect usage data (pages visited, features used) to ' +
       'improve the platform.',
   },
@@ -155,17 +156,26 @@ export const PRIVACY_SECTIONS: ReadonlyArray<LegalSection> = [
     heading: '8. Google User Data',
     body:
       'This section explains how myFuturely accesses, uses, stores, shares, and deletes Google ' +
-      'user data when you choose "Sign in with Google". It applies the same way to "Sign in with ' +
-      'Microsoft". Signing in with Google is optional; you can also create an account with an ' +
-      'email address and password.',
+      'user data when you choose "Sign in with Google" or connect Google Calendar. What it says ' +
+      'about signing in applies the same way to "Sign in with Microsoft". Both are optional: you ' +
+      'can create an account with an email address and password, and use myFuturely without ' +
+      'connecting Google Calendar.',
   },
   {
     heading: '8.1 Data We Access',
     body:
-      'We request only the basic Google sign-in scopes "openid", "email", and "profile". Through ' +
-      'them we receive your Google account identifier, your email address, and your name. We do ' +
-      'not request or access your Gmail, Google Drive, Google Calendar, Google Classroom, ' +
-      'contacts, files, or any other data in your Google account.',
+      'Sign in with Google: we request only the basic scopes "openid", "email", and "profile". ' +
+      'Through them we receive your Google account identifier, your email address, and your ' +
+      'name. ' +
+      'Google Calendar (only if you choose to connect it in Settings): we request the read-only ' +
+      'scopes "calendar.events.readonly" and "tasks.readonly". Through them we read the events ' +
+      'on your primary Google Calendar from 7 days in the past to 90 days ahead (title, time, ' +
+      'location, and description) and the tasks in your default Google Tasks list (title, due ' +
+      'date, and whether it is done). We also receive the email address of the Google account ' +
+      'you connect. Access is read-only: we never create, change, or delete anything in your ' +
+      'Google account. ' +
+      'We do not request or access your Gmail, Google Drive, Google Classroom, contacts, files, ' +
+      'other calendars, or any other data in your Google account.',
   },
   {
     heading: '8.2 How We Use Google User Data',
@@ -173,7 +183,9 @@ export const PRIVACY_SECTIONS: ReadonlyArray<LegalSection> = [
       'We use this data only to: (a) create your myFuturely account and link it to your Google ' +
       'account; (b) sign you in; (c) show your name and email address in your account; (d) send ' +
       'you account emails, such as password resets; and (e) greet you by first name in ' +
-      'AI-assisted answers. We do not use Google user data for advertising, to build user ' +
+      'AI-assisted answers. If you connect Google Calendar, we use your events and tasks only to ' +
+      'show them on your myFuturely planner, and the connected email address only to show which ' +
+      'Google account is connected. We do not use Google user data for advertising, to build user ' +
       'profiles for any other purpose, or to train artificial intelligence or machine learning ' +
       'models.',
   },
@@ -184,18 +196,26 @@ export const PRIVACY_SECTIONS: ReadonlyArray<LegalSection> = [
       'brokers. It is processed by our hosting and database providers only to run myFuturely. ' +
       'Your first name may be included in requests to our AI model provider (see section 3) so ' +
       'answers can address you; your email address and Google account identifier are never sent ' +
-      'to an AI provider. We may disclose data if required by law.',
+      'to an AI provider. Your Google Calendar events and Google Tasks are never sent to an AI ' +
+      'provider, and are shared with no one beyond the hosting and database providers above. We ' +
+      'may disclose data if required by law.',
   },
   {
     heading: '8.4 How We Store and Protect Google User Data',
     body:
-      'Google user data is stored with your account in our database. It is encrypted in transit (HTTPS/TLS) and at rest, and access is limited ' +
-      'to the systems that run myFuturely.',
+      'Google user data is stored with your account in our database. It is encrypted in transit ' +
+      '(HTTPS/TLS) and at rest, and access is limited to the systems that run myFuturely. The ' +
+      'token that lets us read your Google Calendar is additionally encrypted with its own key ' +
+      'and is never sent to your browser or device.',
   },
   {
     heading: '8.5 Retention and Deletion',
     body:
-      'We keep Google user data only for as long as your account exists. You can delete your ' +
+      'We keep Google Calendar events only from 30 days in the past onward; older events are ' +
+      'deleted automatically. When you disconnect Google Calendar in Settings, we revoke our ' +
+      'access with Google and immediately delete the stored token and all synced events and ' +
+      'tasks. Other Google user data is kept only for as long as your account exists. You can ' +
+      'delete your ' +
       'account at any time in Settings → Account, or ask us to delete your data by emailing ' +
       'support@myfuturely.ai; your data, including all Google user data, is then permanently ' +
       'deleted within 30 days. You can also revoke myFuturely’s access at any time at ' +

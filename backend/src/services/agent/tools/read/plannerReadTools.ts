@@ -41,8 +41,10 @@ export async function plannerGetTasks(
 ): Promise<{ tasks: TaskSummary[]; totalCount: number }> {
   const parsed = GetTasksInputSchema.parse(input ?? {})
 
+  // Google Tasks stay out of AI prompts (Google API Services User Data Policy).
   const where = {
     userId,
+    source: { not: 'GOOGLE_TASKS' },
     ...(parsed.status === 'incomplete' && { completed: false }),
     ...(parsed.status === 'complete' && { completed: true }),
   }
@@ -92,6 +94,7 @@ export async function plannerGetUpcomingDeadlines(
     where: {
       userId,
       completed: false,
+      source: { not: 'GOOGLE_TASKS' },
       dueDate: { gte: now, lte: cutoff },
     },
     orderBy: { dueDate: 'asc' },

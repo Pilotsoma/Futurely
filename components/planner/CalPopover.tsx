@@ -12,7 +12,7 @@ const POP_W = 300
 export type PopTarget =
   | { kind: 'item'; item: PlannerItem }
   | { kind: 'block'; block: StudyBlock }
-  | { kind: 'day'; day: Date; items: PlannerItem[] }
+  | { kind: 'day'; day: Date; items: PlannerItem[]; events?: GoogleCalendarEvent[] }
   | { kind: 'gcal'; event: GoogleCalendarEvent }
 
 export interface PopState { id: string; target: PopTarget; left: number; top: number }
@@ -83,17 +83,24 @@ interface CalPopoverProps {
   onRemoveBlock?: (key: string) => void
   /** Opens one task from a day's list. */
   onPick?: (item: PlannerItem) => void
+  /** Opens a Google Calendar event picked from a day's list. */
+  onPickEvent?: (event: GoogleCalendarEvent) => void
 }
 
-export default function CalPopover({ pop, now, acceptedKeys, onClose, onToggle, onDelete, onAcceptBlock, onRemoveBlock, onPick }: CalPopoverProps) {
+export default function CalPopover({ pop, now, acceptedKeys, onClose, onToggle, onDelete, onAcceptBlock, onRemoveBlock, onPick, onPickEvent }: CalPopoverProps) {
   const t = pop.target
   const style: React.CSSProperties = { left: pop.left, top: pop.top, width: POP_W }
 
   if (t.kind === 'day') {
     const label = t.day.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
+    const events = t.events ?? []
+    const countLabel = [
+      t.items.length > 0 || events.length === 0 ? `${t.items.length} due` : null,
+      events.length > 0 ? `${events.length} ${events.length === 1 ? 'event' : 'events'}` : null,
+    ].filter(Boolean).join(', ')
     return (
-      <div className="pl-pop t7-white" role="dialog" aria-label={`Due ${label}`} style={style}>
-        <small>{t.items.length} due</small>
+      <div className="pl-pop t7-white" role="dialog" aria-label={`${countLabel}, ${label}`} style={style}>
+        <small>{countLabel}</small>
         <h3>{label}</h3>
         <div className="pl-pop-l">
           {t.items.map(item => {
@@ -108,6 +115,15 @@ export default function CalPopover({ pop, now, acceptedKeys, onClose, onToggle, 
               </button>
             )
           })}
+          {events.map(ev => (
+            <button key={`gcal-${ev.id}`} type="button" className="pl-dl pl-gcal-ev" onClick={() => onPickEvent?.(ev)}>
+              <i className="pl-gcal-dot" />
+              <div>
+                <b>{ev.title}</b>
+                <span>Google Calendar, {ev.isAllDay ? 'All day' : fmtClock(new Date(ev.startAt))}</span>
+              </div>
+            </button>
+          ))}
         </div>
       </div>
     )
