@@ -2,11 +2,20 @@ import { Router, Response } from 'express';
 import { AuthRequest } from '../../middleware/auth';
 import { blockDemoAccount } from '../../middleware/blockDemoAccount';
 import { prisma } from '../../lib/prisma';
+import { Prisma } from '@prisma/client';
 import { loginClasslink, getOrRefreshSession } from './classlinkClient';
 import { getSchoologyGradebook } from './schoologyClient';
 import { getInfiniteCampusData } from './infiniteCampusClient';
 import { getDistrict, listDistricts } from './districtConfig';
 import { encryptPassword, decryptPassword } from '../grades/credentialCrypto';
+import { waitUntil } from '@vercel/functions';
+import { writeAuditLog } from '../../lib/auditLog';
+import { PortalUnreachableError } from '../grades/errors';
+import { SYNC_BUDGET_MS } from '../grades/syncFailure';
+import { runBackgroundSync } from '../grades/gradesRouter';
+import { loginInfiniteCampus } from '../infiniteCampus/icClient';
+import { ClasslinkLoginError, IcSsoError } from '../infiniteCampus/classlinkSso';
+import { icOrigin, type DistrictConfig } from './districtConfig';
 
 const router = Router();
 
@@ -25,6 +34,94 @@ export function classlinkUnsupportedBody(districtName: string) {
         `We're working on support for your district.`,
     },
   };
+}
+
+/**
+ * Status and body for a failed ClassLink → Infinite Campus sign-in. Each case
+ * tells the student what to do; none of them echo internal error text.
+ */
+export function icLoginFailureResponse(err: unknown, district: DistrictConfig): { status: number; body: { error: { code: string; message: string } } } {
+  const launchpad = district.classlink.loginUrl;
+  const reply = (status: number, code: string, message: string) => ({ status, body: { error: { code, message } } });
+  if (err instanceof ClasslinkLoginError) {
+    switch (err.reason) {
+      case 'invalid_credentials':
+        return reply(401, 'INVALID_CREDENTIALS', 'Incorrect ClassLink username or password. Please try again.');
+      case 'captcha_required':
+        return reply(403, 'CLASSLINK_CAPTCHA',
+          `ClassLink is asking for a security check that myFuturely can't complete. Sign in once at ${launchpad} in your browser, then try connecting again in a few minutes.`);
+      case 'mfa_required':
+        return reply(403, 'CLASSLINK_MFA',
+          "Your ClassLink account uses two-step verification, which myFuturely can't complete for you yet.");
+      case 'password_change_required':
+        return reply(403, 'CLASSLINK_PASSWORD_CHANGE',
+          `ClassLink needs you to change your password. Sign in at ${launchpad} to change it, then connect here with the new password.`);
+      case 'too_many_attempts':
+        return reply(429, 'CLASSLINK_LOCKED',
+          'ClassLink has paused sign-ins for this account after too many attempts. Please wait a while before trying again.');
+      default:
+        return reply(403, 'CLASSLINK_ACTION_REQUIRED',
+          `ClassLink needs you to finish something in your account first. Sign in at ${launchpad} in your browser, then try again.`);
+    }
+  }
+  if (err instanceof PortalUnreachableError) {
+    return reply(502, 'PORTAL_UNREACHABLE', "ClassLink or Infinite Campus didn't respond. Please try again later.");
+  }
+  if (err instanceof IcSsoError) {
+    return reply(502, 'IC_SSO_FAILED',
+      `myFuturely couldn't finish opening Infinite Campus for ${district.name}. ` +
+      `This isn't a problem with your username or password — please don't keep retrying. We've logged the error.`);
+  }
+  return reply(500, 'LOGIN_FAILED', 'Something went wrong connecting your school account. Please try again later.');
+}
+
+/**
+ * Districts whose Infinite Campus is reached through ClassLink SAML: sign in
+ * like a browser, store the connection as an 'InfiniteCampus' SchoolConnection
+ * (districtUrl = the IC origin) and sync grades in the background, so the
+ * Grades tab reads it through the same routes as HAC.
+ */
+async function connectInfiniteCampusSso(
+  req: AuthRequest, res: Response, district: DistrictConfig, username: string, password: string,
+): Promise<void> {
+  const userId = req.userId!;
+  const requestStartedAt = Date.now();
+  const districtUrl = icOrigin(district);
+
+  let sessionToken: string;
+  try {
+    sessionToken = await loginInfiniteCampus(district, username, password, userId);
+  } catch (err) {
+    const failure = icLoginFailureResponse(err, district);
+    console.warn(`[IC-SSO:${district.id}] connect failed (${failure.body.error.code}):`, err instanceof Error ? err.message : String(err));
+    res.status(failure.status).json(failure.body);
+    return;
+  }
+
+  const taken = await prisma.schoolConnection.findFirst({
+    where: { systemType: 'InfiniteCampus', districtUrl, hacUsername: username, NOT: { userId } },
+  });
+  if (taken) {
+    res.status(409).json({ error: { code: 'SCHOOL_ACCOUNT_TAKEN', message: 'This school account is already linked to another myFuturely account. Each school ID can only be used once.' } });
+    return;
+  }
+
+  const encryptedPassword = encryptPassword(password);
+  const fields = { systemType: 'InfiniteCampus', districtUrl, hacUsername: username, encryptedPassword };
+  await prisma.schoolConnection.upsert({
+    where: { userId },
+    create: { userId, ...fields },
+    update: { ...fields, lastSynced: null, syncError: null, consecutiveSyncFailures: 0, hacDataCache: Prisma.DbNull },  // drop another portal's cached grades
+  });
+  await writeAuditLog({ userId, resourceType: 'SCHOOL_CONNECTION', resourceId: district.id, action: 'IC_CONNECT', ipAddress: req.ip ?? 'unknown' });
+
+  res.json({ success: true, districtName: district.name, schoology: false, infiniteCampus: true });
+
+  waitUntil(runBackgroundSync(userId, sessionToken, {
+    force: true,
+    trigger: 'portal_connect',
+    deadline: requestStartedAt + SYNC_BUDGET_MS,
+  }).catch(e => console.error(`[IC-SSO:${district.id}] background sync error:`, e instanceof Error ? e.message : String(e))));
 }
 
 const asyncHandler = (fn: (req: AuthRequest, res: Response) => Promise<void>) =>
@@ -55,6 +152,11 @@ router.post('/connect', blockDemoAccount, asyncHandler(async (req, res) => {
     district = getDistrict(districtId);
   } catch {
     res.status(400).json({ error: { code: 'UNKNOWN_DISTRICT', message: `Unknown district: "${districtId}"` } });
+    return;
+  }
+
+  if (district.infiniteCampus.enabled && district.infiniteCampus.sso) {
+    await connectInfiniteCampusSso(req, res, district, username, password);
     return;
   }
 

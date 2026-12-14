@@ -23,8 +23,11 @@ import {
 import {
   loginPowerSchool,
 } from '../integrations/grades/powerSchoolClient'
+import { reloginInfiniteCampus } from '../integrations/infiniteCampus/icClient'
 import { decryptPassword } from '../integrations/grades/credentialCrypto'
 import { AuthenticationError } from '../integrations/grades/errors'
+import { CREDENTIALS_REJECTED } from '../integrations/grades/syncFailure'
+import { ClasslinkLoginError } from '../integrations/infiniteCampus/classlinkSso'
 
 // Keep in sync with gradesRouter's toOrigin.
 export function toOrigin(url: string): string {
@@ -57,7 +60,7 @@ export async function autoReloginDetailed(userId: number): Promise<ReloginOutcom
   const connection = await prisma.schoolConnection.findUnique({ where: { userId } }).catch(() => null)
   if (!connection) return { entry: null, reason: 'no_credentials' }
 
-  // Non-HAC/PowerSchool rows (e.g. ClassLink) have no login here: report them like
+  // Rows of other integrations (e.g. ClassLink) have no login here: report them like
   // missing credentials so background sync stops instead of retrying a wrong login.
   const system = reloginSystemFor(connection.systemType)
   if (!system) return { entry: null, reason: 'no_credentials' }
@@ -65,6 +68,12 @@ export async function autoReloginDetailed(userId: number): Promise<ReloginOutcom
   const username = connection.hacUsername
   const encryptedPassword = connection.encryptedPassword
   if (!username || !encryptedPassword) return { entry: null, reason: 'no_credentials' }
+
+  // ClassLink already refused these credentials (wrong password, CAPTCHA, MFA, lockout):
+  // don't try again until the student reconnects, or the account can get locked.
+  if (system === 'InfiniteCampus' && connection.syncError === CREDENTIALS_REJECTED) {
+    return { entry: null, reason: 'auth_failed' }
+  }
 
   let password: string
   try {
@@ -82,6 +91,10 @@ export async function autoReloginDetailed(userId: number): Promise<ReloginOutcom
     let sessionToken: string
     if (system === 'HAC') {
       sessionToken = await loginHAC(origin, username, password, userId)
+    } else if (system === 'InfiniteCampus') {
+      const token = await reloginInfiniteCampus(origin, username, password, userId)
+      if (!token) return { entry: null, reason: 'no_credentials' }
+      sessionToken = token
     } else {
       sessionToken = await loginPowerSchool(origin, username, password, userId)
     }
@@ -105,6 +118,12 @@ export async function autoReloginDetailed(userId: number): Promise<ReloginOutcom
       userId,
       error: e instanceof Error ? e.message : String(e),
     })
+    if (e instanceof ClasslinkLoginError) {
+      await prisma.schoolConnection.update({
+        where: { userId },
+        data: { syncStatus: 'error', syncError: CREDENTIALS_REJECTED },
+      }).catch(() => {})
+    }
     return { entry: null, reason: isCredentialRejection(e) ? 'auth_failed' : 'unreachable', error: e }
   }
 }

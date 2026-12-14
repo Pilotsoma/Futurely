@@ -20,12 +20,21 @@ jest.mock('../../../lib/prisma', () => ({ prisma: { schoolConnection } }))
 jest.mock('../../../middleware/blockDemoAccount', () => ({
   blockDemoAccount: (_req: unknown, _res: unknown, next: () => void) => next(),
 }))
+const writeAuditLog = jest.fn()
+jest.mock('../../../lib/auditLog', () => ({ writeAuditLog: (...a: unknown[]) => writeAuditLog(...a) }))
+const runBackgroundSync = jest.fn(() => Promise.resolve())
+jest.mock('../../grades/gradesRouter', () => ({ runBackgroundSync: (...a: unknown[]) => runBackgroundSync(...(a as [])) }))
+jest.mock('@vercel/functions', () => ({ waitUntil: (p: Promise<unknown>) => p }))
+jest.mock('../../grades/credentialCrypto', () => ({ encryptPassword: () => 'enc', decryptPassword: () => 'pw' }))
+const loginInfiniteCampus = jest.fn()
+jest.mock('../../infiniteCampus/icClient', () => ({ loginInfiniteCampus: (...a: unknown[]) => loginInfiniteCampus(...a) }))
 
 import express from 'express'
 import request from 'supertest'
 import { planClasslinkLogin, loginClasslink, clearClasslinkSession } from '../classlinkClient'
 import classlinkRouter from '../classlinkRouter'
 import { getDistrict } from '../districtConfig'
+import { ClasslinkLoginError, IcSsoError } from '../../infiniteCampus/classlinkSso'
 
 // Shape of login.classlink.com/my/pausd as served (Angular shell, no <form>).
 const SPA_LOGIN_HTML = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
@@ -123,19 +132,73 @@ describe('POST /connect', () => {
 
   beforeEach(() => jest.clearAllMocks())
 
-  it('tells a PAUSD student the password is not the problem, and saves nothing', async () => {
-    httpGet.mockResolvedValue({ data: SPA_LOGIN_HTML, request: { res: { responseUrl: PAUSD_LANDING } } })
+  const connect = (districtId: string) => request(app)
+    .post('/integrations/classlink/connect')
+    .send({ districtId, username: 'student', password: 's3cret' })
 
-    const res = await request(app)
-      .post('/integrations/classlink/connect')
-      .send({ districtId: 'pausd', username: 'student', password: 's3cret' })
+  it('tells a student of a district without SSO support that the password is not the problem', async () => {
+    httpGet.mockResolvedValue({ data: SPA_LOGIN_HTML, request: { res: { responseUrl: 'https://login.classlink.com/my/srvusd' } } })
+
+    const res = await connect('srvusd')
 
     expect(res.status).toBe(501)
     expect(res.body.error.code).toBe('CLASSLINK_LOGIN_UNSUPPORTED')
-    expect(res.body.error.message).toContain('Palo Alto Unified School District')
+    expect(res.body.error.message).toContain('San Ramon Valley Unified School District')
     expect(res.body.error.message).toMatch(/isn't a problem with your username or password/)
     expect(res.body.error.message).not.toMatch(/incorrect/i)
     expect(httpPost).not.toHaveBeenCalled()
+    expect(schoolConnection.upsert).not.toHaveBeenCalled()
+    expect(loginInfiniteCampus).not.toHaveBeenCalled()
+  })
+
+  it('connects PAUSD through Infinite Campus SSO and stores an InfiniteCampus connection', async () => {
+    loginInfiniteCampus.mockResolvedValue('session-token')
+    schoolConnection.findFirst.mockResolvedValue(null)
+
+    const res = await connect('pausd')
+
+    expect(res.status).toBe(200)
+    expect(res.body).toEqual({ success: true, districtName: 'Palo Alto Unified School District', schoology: false, infiniteCampus: true })
+    expect(loginInfiniteCampus).toHaveBeenCalledWith(getDistrict('pausd'), 'student', 's3cret', 1)
+    expect(httpGet).not.toHaveBeenCalled() // the old launchpad scraper is not used
+    const saved = schoolConnection.upsert.mock.calls[0][0]
+    expect(saved.create).toMatchObject({
+      userId: 1, systemType: 'InfiniteCampus', districtUrl: 'https://pausdca.infinitecampus.org/',
+      hacUsername: 'student', encryptedPassword: 'enc',
+    })
+    expect(JSON.stringify(saved)).not.toContain('s3cret')
+    expect(writeAuditLog).toHaveBeenCalledWith(expect.objectContaining({ userId: 1, action: 'IC_CONNECT' }))
+    expect(runBackgroundSync).toHaveBeenCalledWith(1, 'session-token', expect.objectContaining({ force: true, trigger: 'portal_connect' }))
+  })
+
+  it.each([
+    [new ClasslinkLoginError('invalid_credentials', 'x'), 401, 'INVALID_CREDENTIALS', /incorrect classlink username or password/i],
+    [new ClasslinkLoginError('captcha_required', 'x'), 403, 'CLASSLINK_CAPTCHA', /security check/],
+    [new ClasslinkLoginError('mfa_required', 'x'), 403, 'CLASSLINK_MFA', /two-step verification/],
+    [new ClasslinkLoginError('too_many_attempts', 'x'), 429, 'CLASSLINK_LOCKED', /too many attempts/],
+    [new ClasslinkLoginError('password_change_required', 'x'), 403, 'CLASSLINK_PASSWORD_CHANGE', /change your password/],
+    [new IcSsoError('idp', 'no SAML form'), 502, 'IC_SSO_FAILED', /isn't a problem with your username or password/],
+  ])('maps %p to %p %p and saves nothing', async (err, status, code, message) => {
+    loginInfiniteCampus.mockRejectedValue(err)
+
+    const res = await connect('pausd')
+
+    expect(res.status).toBe(status)
+    expect(res.body.error.code).toBe(code)
+    expect(res.body.error.message).toMatch(message)
+    expect(res.body.error.message).not.toContain('429.1')
+    expect(schoolConnection.upsert).not.toHaveBeenCalled()
+    expect(runBackgroundSync).not.toHaveBeenCalled()
+  })
+
+  it('refuses a school account already linked to another user', async () => {
+    loginInfiniteCampus.mockResolvedValue('session-token')
+    schoolConnection.findFirst.mockResolvedValue({ userId: 2 })
+
+    const res = await connect('pausd')
+
+    expect(res.status).toBe(409)
+    expect(res.body.error.code).toBe('SCHOOL_ACCOUNT_TAKEN')
     expect(schoolConnection.upsert).not.toHaveBeenCalled()
   })
 })
@@ -143,5 +206,9 @@ describe('POST /connect', () => {
 describe('PAUSD district config', () => {
   it('points Infinite Campus at the host the IC district directory lists', () => {
     expect(getDistrict('pausd').infiniteCampus.baseUrl).toBe('https://pausdca.infinitecampus.org')
+  })
+
+  it('uses Infinite Campus SSO app "paloalto", configID 10', () => {
+    expect(getDistrict('pausd').infiniteCampus.sso).toEqual({ districtAppName: 'paloalto', configId: 10 })
   })
 })

@@ -495,7 +495,7 @@ export default function SettingsPage() {
     profile?.graduationYear ? `Class of ${profile.graduationYear}` : '',
   ].filter(Boolean).join(', ')
 
-  const portalName = portalStatus?.systemType === 'HAC' ? 'Home Access Center' : (portalStatus?.systemType ?? 'School portal')
+  const portalName = portalStatus?.systemType === 'HAC' ? 'Home Access Center' : portalStatus?.systemType === 'InfiniteCampus' ? 'Infinite Campus' : (portalStatus?.systemType ?? 'School portal')
   const portalSynced = whenPhrase(portalStatus?.lastSynced ?? null)
   const savedLabel = (m: string | null) => m && (
     <span className={`st-msg${m === 'Saved' || m === 'Cleared' ? '' : ' bad'}`} role="status">{m}</span>

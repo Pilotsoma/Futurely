@@ -40,8 +40,10 @@ export const AUTO_SYNC_STALE_MS = 15 * 60 * 1000
 /** After this many failures in a row (unreachable), wait BACKOFF_MS between attempts. */
 const BACKOFF_AFTER_FAILURES = 2
 const BACKOFF_MS = 60 * 60 * 1000
-/** syncError recorded when the saved portal password is rejected. Pauses background sync. */
-export const CREDENTIALS_REJECTED = 'CREDENTIALS_REJECTED'
+// syncError recorded when the saved portal password is rejected (pauses background sync).
+// Defined in syncFailure so the relogin paths can read it without importing this module.
+import { CREDENTIALS_REJECTED } from '../grades/syncFailure'
+export { CREDENTIALS_REJECTED }
 
 export type SourceOutcome =
   | 'started' // a background sync is now running

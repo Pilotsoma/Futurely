@@ -24,6 +24,9 @@ export type SyncFailureType =
  */
 export const SYNC_BUDGET_MS = 50_000
 
+/** syncError recorded when the saved portal password is rejected. Pauses background sync. */
+export const CREDENTIALS_REJECTED = 'CREDENTIALS_REJECTED'
+
 /** Thrown when a sync step is still running when its deadline passes. */
 export class SyncDeadlineError extends Error {
   constructor() {

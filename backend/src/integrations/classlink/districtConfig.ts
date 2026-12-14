@@ -14,6 +14,17 @@ export interface DistrictConfig {
     baseUrl: string;
     appName: string;
     enabled: boolean;
+    /**
+     * Set only for districts whose Infinite Campus student login has been
+     * verified as SAML SSO with ClassLink as the identity provider. Enables the
+     * grades-router Infinite Campus integration (integrations/infiniteCampus).
+     */
+    sso?: {
+      /** IC district app name, e.g. "paloalto" (from IC's district directory). */
+      districtAppName: string;
+      /** The configID on IC's "Single Sign-On (SSO)" student login link. */
+      configId: number;
+    };
   };
 }
 
@@ -29,7 +40,12 @@ export const DISTRICTS: Record<string, DistrictConfig> = {
     // host pausdca.infinitecampus.org, district app name "paloalto". The old
     // pausd.infinitecampus.org host does not resolve. Student login is SSO-only
     // (SAML, ClassLink as IdP): /campus/SSO/paloalto/portal/students?configID=10
-    infiniteCampus: { baseUrl: 'https://pausdca.infinitecampus.org', appName: 'campus', enabled: true },
+    infiniteCampus: {
+      baseUrl: 'https://pausdca.infinitecampus.org',
+      appName: 'campus',
+      enabled: true,
+      sso: { districtAppName: 'paloalto', configId: 10 },
+    },
   },
   srvusd: {
     id: 'srvusd',
@@ -87,6 +103,23 @@ export function getDistrict(districtId: string): DistrictConfig {
     throw new Error(`Unknown district: "${districtId}". Add it to districtConfig.ts.`);
   }
   return config;
+}
+
+/** Origin ("https://host/") of a district's Infinite Campus, as stored in SchoolConnection.districtUrl. */
+export function icOrigin(district: DistrictConfig): string {
+  return `${new URL(district.infiniteCampus.baseUrl).origin}/`;
+}
+
+/**
+ * The district whose Infinite Campus SSO integration lives at this origin, or
+ * null. Used to re-login from a stored SchoolConnection (districtUrl = origin).
+ */
+export function findIcSsoDistrictByOrigin(origin: string): DistrictConfig | null {
+  let host: string;
+  try { host = new URL(origin).host; } catch { return null; }
+  return Object.values(DISTRICTS).find(d =>
+    d.infiniteCampus.enabled && d.infiniteCampus.sso && new URL(d.infiniteCampus.baseUrl).host === host,
+  ) ?? null;
 }
 
 export function listDistricts(): { id: string; name: string; state: string }[] {
