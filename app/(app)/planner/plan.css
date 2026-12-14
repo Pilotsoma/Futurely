@@ -85,9 +85,19 @@ html[data-theme="dark"] .pl-menu { border-color: var(--border); box-shadow: var(
 .pl-dl:active { cursor: grabbing; }
 .pl-dl:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 .pl-dl .t7-mk { height: auto; min-height: 26px; }
-.pl-dl b { font-weight: 500; display: block; overflow-wrap: anywhere; }
-.pl-dl span { color: var(--text-secondary); display: block; }
+/* Cards never outgrow their day: title up to 2 lines, class on 1, the rest cut with an ellipsis.
+   The full title is in the card's tooltip and its popover. */
+.pl-dl > div { min-width: 0; overflow: hidden; }
+.pl-dl b {
+  font-weight: 500; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+}
+.pl-dl span { color: var(--text-secondary); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pl-dl.late span { color: var(--attn); font-weight: 600; }
+.pl-dl.done { background: transparent; box-shadow: none; opacity: .6; }
+.pl-dl.done b { text-decoration: line-through; }
+.pl-pop-l .pl-dl b { display: block; -webkit-line-clamp: unset; line-clamp: none; }
+.pl-pop-l .pl-dl span { white-space: normal; }
 
 /* Time grid: hours down the left, study blocks drawn on top */
 .pl-tg { position: relative; }
@@ -129,14 +139,17 @@ html[data-theme="dark"] .pl-menu { border-color: var(--border); box-shadow: var(
 /* ── Month ────────────────────────────────────────────────────────────────── */
 .pl-mg { min-width: 700px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .pl-mdw { padding: 9px 12px; font-size: 12.5px; color: var(--text-secondary); }
+/* Every day is the same size: fixed height, one card (title on 1 line) plus "+N more". */
 .pl-md {
-  position: relative; min-height: 94px; padding: 9px 10px; min-width: 0;
+  position: relative; height: 112px; overflow: hidden; padding: 9px 10px; min-width: 0;
   border-left: 1px solid var(--border-2); border-top: 1px solid var(--border-2);
   display: grid; gap: 4px; align-content: start; font-size: 12.5px; line-height: 1.3;
 }
 .pl-mg > .pl-md:nth-child(7n+1) { border-left: 0; }
 .pl-md > b { font: 600 14px/1 var(--font-n); color: var(--text); font-variant-numeric: tabular-nums; justify-self: start; }
 .pl-md.we { background-color: var(--band); }
+.pl-md .pl-dl b { -webkit-line-clamp: 1; line-clamp: 1; }
+.pl-md .pl-dl .t7-mk { min-height: 0; }
 .pl-md.now > b { background: var(--blue); color: #fff; border-radius: 50%; width: 26px; height: 26px; display: grid; place-items: center; font-size: 13px; margin: -4px 0 -3px -5px; }
 .pl-md-add {
   position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 6px; border: 0; background: none;
@@ -350,7 +363,7 @@ html[data-theme="dark"] .pl-dd-list { border-color: var(--border); box-shadow: v
 @media (max-width: 767.98px) {
   .pl-mg { min-width: 0; }
   .pl-mdw { padding: 8px 0; text-align: center; font-size: 11.5px; }
-  .pl-md { min-height: 60px; padding: 6px 4px; gap: 3px; }
+  .pl-md { height: 64px; padding: 6px 4px; gap: 3px; }
   .pl-md > b { justify-self: center; font-size: 13px; }
   .pl-md.now > b { margin: -3px 0 -2px; width: 24px; height: 24px; }
   .pl-md-add { display: none; }

@@ -5,7 +5,7 @@ import type { PlannerItem } from '../../lib/api'
 import CalPopover, { activate, useCalPopover } from './CalPopover'
 import { useAiEnabled } from '../providers/SiteModeProvider'
 import {
-  addDays, classKeyOf, classLabel, dayDiff, fmtMinRange, fmtMinSpan, isOverdue, sameDay, startOfDay,
+  addDays, calendarOrder, classKeyOf, classLabel, dayDiff, fmtMinRange, fmtMinSpan, isOverdue, sameDay, startOfDay,
   type StudyBlock,
 } from './planUtils'
 
@@ -54,11 +54,10 @@ export default function WeekView({
   const dueByDay = useMemo(() => {
     const out: PlannerItem[][] = days.map(() => [])
     for (const item of items) {
-      if (item.completed) continue
       const idx = dayDiff(weekStart, new Date(item.dueDate))
       if (idx >= 0 && idx < 7) out[idx].push(item)
     }
-    out.forEach(list => list.sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime()))
+    out.forEach(list => list.sort(calendarOrder))
     return out
   }, [items, days, weekStart])
 
@@ -132,7 +131,8 @@ export default function WeekView({
                         tabIndex={0}
                         data-pl-pop
                         aria-haspopup="dialog"
-                        className={`pl-dl${late ? ' late' : ''}`}
+                        className={`pl-dl${late ? ' late' : ''}${item.completed ? ' done' : ''}`}
+                        title={`${item.title}, ${classLabel(item.subject)}${item.completed ? ', done' : ''}`}
                         draggable
                         onDragStart={e => { e.dataTransfer.setData('text/plain', String(item.id)); e.dataTransfer.effectAllowed = 'move' }}
                         onClick={e => open(e, `i${item.id}`, { kind: 'item', item })}

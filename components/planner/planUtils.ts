@@ -106,6 +106,12 @@ export function priorityRank(item: PlannerItem): number {
   return PRIORITY_RANK[item.priority?.toUpperCase() ?? ''] ?? 3
 }
 
+/** Calendar order within a day: open tasks first, then done ones, each by due time. */
+export function calendarOrder(a: PlannerItem, b: PlannerItem): number {
+  if (a.completed !== b.completed) return a.completed ? 1 : -1
+  return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime()
+}
+
 export function isOverdue(item: PlannerItem, now: Date): boolean {
   return !item.completed && new Date(item.dueDate).getTime() < now.getTime()
 }
