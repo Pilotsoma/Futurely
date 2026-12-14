@@ -6,7 +6,7 @@ import { api } from '@/lib/api'
 import ClassWhatIf, { nextHypId, tryableAssignment, type Hyp } from './ClassWhatIf'
 import { CloseIcon7 } from '@/components/v7/icons'
 import { TabControl } from './classes-context'
-import { DEFAULT_WEIGHTS, normalizeCat, type CourseLevel } from './gpa-math'
+import { DEFAULT_WEIGHTS, catKey, normalizeCat, type CourseLevel } from './gpa-math'
 import {
   ClEmpty, ClError, ClSkeleton, DownIcon, MailIcon, Mk, dayDiff, fmtAvg, fmtDue,
   letterFromAvg, monthDay, parsePortalDate, shortDow, startOfToday, teacherName,
@@ -314,11 +314,9 @@ function AssignmentItem({ a, c, upcoming, idx, hyp, setHyps }: ItemProps) {
       <small>{[cat, fmtDue(d, a.dateDue)].filter(Boolean).join(' · ')}</small>
     </span>
   )
-  if (!tryable) return <li className="cg-a">{name}{right}</li>
-
   const { outOf } = tryable
   function open() {
-    if (editing || !tryable) return
+    if (editing) return
     const start = hyp ? hyp.grade * outOf / 100 : a.score ?? (tryable.kind === 'edit' ? tryable.pct * outOf / 100 : null)
     setDraft(start === null ? '' : String(round2(start)))
     setEditing(true)
@@ -328,12 +326,11 @@ function AssignmentItem({ a, c, upcoming, idx, hyp, setHyps }: ItemProps) {
   }
   function commit() {
     setEditing(false)
-    if (!tryable) return
     const v = parseFloat(draft)
     if (draft.trim() === '' || !Number.isFinite(v) || v < 0 || v > outOf * 1.5) return
     const grade = (v / outOf) * 100
     if (tryable.kind === 'edit' && Math.abs(grade - tryable.pct) < 0.005) { clear(); return }
-    const type = normalizeCat(a.category) ?? 'Daily'
+    const type = catKey(a.category)
     const next: Hyp = tryable.kind === 'edit'
       ? { id: hyp?.id ?? nextHypId(), label: a.name, grade, type, edit: { index: idx, from: tryable.pct } }
       : { id: hyp?.id ?? nextHypId(), label: a.name, grade, type, slot: idx }

@@ -3,7 +3,7 @@
 import React, { useId, useMemo, useState } from 'react'
 import Link from 'next/link'
 import {
-  ASSIGNMENT_TYPES, DEFAULT_WEIGHTS, assignmentPercent, classAverageWith, detectLevel, fmt2, gpaWithSemester, normalizeCat,
+  ASSIGNMENT_TYPES, DEFAULT_WEIGHTS, assignmentPercent, catKey, classAverageWith, detectLevel, fmt2, gpaWithSemester,
   type AssignmentType, type CourseLevel, type ExistingAssignment,
 } from './gpa-math'
 import { CloseIcon7, PlusIcon7 } from '@/components/v7/icons'
@@ -35,7 +35,8 @@ export interface Hyp {
   id: number
   label: string
   grade: number
-  type: AssignmentType
+  /** The category it counts in (see catKey). */
+  type: string
   /** Set when this changes a grade that is already in: its index in `assignments` and its real percent. */
   edit?: { index: number; from: number }
   /** Set when this scores an assignment that is not graded yet: its index in `assignments`. */
@@ -46,15 +47,15 @@ let hypSeq = 1
 /** Ids for tries, shared by the card and the assignment list so they never collide. */
 export const nextHypId = () => hypSeq++
 
-/** Which assignments can take a try from the list: graded work in a known category, or ungraded work with points. */
-export function tryableAssignment(a: WhatIfAssignment): { kind: 'edit'; pct: number; outOf: number } | { kind: 'upcoming'; outOf: number } | null {
-  if (a.score === null && !a.percentage) {
-    return a.totalPoints !== null && a.totalPoints > 0 ? { kind: 'upcoming', outOf: a.totalPoints } : null
-  }
+/**
+ * How a try on an assignment from the list works. A grade that is in (as points
+ * or a percent) is changed; anything else is scored as new. Without points
+ * possible it is scored out of 100.
+ */
+export function tryableAssignment(a: WhatIfAssignment): { kind: 'edit'; pct: number; outOf: number } | { kind: 'upcoming'; outOf: number } {
+  const outOf = a.totalPoints !== null && a.totalPoints > 0 ? a.totalPoints : 100
   const pct = assignmentPercent({ score: a.score, total: a.totalPoints, category: a.category, percentage: a.percentage })
-  if (pct === null || normalizeCat(a.category) === null) return null
-  // A grade that only came with a percent is scored out of 100.
-  return { kind: 'edit', pct, outOf: a.totalPoints !== null && a.totalPoints > 0 ? a.totalPoints : 100 }
+  return pct === null ? { kind: 'upcoming', outOf } : { kind: 'edit', pct, outOf }
 }
 
 const NEW_PREFIX = 'new:'
@@ -93,9 +94,9 @@ export default function ClassWhatIf({ courseName, average, assignments, category
 
   function add() {
     if (!canAdd) return
-    const type: AssignmentType = isNew
+    const type: string = isNew
       ? (effectivePick.slice(NEW_PREFIX.length) as AssignmentType)
-      : normalizeCat(picked?.category ?? '') ?? 'Daily'
+      : catKey(picked?.category ?? '')
     const label = isNew ? `New ${type.toLowerCase()} grade` : (picked?.name ?? 'Assignment')
     const slot = isNew ? undefined : Number(effectivePick)
     setHyps(prev => [...prev, { id: nextHypId(), label, grade: (sc / outOf) * 100, type, slot }])
@@ -113,7 +114,7 @@ export default function ClassWhatIf({ courseName, average, assignments, category
       average,
       new Map(hyps.flatMap(h => (h.edit ? [[h.edit.index, h.grade] as [number, number]] : []))),
     )
-    : { simAvg: average, firstInCat: [] as AssignmentType[] }
+    : { simAvg: average, firstInCat: [] as string[] }
 
   // Classwork comes from HAC only, and HAC's GPA covers finished semesters, so
   // every class this semester is added on top of it (see gpaWithSemester).

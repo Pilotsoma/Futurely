@@ -69,7 +69,8 @@ export interface ExistingAssignment {
 
 export interface Hypothetical {
   grade: number
-  type: AssignmentType
+  /** The category it counts in: Daily, Minor, Major, or any other category the class has (see catKey). */
+  type: string
 }
 
 export function normalizeCat(raw: string): AssignmentType | null {
@@ -80,13 +81,40 @@ export function normalizeCat(raw: string): AssignmentType | null {
   return null
 }
 
+/**
+ * The category an assignment counts in: Daily, Minor or Major when its name says
+ * so ("Major Grades" is Major), else the class's own category name as it came.
+ */
+export function catKey(raw: string): string {
+  return normalizeCat(raw) ?? ((raw ?? '').trim() || 'Uncategorized')
+}
+
 export function assignmentPercent(a: ExistingAssignment): number | null {
   if (a.score !== null && a.total !== null && a.total > 0) return (a.score / a.total) * 100
   if (a.percentage) {
     const parsed = parseFloat(a.percentage.replace('%', '').trim())
     if (!isNaN(parsed)) return parsed
   }
+  // A score with no points possible is already a percent, as the Grades tab shows it.
+  if (a.score !== null && Number.isFinite(a.score)) return a.score
   return null
+}
+
+/**
+ * A category's weight: the portal's, matched by name or by Daily/Minor/Major;
+ * else the usual split for those three; else null when nothing is known.
+ */
+function weightFor(key: string, categoryWeights: Record<string, number> | undefined): number | null {
+  const w = categoryWeights ?? {}
+  if (key in w) return w[key]
+  const std = normalizeCat(key)
+  if (std) {
+    const k = Object.keys(w).find(name => normalizeCat(name) === std)
+    if (k) return w[k]
+    return DEFAULT_WEIGHTS[std]
+  }
+  const k = Object.keys(w).find(name => name.trim().toLowerCase() === key.toLowerCase())
+  return k ? w[k] : null
 }
 
 function mean(grades: number[]): number {
@@ -106,33 +134,35 @@ export function classAverageWith(
   currentAverage: number,
   /** New percent for graded assignments, keyed by their index in `existing`. */
   overrides?: ReadonlyMap<number, number>,
-): { simAvg: number; firstInCat: AssignmentType[] } {
-  const weights = { ...DEFAULT_WEIGHTS, ...categoryWeights }
-
-  const existingByCat: Partial<Record<AssignmentType, number[]>> = {}
-  const simByCat: Partial<Record<AssignmentType, number[]>> = {}
-  for (const cat of ASSIGNMENT_TYPES) simByCat[cat] = []
+): { simAvg: number; firstInCat: string[] } {
+  const existingByCat = new Map<string, number[]>()
+  const simByCat = new Map<string, number[]>()
+  const push = (m: Map<string, number[]>, k: string, v: number) => { const g = m.get(k); if (g) g.push(v); else m.set(k, [v]) }
   existing.forEach((a, i) => {
     const pct = assignmentPercent(a)
     if (pct === null) return
-    const cat = normalizeCat(a.category)
-    if (!cat) return
-    ;(existingByCat[cat] ??= []).push(pct)
-    simByCat[cat]!.push(overrides?.get(i) ?? pct)
+    const cat = catKey(a.category)
+    push(existingByCat, cat, pct)
+    push(simByCat, cat, overrides?.get(i) ?? pct)
   })
-  const firstInCat: AssignmentType[] = []
+  const firstInCat: string[] = []
   for (const h of hyps) {
-    if ((existingByCat[h.type] ?? []).length === 0 && !firstInCat.includes(h.type)) firstInCat.push(h.type)
-    simByCat[h.type]!.push(h.grade)
+    if (!existingByCat.has(h.type) && !firstInCat.includes(h.type)) firstInCat.push(h.type)
+    push(simByCat, h.type, h.grade)
   }
 
-  const weighted = (byCat: Partial<Record<AssignmentType, number[]>>): number | null => {
+  // A category with no known weight counts as much as the others do on average.
+  const cats = [...simByCat.keys()]
+  const known = cats.map(c => weightFor(c, categoryWeights)).filter((w): w is number => w !== null)
+  const fallback = known.length ? known.reduce((s, w) => s + w, 0) / known.length : 1
+  const weightOf = (c: string) => weightFor(c, categoryWeights) ?? fallback
+
+  const weighted = (byCat: Map<string, number[]>): number | null => {
     let num = 0
     let den = 0
-    for (const cat of ASSIGNMENT_TYPES) {
-      const g = byCat[cat]
-      if (!g || g.length === 0) continue
-      const w = weights[cat] ?? 0
+    for (const [cat, g] of byCat) {
+      if (g.length === 0) continue
+      const w = weightOf(cat)
       num += w * mean(g)
       den += w
     }
