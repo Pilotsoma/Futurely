@@ -4,7 +4,7 @@ import React, { useMemo, useState } from 'react'
 import type { PlannerItem } from '../../lib/api'
 import CalPopover, { activate, useCalPopover } from './CalPopover'
 import { PlusIcon7 } from '../v7/icons'
-import { addDays, classKeyOf, classLabel, dayDiff, isOverdue, sameDay, startOfDay } from './planUtils'
+import { addDays, calendarOrder, classKeyOf, classLabel, dayDiff, isOverdue, sameDay, startOfDay } from './planUtils'
 
 // One task per day; the rest open in a popover from "+N more".
 const MAX_VISIBLE = 1
@@ -34,15 +34,15 @@ export default function MonthView({ items, month, now, onAddOn, onReschedule, on
 
   const byDay = useMemo(() => {
     const out = new Map<number, PlannerItem[]>()
+    // Done items stay on their day (dimmed, after the open ones) so the month stays complete.
     for (const item of items) {
-      if (item.completed) continue
       const due = new Date(item.dueDate)
       if (due.getFullYear() !== year || due.getMonth() !== mon) continue
       const list = out.get(due.getDate()) ?? []
       list.push(item)
       out.set(due.getDate(), list)
     }
-    out.forEach(list => list.sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime()))
+    out.forEach(list => list.sort(calendarOrder))
     return out
   }, [items, year, mon])
 
@@ -92,7 +92,8 @@ export default function MonthView({ items, month, now, onAddOn, onReschedule, on
               tabIndex={0}
               data-pl-pop
               aria-haspopup="dialog"
-              className={`pl-dl${late ? ' late' : ''}`}
+              className={`pl-dl${late ? ' late' : ''}${item.completed ? ' done' : ''}`}
+              title={`${item.title}, ${classLabel(item.subject)}${item.completed ? ', done' : ''}`}
               draggable
               onDragStart={e => { e.dataTransfer.setData('text/plain', String(item.id)); e.dataTransfer.effectAllowed = 'move' }}
               onClick={e => open(e, `i${item.id}`, { kind: 'item', item })}

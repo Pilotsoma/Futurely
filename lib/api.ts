@@ -727,8 +727,20 @@ export const api = {
 
   // ── Planner ───────────────────────────────────────────────────────────────────
 
-  plannerList: () =>
-    request<PlannerItem[]>('/api/assignments?limit=100'),
+  // The API serves at most 100 per page, oldest due first. Read every page, or a student
+  // with many Canvas assignments would get only old ones and an empty current month.
+  plannerList: async (): Promise<PlannerItem[]> => {
+    const PAGE = 100
+    const all: PlannerItem[] = []
+    let cursor: number | null = null
+    for (let i = 0; i < 30; i++) {
+      const page: PlannerItem[] = await request<PlannerItem[]>(`/api/assignments?limit=${PAGE}${cursor ? `&cursor=${cursor}` : ''}`)
+      all.push(...page)
+      if (page.length < PAGE) break
+      cursor = page[page.length - 1].id
+    }
+    return all
+  },
 
   // dueDate and startDate are full ISO-8601 UTC timestamps — the caller constructs
   // them client-side via new Date(y, m, d, h, min).toISOString() so that the user's

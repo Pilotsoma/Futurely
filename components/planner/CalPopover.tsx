@@ -88,11 +88,11 @@ export default function CalPopover({ pop, now, acceptedKeys, onClose, onToggle, 
           {t.items.map(item => {
             const late = isOverdue(item, now)
             return (
-              <button key={item.id} type="button" className={`pl-dl${late ? ' late' : ''}`} onClick={() => onPick?.(item)}>
+              <button key={item.id} type="button" className={`pl-dl${late ? ' late' : ''}${item.completed ? ' done' : ''}`} onClick={() => onPick?.(item)}>
                 <i className={`t7-mk ${classKeyOf(item.subject)}`} />
                 <div>
                   <b>{item.title}</b>
-                  <span>{late ? 'Overdue, ' : ''}{classLabel(item.subject)}, {fmtClock(new Date(item.dueDate))}</span>
+                  <span>{late ? 'Overdue, ' : item.completed ? 'Done, ' : ''}{classLabel(item.subject)}, {fmtClock(new Date(item.dueDate))}</span>
                 </div>
               </button>
             )
@@ -108,12 +108,14 @@ export default function CalPopover({ pop, now, acceptedKeys, onClose, onToggle, 
     const late = isOverdue(item, now)
     return (
       <div className="pl-pop t7-white" role="dialog" aria-label={item.title} style={style}>
-        <small className={late ? 'late' : undefined}>{late ? 'Overdue, due ' : 'Due '}{fmtShort(due)}, {fmtClock(due)}</small>
+        <small className={late ? 'late' : undefined}>{late ? 'Overdue, due ' : item.completed ? 'Done, was due ' : 'Due '}{fmtShort(due)}, {fmtClock(due)}</small>
         <h3>{item.title}</h3>
         <div className="pl-pop-c"><i className={`t7-mk ${classKeyOf(item.subject)}`} />{classLabel(item.subject)}</div>
         {item.source === 'CANVAS' && <p>From Canvas</p>}
         <div className="pl-pop-a">
-          <button type="button" className="t7-btn pri sm" onClick={() => { onToggle(item.id, true); onClose() }}>Mark done</button>
+          {item.completed
+            ? <button type="button" className="t7-btn sm" onClick={() => { onToggle(item.id, false); onClose() }}>Mark not done</button>
+            : <button type="button" className="t7-btn pri sm" onClick={() => { onToggle(item.id, true); onClose() }}>Mark done</button>}
           <button type="button" className="t7-btn sm" onClick={() => { onDelete(item.id); onClose() }}>Delete</button>
         </div>
       </div>
