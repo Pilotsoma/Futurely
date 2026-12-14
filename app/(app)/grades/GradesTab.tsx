@@ -1,13 +1,13 @@
 'use client'
 
-import React, { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { api } from '@/lib/api'
 import ClassWhatIf from './ClassWhatIf'
 import { TabControl } from './classes-context'
-import { normalizeCat, type CourseLevel } from './gpa-math'
+import { DEFAULT_WEIGHTS, normalizeCat, type CourseLevel } from './gpa-math'
 import {
-  ChevIcon7, ClEmpty, ClError, ClSkeleton, DownIcon, MailIcon, Mk, dayDiff, fmtAvg, fmtDue,
+  ClEmpty, ClError, ClSkeleton, DownIcon, MailIcon, Mk, dayDiff, fmtAvg, fmtDue,
   letterFromAvg, monthDay, parsePortalDate, shortDow, startOfToday, teacherName,
 } from './cl-shared'
 
@@ -124,58 +124,204 @@ function withSchedule(courses: Course[], schedule: Record<string, string>[]): Co
 
 const roomLabel = (r: string) => (!r ? '' : /^\d/.test(r) ? `Rm ${r}` : r)
 
-function nextDueText(c: Course): string {
+/** "7454A - 1 TH4TECH" to code "7454A - 1" and title "TH4TECH". */
+function splitName(name: string): { code: string; title: string } {
+  const m = /^\s*(\S+\s*-\s*\d+)\s+(.+)$/.exec(name ?? '')
+  return m ? { code: m[1], title: m[2] } : { code: '', title: name }
+}
+
+/** "3" to "3rd period"; anything that is not a plain number is shown as it came. */
+function periodText(p: string): string {
+  const t = (p ?? '').trim()
+  if (!t) return ''
+  if (!/^\d+$/.test(t)) return `Period ${t}`
+  const n = String(parseInt(t, 10))
+  return `${ORDINALS[n] ?? `${n}th`} period`
+}
+
+type Band = 'a' | 'b' | 'c' | 'd' | 'f'
+function bandOf(n: number | null | undefined): Band | undefined {
+  if (n == null || !Number.isFinite(n)) return undefined
+  return n >= 90 ? 'a' : n >= 80 ? 'b' : n >= 70 ? 'c' : n >= 60 ? 'd' : 'f'
+}
+
+const round1 = (n: number) => Math.round(n * 10) / 10
+
+/** An assignment's percent, or null when it has no grade. */
+function assignmentScore(a: Assignment): number | null {
+  if (a.score !== null && a.totalPoints !== null && a.totalPoints > 0) return (a.score / a.totalPoints) * 100
+  if (a.percentage) {
+    const n = parseFloat(a.percentage.replace('%', ''))
+    if (Number.isFinite(n)) return n
+  }
+  if (a.score !== null) return a.score
+  return null
+}
+
+// ── Grade makeup: each category's weight and the average in it ──────────────
+interface CatStat { key: string; weight: number | null; avg: number | null; count: number }
+
+/**
+ * One entry per category in the class: its weight (from the portal, or the
+ * usual split when the portal gave none) and the plain average of its grades.
+ */
+function makeup(c: Course): { cats: CatStat[]; assumed: boolean } {
+  const byKey = new Map<string, number[]>()
+  for (const a of c.scores) {
+    const raw = (a.category ?? '').trim()
+    if (!raw) continue
+    const key = normalizeCat(raw) ?? raw
+    const list = byKey.get(key) ?? []
+    const pct = assignmentScore(a)
+    if (pct !== null) list.push(pct)
+    byKey.set(key, list)
+  }
+  // Weighted categories with nothing in them yet still hold their share of the grade.
+  for (const k of Object.keys(c.categoryWeights ?? {})) {
+    const key = normalizeCat(k) ?? k
+    if (!byKey.has(key)) byKey.set(key, [])
+  }
+  const assumed = !c.categoryWeights || Object.keys(c.categoryWeights).length === 0
+  const cats: CatStat[] = [...byKey.entries()].map(([key, g]) => {
+    const std = normalizeCat(key)
+    const weight = weightOf(c, key) ?? (assumed && std ? DEFAULT_WEIGHTS[std] : null)
+    return { key, weight, avg: g.length ? g.reduce((s, x) => s + x, 0) / g.length : null, count: g.length }
+  })
+  cats.sort((p, q) => (q.weight ?? 0) - (p.weight ?? 0))
+  return { cats, assumed }
+}
+
+const grow = (cats: CatStat[], c: CatStat) => (cats.every(x => x.weight !== null) ? Math.max(1, (c.weight as number) * 100) : 1)
+
+/** The class rail's thin version: one sliver per category, coloured by how it is going. */
+function MakeupStrip({ cats }: { cats: CatStat[] }) {
+  if (!cats.length) return null
+  return (
+    <span className="cg-strip" aria-hidden="true">
+      {cats.map(c => <i key={c.key} data-b={bandOf(c.avg)} style={{ flexGrow: grow(cats, c) }} />)}
+    </span>
+  )
+}
+
+function Makeup({ cats, assumed }: { cats: CatStat[]; assumed: boolean }) {
+  if (!cats.length) return null
+  const allWeighted = cats.every(c => c.weight !== null)
+  return (
+    <section className="cg-mk" aria-label="Grade by category">
+      <div className="cg-mk-h">
+        <h3>Where this grade comes from</h3>
+        <span>{allWeighted ? (assumed ? 'Sized by the usual weights' : 'Sized by category weight') : 'Weights not synced'}</span>
+      </div>
+      <div className="cg-mk-bar">
+        {cats.map(c => (
+          <div
+            key={c.key}
+            className={`cg-seg${c.avg === null ? ' empty' : ''}`}
+            data-b={bandOf(c.avg)}
+            style={{ flexGrow: grow(cats, c), ['--fill' as string]: `${c.avg === null ? 0 : Math.max(0, Math.min(100, c.avg))}%` }}
+          >
+            <span className="cg-seg-t"><b>{c.key}</b>{c.weight !== null ? <em className="cl-num">{Math.round(c.weight * 100)}%</em> : null}</span>
+            <span className="cg-seg-n cl-num">{c.avg === null ? '–' : round1(c.avg)}</span>
+            <small>{c.count === 0 ? 'No grades yet' : `${c.count} ${c.count === 1 ? 'grade' : 'grades'}`}</small>
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+// ── Assignments ──────────────────────────────────────────────────────────────
+function nextDueText(c: Course): string | null {
   const today = startOfToday()
   const up = c.scores
     .filter(a => a.score === null)
     .map(a => ({ a, d: parsePortalDate(a.dateDue) }))
     .filter((x): x is { a: Assignment; d: Date } => !!x.d && dayDiff(x.d, today) >= 0)
     .sort((p, q) => p.d.getTime() - q.d.getTime())
-  if (!up.length) return 'Nothing due'
+  if (!up.length) return null
   const { a, d } = up[0]
   const diff = dayDiff(d, today)
   const when = diff === 0 ? 'tonight' : diff < 7 ? shortDow(d) : monthDay(d)
   return `${a.name}, ${when}`
 }
 
-function sortedAssignments(c: Course): Assignment[] {
-  return c.scores
-    .map((a, i) => ({ a, i, t: parsePortalDate(a.dateDue)?.getTime() ?? null }))
+/** Ungraded work due today or later, soonest first; everything else, newest first. */
+function splitAssignments(c: Course): { upcoming: Assignment[]; done: Assignment[] } {
+  const today = startOfToday()
+  const items = c.scores.map((a, i) => ({ a, i, d: parsePortalDate(a.dateDue) }))
+  const isUp = (x: { a: Assignment; d: Date | null }) => assignmentScore(x.a) === null && !!x.d && dayDiff(x.d, today) >= 0
+  const upcoming = items.filter(isUp).sort((p, q) => (p.d as Date).getTime() - (q.d as Date).getTime()).map(x => x.a)
+  const done = items
+    .filter(x => !isUp(x))
     .sort((p, q) => {
-      if (p.t === null && q.t === null) return p.i - q.i
-      if (p.t === null) return 1
-      if (q.t === null) return -1
-      return q.t - p.t
+      const pt = p.d?.getTime() ?? null
+      const qt = q.d?.getTime() ?? null
+      if (pt === null && qt === null) return p.i - q.i
+      if (pt === null) return 1
+      if (qt === null) return -1
+      return qt - pt
     })
     .map(x => x.a)
+  return { upcoming, done }
 }
 
-const round1 = (n: number) => Math.round(n * 10) / 10
-
-function AssignmentRow({ a, c }: { a: Assignment; c: Course }) {
+function AssignmentItem({ a, c, upcoming }: { a: Assignment; c: Course; upcoming?: boolean }) {
   const d = parsePortalDate(a.dateDue)
-  const graded = a.score !== null
-  let pct: React.ReactNode = '-'
-  let pctClass = ''
-  if (graded && a.totalPoints !== null && a.totalPoints > 0) {
-    pct = round1(((a.score as number) / a.totalPoints) * 100)
-  } else if (graded) {
-    pct = a.percentage ? a.percentage.replace('%', '') : String(a.score)
-  } else {
-    if (a.percentage) pct = a.percentage.replace('%', '')
-    else if (d && dayDiff(d, startOfToday()) === 0) { pct = 'Due tonight'; pctClass = 'cl-due' }
-    else { pct = 'Not graded'; pctClass = 'cl-mut' }
-  }
   const w = weightOf(c, a.category)
-  const catText = a.category ? (typeof w === 'number' ? `${a.category}, ${Math.round(w * 100)}%` : a.category) : '-'
+  const cat = a.category ? (typeof w === 'number' ? `${a.category} ${Math.round(w * 100)}%` : a.category) : ''
+  const pct = assignmentScore(a)
+  const diff = d ? dayDiff(d, startOfToday()) : null
+  let right: React.ReactNode
+  if (pct !== null) {
+    const pts = a.score !== null && a.totalPoints !== null && a.totalPoints > 0 && a.totalPoints !== 100
+    right = (
+      <span className="cg-sc" data-b={bandOf(pct)}>
+        <b className="cl-num">{round1(pct)}</b>
+        {pts ? <small className="cl-num">{round1(a.score as number)}/{round1(a.totalPoints as number)}</small> : null}
+      </span>
+    )
+  } else if (upcoming && diff !== null) {
+    right = <span className={`cg-when${diff === 0 ? ' now' : ''}`}>{diff === 0 ? 'Due tonight' : diff === 1 ? 'Due tomorrow' : `In ${diff} days`}</span>
+  } else {
+    right = <span className="cg-when">Not graded</span>
+  }
   return (
-    <tr>
-      <td className="cl-asg-n">{a.name}</td>
-      <td>{catText}</td>
-      <td>{fmtDue(d, a.dateDue)}</td>
-      <td className={`r${graded ? ' cl-num' : ''} ${pctClass}`}>{pct}</td>
-    </tr>
+    <li className="cg-a">
+      <span className="cg-a-n">
+        <b>{a.name}</b>
+        <small>{[cat, fmtDue(d, a.dateDue)].filter(Boolean).join(' · ')}</small>
+      </span>
+      {right}
+    </li>
   )
+}
+
+// ── Page ─────────────────────────────────────────────────────────────────────
+/** Wide enough for the class list and an open class side by side. */
+const WIDE = '(min-width: 1100px)'
+
+function useWide(): boolean {
+  const [wide, setWide] = useState(true)
+  useEffect(() => {
+    const mq = window.matchMedia(WIDE)
+    const on = () => setWide(mq.matches)
+    on()
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
+  return wide
+}
+
+interface Row {
+  c: Course
+  avg: number
+  code: string
+  title: string
+  next: string | null
+  cats: CatStat[]
+  assumed: boolean
+  upcoming: Assignment[]
+  done: Assignment[]
 }
 
 export default function GradesTab() {
@@ -186,11 +332,14 @@ export default function GradesTab() {
   const [periodLoading, setPeriodLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [resyncing, setResyncing] = useState(false)
-  const [expanded, setExpanded] = useState<Set<number>>(new Set())
+  /** The open class. On a narrow screen -1 means none is open. */
+  const [active, setActive] = useState<number>(0)
   const [contacts, setContacts] = useState<Contact[]>([])
   const [schedule, setSchedule] = useState<Record<string, string>[]>([])
   const [savedLevels, setSavedLevels] = useState<Record<string, CourseLevel>>({})
   const courses = useMemo(() => withSchedule(rawCourses, schedule), [rawCourses, schedule])
+  const wide = useWide()
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
 
   const loadPeriod = useCallback((period?: string) => {
     if (period) setPeriodLoading(true)
@@ -264,19 +413,22 @@ export default function GradesTab() {
   function handlePeriodChange(p: string) {
     setSelectedPeriod(p)
     loadPeriod(p)
-    setExpanded(new Set())
+    setActive(0)
   }
 
-  function toggleRow(i: number) {
-    setExpanded(prev => { const n = new Set(prev); if (n.has(i)) n.delete(i); else n.add(i); return n })
-  }
+  const rows: Row[] = useMemo(() => courses.map(c => {
+    const { code, title } = splitName(c.name)
+    const { cats, assumed } = makeup(c)
+    return {
+      c, code, title, cats, assumed,
+      avg: c.average ? parseFloat(c.average) : NaN,
+      next: nextDueText(c),
+      ...splitAssignments(c),
+    }
+  }), [courses])
 
-  const rows = useMemo(() => courses.map(c => ({
-    c,
-    avg: c.average ? parseFloat(c.average) : NaN,
-    next: nextDueText(c),
-    assignments: sortedAssignments(c),
-  })), [courses])
+  const avgs = rows.map(r => r.avg).filter(Number.isFinite)
+  const overall = avgs.length ? avgs.reduce((s, n) => s + n, 0) / avgs.length : null
 
   if (loading) return <ClSkeleton rows={7} label="Opening grades" />
 
@@ -299,6 +451,91 @@ export default function GradesTab() {
     </TabControl>
   ) : null
 
+  // Wide: one class is always open beside the list. Narrow: a class opens under its own name.
+  const current = wide ? Math.min(Math.max(active, 0), rows.length - 1) : active
+
+  function onRailKey(e: React.KeyboardEvent, i: number) {
+    if (!wide) return
+    const to = e.key === 'ArrowDown' ? i + 1 : e.key === 'ArrowUp' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? rows.length - 1 : null
+    if (to === null) return
+    e.preventDefault()
+    const n = (to + rows.length) % rows.length
+    setActive(n)
+    tabRefs.current[n]?.focus()
+  }
+
+  function detail(r: Row, i: number) {
+    const { c } = r
+    const contact = contactFor(c.teacher)
+    const room = roomLabel(c.room) || (contact ? roomLabel(contact.room) : '')
+    const letter = letterFromAvg(c.average)
+    const teacher = teacherName(c.teacher)
+    return (
+      <section
+        key={`d-${i}-${selectedPeriod}`}
+        className={`cg-d${wide ? '' : ' inl'}`}
+        id={`cg-p-${i}`}
+        role={wide ? 'tabpanel' : 'region'}
+        aria-labelledby={`cg-t-${i}`}
+      >
+        <header className="cg-dh">
+          <div className="cg-dh-t">
+            {r.code ? <small className="cl-num">{r.code}</small> : null}
+            <h2>{r.title}</h2>
+            <p>
+              {teacher ? (
+                contact ? <a href={`mailto:${contact.email}`} aria-label={`Email ${teacher}`}><MailIcon />{teacher}</a> : <span>{teacher}</span>
+              ) : <span>Teacher not listed</span>}
+              {room ? <span>{room}</span> : null}
+              {c.period ? <span>{periodText(c.period)}</span> : null}
+            </p>
+          </div>
+          <div className="cg-big" data-b={bandOf(r.avg)}>
+            <b className="cl-num">{fmtAvg(c.average)}</b>
+            {letter ? <span>{letter}</span> : null}
+          </div>
+        </header>
+
+        <Makeup cats={r.cats} assumed={r.assumed} />
+
+        <div className="cg-db">
+          <div className="cg-list">
+            {r.upcoming.length > 0 ? (
+              <>
+                <h3>Coming up <span className="cl-num">{r.upcoming.length}</span></h3>
+                <ul>{r.upcoming.map((a, j) => <AssignmentItem key={`u${j}`} a={a} c={c} upcoming />)}</ul>
+              </>
+            ) : null}
+            <h3>Graded <span className="cl-num">{r.done.length}</span></h3>
+            {r.done.length === 0 ? (
+              <p className="cg-none">No grades in this grading period yet.</p>
+            ) : (
+              <ul>{r.done.map((a, j) => <AssignmentItem key={`g${j}`} a={a} c={c} />)}</ul>
+            )}
+          </div>
+          <aside className="cg-side">
+            <ClassWhatIf
+              courseName={c.name}
+              average={Number.isFinite(r.avg) ? r.avg : 0}
+              assignments={c.scores}
+              categoryWeights={c.categoryWeights}
+              semester={semester}
+              savedLevels={savedLevels}
+            />
+            <div className="cg-ask">
+              <AgentPanel
+                module="GPA"
+                buttonLabel="Ask AI about this class"
+                inputPlaceholder={`e.g. How can I raise my ${r.title} grade?`}
+              />
+              <span>Uses AI. Ask how to raise this grade or what to study next.</span>
+            </div>
+          </aside>
+        </div>
+      </section>
+    )
+  }
+
   return (
     <>
       {control}
@@ -311,111 +548,53 @@ export default function GradesTab() {
       ) : null}
 
       {!periodLoading && rows.length > 0 ? (
-        <div className="cl-tw">
-          <div className="cl-scroll">
-            <table className="cl-tbl cl-grades">
-              <thead>
-                <tr>
-                  <th>Class</th>
-                  <th>Period</th>
-                  <th>Teacher</th>
-                  <th>Room</th>
-                  <th className="r">Average</th>
-                  <th>Grade</th>
-                  <th>60 to 100</th>
-                  <th>Next due</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map(({ c, avg, next, assignments }, i) => {
-                  const open = expanded.has(i)
-                  const letter = letterFromAvg(c.average)
-                  const contact = contactFor(c.teacher)
-                  const room = roomLabel(c.room)
-                  const pct = Number.isFinite(avg) ? Math.max(0, Math.min(100, ((avg - 60) / 40) * 100)) : 0
-                  return (
-                    <Fragment key={i}>
-                      <tr className={`cr${open ? ' open' : ''}`} onClick={() => toggleRow(i)}>
-                        <td>
-                          <button type="button" className="cl-cn" aria-expanded={open} aria-controls={`cl-ex-${i}`} onClick={e => { e.stopPropagation(); toggleRow(i) }}>
-                            <Mk name={c.name} />
-                            <span>{c.name}</span>
-                            {open ? <DownIcon /> : <ChevIcon7 />}
-                          </button>
-                        </td>
-                        <td className="cl-num">{c.period || '-'}</td>
-                        <td>
-                          {teacherName(c.teacher) || '-'}
-                          {contact ? (
-                            <a className="cl-mail" href={`mailto:${contact.email}`} aria-label={`Email ${teacherName(c.teacher)}`} onClick={e => e.stopPropagation()}><MailIcon /></a>
-                          ) : null}
-                        </td>
-                        <td>{room || '-'}</td>
-                        <td className="r"><span className="cl-avg cl-num">{fmtAvg(c.average)}</span></td>
-                        <td>{letter || '-'}</td>
-                        <td>
-                          {Number.isFinite(avg) ? (
-                            <div className="cl-scale" role="img" aria-label={`${fmtAvg(c.average)} on a scale from 60 to 100`}>
-                              <i style={{ width: `${pct}%` }} /><u style={{ left: '25%' }} /><u style={{ left: '50%' }} /><u style={{ left: '75%' }} />
-                            </div>
-                          ) : '-'}
-                        </td>
-                        <td className="cl-mut cl-next">{next}</td>
-                      </tr>
-                      {open ? (
-                        <tr className="ex" id={`cl-ex-${i}`}>
-                          <td colSpan={8}>
-                            <div className="cl-exw">
-                              <div className="cl-exc cl-asg">
-                                <table>
-                                  <thead>
-                                    <tr><th>Assignment</th><th>Category</th><th>Due</th><th className="r">Percent</th></tr>
-                                  </thead>
-                                  <tbody>
-                                    {assignments.length === 0 ? (
-                                      <tr><td colSpan={4} className="cl-mut">No assignments found for this grading period.</td></tr>
-                                    ) : assignments.map((a, j) => <AssignmentRow key={j} a={a} c={c} />)}
-                                  </tbody>
-                                </table>
-                              </div>
-                              <div className="cl-side3">
-                                <ClassWhatIf
-                                  courseName={c.name}
-                                  average={Number.isFinite(avg) ? avg : 0}
-                                  assignments={c.scores}
-                                  categoryWeights={c.categoryWeights}
-                                  semester={semester}
-                                  savedLevels={savedLevels}
-                                />
-                                <div className="cl-exc cl-tc">
-                                  <b>{teacherName(c.teacher) || 'Teacher not listed'}</b>
-                                  <span>
-                                    {contact ? <a href={`mailto:${contact.email}`}>{contact.email}</a> : null}
-                                    {contact && (room || contact.building) ? ' · ' : ''}
-                                    {[room || (contact ? roomLabel(contact.room) : ''), contact?.building && contact.building !== 'Seven Lakes HS' ? contact.building : '']
-                                      .filter(Boolean).join(', ')}
-                                    {!contact && !room ? 'No contact details synced yet.' : ''}
-                                  </span>
-                                </div>
-                                <div className="cl-exc cl-askc">
-                                  <AgentPanel
-                                    module="GPA"
-                                    buttonLabel="Ask about this class"
-                                    inputPlaceholder={`e.g. How can I raise my ${c.name} grade?`}
-                                  />
-                                  <span>Uses AI. Ask how to raise your {c.name} grade or what to do next.</span>
-                                </div>
-                              </div>
-                            </div>
-                          </td>
-                        </tr>
-                      ) : null}
-                    </Fragment>
-                  )
-                })}
-              </tbody>
-            </table>
+        <div className={`cg${wide ? '' : ' narrow'}`}>
+          <div className="cg-rail">
+            <div className="cg-rail-h">
+              <span>{rows.length} {rows.length === 1 ? 'class' : 'classes'}</span>
+              {overall !== null ? <span>Average <b className="cl-num">{round1(overall)}</b></span> : null}
+            </div>
+            <div className="cg-rail-l" role={wide ? 'tablist' : undefined} aria-orientation={wide ? 'vertical' : undefined} aria-label="Classes">
+              {rows.map((r, i) => {
+                const on = i === current
+                const letter = letterFromAvg(r.c.average)
+                const sub = r.next
+                  ? `Next: ${r.next}`
+                  : [r.c.period ? periodText(r.c.period) : '', teacherName(r.c.teacher)].filter(Boolean).join(' · ') || r.code
+                return (
+                  <React.Fragment key={i}>
+                    <button
+                      ref={el => { tabRefs.current[i] = el }}
+                      type="button"
+                      id={`cg-t-${i}`}
+                      className={`cg-ri${on ? ' on' : ''}`}
+                      role={wide ? 'tab' : undefined}
+                      aria-selected={wide ? on : undefined}
+                      aria-expanded={wide ? undefined : on}
+                      aria-controls={on ? `cg-p-${i}` : undefined}
+                      tabIndex={wide && !on ? -1 : 0}
+                      onClick={() => setActive(wide ? i : on ? -1 : i)}
+                      onKeyDown={e => onRailKey(e, i)}
+                    >
+                      <Mk name={r.c.name} />
+                      <span className="cg-ri-n">
+                        <b>{r.title}</b>
+                        <small>{sub}</small>
+                      </span>
+                      <span className="cg-ri-g" data-b={bandOf(r.avg)}>
+                        <b className="cl-num">{fmtAvg(r.c.average)}</b>
+                        {letter ? <i>{letter}</i> : null}
+                      </span>
+                      <MakeupStrip cats={r.cats} />
+                      {!wide ? <DownIcon /> : null}
+                    </button>
+                    {!wide && on ? detail(r, i) : null}
+                  </React.Fragment>
+                )
+              })}
+            </div>
           </div>
+          {wide && rows[current] ? detail(rows[current], current) : null}
         </div>
       ) : null}
     </>

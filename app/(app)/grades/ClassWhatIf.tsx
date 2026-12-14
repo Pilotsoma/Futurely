@@ -134,8 +134,8 @@ export default function ClassWhatIf({ courseName, average, assignments, category
   const weightsKnown = !!categoryWeights
 
   return (
-    <div className="cl-exc cl-wi">
-      <h3>What if</h3>
+    <div className="cl-wi">
+      <h3>What if I score…</h3>
 
       <div className="cl-wi-q">
         <label className="cl-wi-sel">
