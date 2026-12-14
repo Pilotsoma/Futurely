@@ -3,7 +3,7 @@
 // there is no real school connection behind this account. Shapes here must
 // mirror exactly what hacClient.ts / gradesRouter.ts normally return, since
 // the frontend pages are shared between real and demo accounts.
-import type { HACClass, HACStudentInfo } from './hacClient'
+import type { HACClass, HACStudentInfo, ReportCardCourse } from './hacClient'
 import type { NormalizedCourse } from './normalizeGrades'
 
 const DEMO_SYSTEM_TYPE = 'HAC'
@@ -154,25 +154,30 @@ export function demoSchedule(): Array<Record<string, string>> {
 export function demoReportCard(): {
   reportingPeriods: string[]
   currentPeriod: string
-  semesters: {
-    sem1: Array<{ name: string; period: string; numericGrade: string; letterGrade: string; credits: string; teacher: string }>
-    sem2: Array<{ name: string; period: string; numericGrade: string; letterGrade: string; credits: string; teacher: string }>
-  }
+  courses: ReportCardCourse[]
 } {
-  // The demo is in the 1st Semester, so the 2nd Semester has no grades yet
-  // (blank, as HAC shows it) rather than invented future grades.
-  const sem = (graded: boolean) => DEMO_COURSES.map(c => ({
-    name: c.name,
-    period: c.period,
-    numericGrade: graded ? String(c.average) : '',
-    letterGrade: graded ? c.letterGrade : '',
-    credits: c.credits,
-    teacher: c.teacher,
-  }))
+  // The demo is in the 1st Semester, so 2nd-semester columns are blank
+  // (as HAC shows them) rather than invented future grades.
   return {
     reportingPeriods: ['1st Semester', '2nd Semester'],
     currentPeriod: '1st Semester',
-    semesters: { sem1: sem(true), sem2: sem(false) },
+    courses: DEMO_COURSES.map(c => ({
+      name: c.name,
+      period: c.period,
+      teacher: c.teacher,
+      attemptedCredit: c.credits,
+      earnedCredit: '',
+      sixWeeks1: String(c.average),
+      sixWeeks2: String(c.average),
+      sixWeeks3: String(c.average),
+      exam1: String(c.average),
+      semester1: String(c.average),
+      sixWeeks4: '',
+      sixWeeks5: '',
+      sixWeeks6: '',
+      exam2: '',
+      semester2: '',
+    })),
   }
 }
 

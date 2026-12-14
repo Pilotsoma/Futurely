@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react'
 import { api } from '@/lib/api'
-import { ClEmpty, ClError, ClSkeleton, Mk, stripCode, teacherName } from '../cl-shared'
+import { ClEmpty, ClError, ClSkeleton, Mk, letterFromAvg, stripCode, teacherName } from '../cl-shared'
 
 interface RCCourse {
   name: string
@@ -11,6 +11,17 @@ interface RCCourse {
   letterGrade: string
   credits: string
   teacher: string
+}
+
+// One row per class as HAC's report card has it, with both semester finals.
+interface ReportCardRow {
+  name: string
+  period: string
+  teacher: string
+  attemptedCredit: string
+  earnedCredit: string
+  semester1: string
+  semester2: string
 }
 
 interface ReportCardData {
@@ -24,6 +35,22 @@ const SEM_LABEL: Record<Sem, string> = { sem1: 'Semester 1', sem2: 'Semester 2' 
 
 const released = (courses: RCCourse[]) => courses.some(c => c.numericGrade || c.letterGrade)
 
+// Splits HAC's full-year rows into the two semester tabs.
+function toSemesters(rows: ReportCardRow[]): ReportCardData['semesters'] {
+  const forSem = (pick: (r: ReportCardRow) => string): RCCourse[] => rows.map(r => {
+    const grade = pick(r)
+    return {
+      name: r.name,
+      period: r.period,
+      teacher: r.teacher,
+      numericGrade: grade,
+      letterGrade: letterFromAvg(grade),
+      credits: r.earnedCredit || r.attemptedCredit,
+    }
+  })
+  return { sem1: forSem(r => r.semester1), sem2: forSem(r => r.semester2) }
+}
+
 export default function ReportCardPage() {
   const [data, setData] = useState<ReportCardData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -36,8 +63,9 @@ export default function ReportCardPage() {
     setError(null)
     api.portalReportCard()
       .then(json => {
-        setData(json)
-        setActive(released(json.semesters.sem2) ? 'sem2' : 'sem1')
+        const semesters = toSemesters(json.courses ?? [])
+        setData({ reportingPeriods: json.reportingPeriods, currentPeriod: json.currentPeriod, semesters })
+        setActive(released(semesters.sem2) ? 'sem2' : 'sem1')
       })
       .catch(e => setError(e instanceof Error ? e.message : 'Failed to load report card'))
       .finally(() => setLoading(false))

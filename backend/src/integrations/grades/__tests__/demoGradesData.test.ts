@@ -25,6 +25,6 @@ describe('demo classwork by grading period', () => {
 
 describe('demo report card', () => {
   it('has no grades for the semester that has not happened yet', () => {
-    expect(demoReportCard().semesters.sem2.every(c => c.numericGrade === '' && c.letterGrade === '')).toBe(true)
+    expect(demoReportCard().courses.every(c => c.semester2 === '' && c.exam2 === '')).toBe(true)
   })
 })

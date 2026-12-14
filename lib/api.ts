@@ -517,10 +517,13 @@ export const api = {
     request<{
       reportingPeriods: string[]
       currentPeriod: string
-      semesters: {
-        sem1: Array<{ name: string; period: string; numericGrade: string; letterGrade: string; credits: string; teacher: string }>
-        sem2: Array<{ name: string; period: string; numericGrade: string; letterGrade: string; credits: string; teacher: string }>
-      }
+      message?: string
+      courses: Array<{
+        name: string; period: string; teacher: string
+        attemptedCredit: string; earnedCredit: string
+        sixWeeks1: string; sixWeeks2: string; sixWeeks3: string; exam1: string; semester1: string
+        sixWeeks4: string; sixWeeks5: string; sixWeeks6: string; exam2: string; semester2: string
+      }>
     }>(`/api/integrations/grades/report-card${period ? `?period=${encodeURIComponent(period)}` : ''}`),
 
   portalGpa: () =>
