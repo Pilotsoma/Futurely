@@ -1,7 +1,7 @@
 // The school site (myfuturely.app) is served by the same Express app as
-// myfuturely.ai. These tests check the AI endpoints refuse requests on the
-// school host, before any auth or AI code runs, and are unchanged on the
-// full site. See lib/siteMode.ts and middleware/blockInSchoolMode.ts.
+// myfuturely.ai. These tests check the AI and school portal endpoints refuse
+// requests on the school host, before any auth, AI or portal code runs, and
+// are unchanged on the full site. See lib/siteMode.ts and middleware/blockInSchoolMode.ts.
 
 jest.mock('../../lib/prisma', () => ({
   prisma: {
@@ -87,7 +87,32 @@ const AI_ENDPOINTS: Array<[method: 'get' | 'post' | 'put', path: string]> = [
   ['post', '/parent/students/7/chat'],
 ]
 
+// School portal (Home Access Center, PowerSchool, ClassLink) endpoints. The
+// school site has no school portal connection; students type in their own
+// GPA and SAT there instead.
+const PORTAL_ENDPOINTS: Array<[method: 'get' | 'post' | 'delete', path: string]> = [
+  ['get', '/integrations/grades/status'],
+  ['get', '/integrations/grades/current'],
+  ['get', '/integrations/grades/gpa'],
+  ['post', '/integrations/grades/hac/login'],
+  ['post', '/integrations/grades/powerschool/login'],
+  ['post', '/integrations/grades/sync-profile'],
+  ['delete', '/integrations/grades/session'],
+  ['get', '/integrations/classlink/districts'],
+  ['post', '/integrations/classlink/connect'],
+  ['post', '/parent/link-student'],
+]
+
 describe('school site (myfuturely.app)', () => {
+  it.each(PORTAL_ENDPOINTS)('refuses school portal endpoint %s %s with 403, even when signed in', async (method, path) => {
+    const res = await request(app)[method](path)
+      .set('Host', 'myfuturely.app')
+      .set('Authorization', authHeader())
+      .send({})
+    expect(res.status).toBe(403)
+    expect(res.body.error.code).toBe('NOT_AVAILABLE_ON_SCHOOL_SITE')
+  })
+
   it.each(AI_ENDPOINTS)('refuses %s %s with 403, even when signed in', async (method, path) => {
     const res = await request(app)[method](path)
       .set('Host', 'myfuturely.app')
@@ -128,6 +153,11 @@ describe('school site (myfuturely.app)', () => {
 })
 
 describe('full site (myfuturely.ai) is unchanged', () => {
+  it.each(PORTAL_ENDPOINTS)('does not school-block portal endpoint %s %s (unauthenticated → 401)', async (method, path) => {
+    const res = await request(app)[method](path).set('Host', 'myfuturely.ai').send({})
+    expect(res.status).toBe(401)
+  })
+
   it.each(AI_ENDPOINTS)('does not school-block %s %s (unauthenticated → 401)', async (method, path) => {
     const res = await request(app)[method](path).set('Host', 'myfuturely.ai').send({})
     expect(res.status).toBe(401)

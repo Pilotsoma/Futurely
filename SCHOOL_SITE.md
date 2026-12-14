@@ -3,14 +3,43 @@
 One codebase and one Vercel project (`futurely-9tgy`) serve two sites. Each
 request's host picks the mode:
 
-| Host | Mode | AI features |
-|------|------|-------------|
-| `myfuturely.ai`, `www.myfuturely.ai` | full | all on |
-| `myfuturely.app`, `www.myfuturely.app` | school | none. The UI hides them and the API refuses them |
+| Host | Mode | AI features | School portal (HAC and others) |
+|------|------|-------------|--------------------------------|
+| `myfuturely.ai`, `www.myfuturely.ai` | full | all on | on |
+| `myfuturely.app`, `www.myfuturely.app` | school | none | none |
+
+On the school site the UI hides both, and the API refuses them.
 
 School content filters block AI tools, so students use `myfuturely.app` at
 school. The same account works on both sites. Each site keeps its own
 sign-in, because the auth cookies belong to one host.
+
+## What the school site has
+
+The school site has no school portal (Home Access Center, PowerSchool,
+ClassLink, Infinite Campus). Students type in their own numbers instead.
+
+| Page | Full site | School site |
+|------|-----------|-------------|
+| Today (`/dashboard`) | GPA and classes from the portal | GPA the student saved, and a Tools list |
+| Classes / Grades (`/grades`) | portal grades, Canvas, what-if | calculators: weighted average, GPA, final exam grade |
+| Plan (`/planner`) | portal and Canvas work, own tasks | Canvas work and own tasks. Class names come from the GPA calculator |
+| My Future (`/colleges`) | chances from the portal GPA | chances from a GPA and SAT the student types in |
+| Tools (`/tools`) | redirects to `/dashboard` | study timer, points to percent, SAT and ACT converter, days until |
+| Settings | School portal section | no portal section. Canvas stays |
+| Sign up | asks for portal login | email only |
+| Parent dashboard | can add a student by their portal login | adding a student is off, with a note pointing to `.ai` |
+
+- **Where the numbers live:** calculator inputs and the student's GPA stay in
+  the browser, per account (`lib/savedState.ts`, `lib/myGpa.ts`). The SAT is
+  saved to the profile through the existing Settings field, so it is the same
+  on both sites. The school-site GPA is kept apart from the portal GPA on
+  purpose, so typing a number on `.app` never overwrites what HAC synced.
+- **College chances:** the school site scores colleges in the browser with
+  `lib/collegeScore.ts`, a copy of `backend/src/services/collegeScoring.ts`.
+  `backend/src/services/__tests__/collegeScoringParity.test.ts` fails if the
+  two drift apart.
+- **SAT and ACT:** `lib/satAct.ts` holds the 2018 concordance tables.
 
 ## How it works
 
@@ -23,15 +52,23 @@ sign-in, because the auth cookies belong to one host.
   `SiteModeProvider`. Components hide AI features with `useAiEnabled()` or
   `<AiOnly>`, so on the school site that HTML is never rendered. This makes
   every page render per request; the landing page used to be static.
-- **AI pages:** `proxy.ts` redirects `/ai/**` and `/settings/ai-features` to
-  `/dashboard`, and `/parent/ai/**` to `/parent`.
+- **Redirects:** `proxy.ts` redirects `/ai/**` and `/settings/ai-features` to
+  `/dashboard`, `/parent/ai/**` to `/parent`, and every `/grades/...` subpage
+  (Canvas, ClassLink, what-if and the rest) to `/grades`. On the full site it
+  redirects `/tools` to `/dashboard`.
 - **API, client side:** in school mode `lib/api.ts` refuses `/api/ai/*`, college
-  insights and parent chat before any request goes out, so no URL from the
-  school site names an AI path.
+  insights, parent chat, `/api/integrations/grades/*` and
+  `/api/integrations/classlink/*` before any request goes out, so no URL from
+  the school site names an AI or portal path. Pages also skip those calls on
+  the school site (`useIsSchoolSite()`).
 - **API, server side:** `backend/src/middleware/blockInSchoolMode.ts` returns
   403 `NOT_AVAILABLE_ON_SCHOOL_SITE` on `/ai/**` (this covers the agent),
-  `/colleges/:id/insights` and `/parent/students/:id/chat`. It runs before
+  `/colleges/:id/insights`, `/parent/students/:id/chat`,
+  `/integrations/grades/**` (HAC, PowerSchool, Infinite Campus),
+  `/integrations/classlink/**` and `/parent/link-student`. It runs before
   auth. `/roadmap/insights` serves the standard goals and makes no LLM call.
+- **Sync:** `/integrations/auto-sync` still runs on the school site, but only
+  syncs Canvas. It leaves the school portal alone.
 - **Search:** on the school site, pages carry `noindex`, `robots.txt` disallows
   everything and the sitemap is empty. The manifest drops the AI shortcut and
   the AI wording.
@@ -107,6 +144,12 @@ it.
 - The support address shown in the app is `support@myfuturely.ai`.
 - Autonomous AI check-ins (dev/admin only) run from cron and do not depend on
   the host.
+- Portal data a student already synced on `.ai` stays in their account. The
+  school site does not show it, and does not delete it. It only refreshes when
+  the student opens `.ai`, because the school site never starts a portal sync.
+- A parent's student detail pages are unchanged on the school site, so a
+  parent who linked a student on `.ai` still sees that student's synced grades
+  there.
 
 ## Testing locally
 
@@ -115,4 +158,4 @@ Chrome resolves `*.localhost` to your machine, so no hosts-file edit is needed:
 - Run `npm run dev`, then open `http://school.localhost:3000` (school) and
   `http://localhost:3000` (full).
 - Or set `SITE_MODE_OVERRIDE=school`, which is ignored in production.
-- Backend tests: `cd backend; npx jest src/routes/__tests__/schoolMode.test.ts src/lib/__tests__/siteMode.test.ts`.
+- Backend tests: `cd backend; npx jest src/routes/__tests__/schoolMode.test.ts src/lib/__tests__/siteMode.test.ts src/integrations/autoSync src/services/__tests__/collegeScoringParity.test.ts`.

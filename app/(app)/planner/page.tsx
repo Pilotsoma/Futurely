@@ -10,7 +10,8 @@ import MonthView from '../../../components/planner/MonthView'
 import AgendaView from '../../../components/planner/AgendaView'
 import BoardView from '../../../components/planner/BoardView'
 import StudyRail from '../../../components/planner/StudyRail'
-import { useAiEnabled } from '../../../components/providers/SiteModeProvider'
+import { useAiEnabled, useIsSchoolSite } from '../../../components/providers/SiteModeProvider'
+import { savedClassNames } from '../grades/calc-math'
 import AddTaskSheet, { type NewTaskFields } from '../../../components/planner/AddTaskSheet'
 import CanvasSheet, { type CanvasConnection } from '../../../components/planner/CanvasSheet'
 import {
@@ -127,6 +128,7 @@ export default function PlannerPage() {
   const [prioSort, setPrioSort] = useState(() => readFlag(PRIO_KEY))
   const [aiSorting, setAiSorting] = useState(false)
   const aiEnabled = useAiEnabled()
+  const schoolSite = useIsSchoolSite()
   const [showCompleted, setShowCompleted] = useState(false)
 
   // Sheets and the Canvas menu
@@ -144,6 +146,12 @@ export default function PlannerPage() {
 
   // Class dropdown for the new task form, from the student's portal grades
   const [classOptions, setClassOptions] = useState<string[]>([])
+  // On the school site: classes on the student's own tasks and in the GPA calculator.
+  const schoolClassOptions = useMemo(() => {
+    if (!schoolSite || sheet !== 'add') return []
+    const names = [...savedClassNames(), ...items.map(i => i.subject?.trim() ?? '')].filter(Boolean)
+    return Array.from(new Set(names)).sort((a, b) => a.localeCompare(b))
+  }, [schoolSite, sheet, items])
 
   // AI study plan
   const [saved] = useState(readStoredPlan)
@@ -169,13 +177,15 @@ export default function PlannerPage() {
 
   useEffect(() => {
     void fetchData()
-    api.portalGrades()
+    // The school site has no school portal: its class list comes from the
+    // student's own tasks and GPA calculator instead (schoolClassOptions below).
+    if (!schoolSite) api.portalGrades()
       .then(({ grades }) => setClassOptions(Array.from(new Set(grades.map(g => g.name.trim()).filter(Boolean)))))
       .catch(() => setClassOptions([])) // no portal linked or fetch failed: the dropdown falls back to "Other"
     api.me()
       .then(d => setProfile({ gradeLevel: d.profile?.gradeLevel ?? null, graduationYear: d.profile?.graduationYear ?? null }))
       .catch(() => { /* the band just drops the grade stations */ })
-  }, [fetchData])
+  }, [fetchData, schoolSite])
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
@@ -623,7 +633,7 @@ export default function PlannerPage() {
       )}
 
       {sheet === 'add' && (
-        <AddTaskSheet classOptions={classOptions} defaultDue={addDue} onClose={() => setSheet(null)} onCreate={createTask} />
+        <AddTaskSheet classOptions={schoolSite ? schoolClassOptions : classOptions} defaultDue={addDue} onClose={() => setSheet(null)} onCreate={createTask} />
       )}
       {sheet === 'canvas' && (
         <CanvasSheet

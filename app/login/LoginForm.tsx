@@ -9,6 +9,7 @@ import { LEGAL_EFFECTIVE_DATE, TOS_INTRO, TOS_SECTIONS, PRIVACY_INTRO, PRIVACY_S
 import { api, ApiError } from '../../lib/api'
 import { setWebLogin } from '../../lib/authState'
 import { SORTED_ISD_LIST, type ISDEntry } from '../../lib/isds'
+import { useIsSchoolSite } from '../../components/providers/SiteModeProvider'
 import { generalSans } from '../_landing/font'
 import { applyDaypart } from '../_landing/daypart'
 import '../_landing/daypart.css'
@@ -22,6 +23,9 @@ const BASE = process.env.NEXT_PUBLIC_API_URL ?? ''
 export default function LoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
+  // The school site (myfuturely.app) has no school portal connection: sign-up
+  // asks for no portal login, and nothing syncs grades after sign-in.
+  const schoolSite = useIsSchoolSite()
   // The panel's blue follows the time of day; page.tsx sets it before paint on a full load.
   useEffect(() => { applyDaypart() }, [])
   // /login?mode=signup (the landing page's "Start your plan") opens straight into student sign-up.
@@ -199,8 +203,10 @@ export default function LoginForm() {
     if (password.length < 8)          { setError('Password must be at least 8 characters'); return }
     if (mode === 'register-student') {
       if (!dateOfBirth) { setError('Please enter your birthday'); return }
-      if (!hacUsername.trim() || !hacPassword.trim()) { setError('School portal credentials are required'); return }
-      if (!isClasslinkDistrict && !hacUrl.trim() && !useCustomUrl) { setError('Please select your school district'); return }
+      if (!schoolSite) {
+        if (!hacUsername.trim() || !hacPassword.trim()) { setError('School portal credentials are required'); return }
+        if (!isClasslinkDistrict && !hacUrl.trim() && !useCustomUrl) { setError('Please select your school district'); return }
+      }
     }
     // Send OTP before showing privacy modal
     setOtpLoading(true)
@@ -291,7 +297,7 @@ export default function LoginForm() {
         router.push('/teacher/dashboard')
         return
       }
-      if (mode === 'register-student') {
+      if (mode === 'register-student' && !schoolSite) {
         setStep('connecting')
         try {
           if (isClasslinkDistrict && selectedIsd?.classlinkId) {
@@ -305,7 +311,7 @@ export default function LoginForm() {
           await new Promise(r => setTimeout(r, 2000))
         }
       }
-      if (mode === 'login' && result.user.role !== 'PARENT') {
+      if (mode === 'login' && result.user.role !== 'PARENT' && !schoolSite) {
         setStep('syncing')
         try {
           const status = await api.portalStatus()
@@ -376,6 +382,7 @@ export default function LoginForm() {
     mode === 'login'            ? 'Pick up where you left off.' :
     mode === 'register-parent'  ? 'A parent account follows your student’s grades and plan.' :
     mode === 'register-teacher' ? 'An admin reviews educator accounts before their tools unlock.' :
+    schoolSite                  ? 'It takes a minute. All you need is your email.' :
                                   'It takes a few minutes. Have your school portal login ready.'
   const artLine = mode === 'login' ? 'Same student. Different view.' : 'Let’s map out what’s next.'
 
@@ -563,7 +570,7 @@ export default function LoginForm() {
               )
             })()}
 
-            {mode === 'register-student' && (
+            {mode === 'register-student' && !schoolSite && (
               <>
                 <div className="lg-divider lg-divider--section"><span>Your school portal (required)</span></div>
                 {/* ISD Dropdown */}

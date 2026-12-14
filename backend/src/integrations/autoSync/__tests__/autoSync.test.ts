@@ -67,6 +67,18 @@ describe('autoSync', () => {
     expect(syncCanvasConnections).not.toHaveBeenCalled()
   })
 
+  it('leaves the school portal alone on the school site (portal: false), still syncing Canvas', async () => {
+    schoolConnection.findUnique.mockResolvedValue(portalRow())
+    canvasConnection.findMany.mockResolvedValue([canvasRow()])
+    getSessionByUserId.mockReturnValue({ token: 'tok' })
+    expect(await autoSync(1, 'ip', 'app_open', { portal: false })).toEqual({ portal: 'not_connected', canvas: 'started' })
+    await flush()
+    expect(schoolConnection.findUnique).not.toHaveBeenCalled()
+    expect(runBackgroundSync).not.toHaveBeenCalled()
+    expect(autoReloginDetailed).not.toHaveBeenCalled()
+    expect(syncCanvasConnections).toHaveBeenCalled()
+  })
+
   it('syncs stale data, reusing a live portal session', async () => {
     schoolConnection.findUnique.mockResolvedValue(portalRow())
     canvasConnection.findMany.mockResolvedValue([canvasRow()])

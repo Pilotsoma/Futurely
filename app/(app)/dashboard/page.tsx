@@ -7,7 +7,9 @@ import { api, type NormalizedCourse, type StudentData } from '@/lib/api'
 import { consumeStudentPrefetch } from '@/lib/prefetch'
 import { usePerformanceMode } from '@/lib/performanceMode'
 import Modal from '@/components/ui/Modal'
-import { AiOnly } from '@/components/providers/SiteModeProvider'
+import { AiOnly, useIsSchoolSite } from '@/components/providers/SiteModeProvider'
+import { gpaNumber, useMyGpa, UNWEIGHTED_MAX, WEIGHTED_MAX } from '@/lib/myGpa'
+import { SCHOOL_TOOLS } from '@/lib/schoolTools'
 import Throughline, { getSemester } from '@/components/v7/Throughline'
 import {
   ArrowUpRightIcon7, ChevIcon7, CheckIcon7, CloseIcon7, EyeIcon7, EyeOffIcon7, PlugIcon7, PlusIcon7, WarnIcon7,
@@ -78,6 +80,10 @@ interface ClassRow {
 
 export default function DashboardPage() {
   const router = useRouter()
+  // The school site (myfuturely.app) has no school portal: the GPA is the one
+  // the student saved, and a Tools panel takes the place of Classes.
+  const schoolSite = useIsSchoolSite()
+  const [myGpa] = useMyGpa()
   const [data, setData] = useState<StudentData | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [portalUGpa, setPortalUGpa] = useState<number | null>(null)
@@ -118,6 +124,7 @@ export default function DashboardPage() {
   }, [])
 
   useEffect(() => {
+    if (schoolSite) return
     if (
       typeof window !== 'undefined' &&
       new URLSearchParams(window.location.search).get('connect') === '1' &&
@@ -126,7 +133,7 @@ export default function DashboardPage() {
       setShowConnectModal(true)
       window.history.replaceState({}, '', '/dashboard')
     }
-  }, [])
+  }, [schoolSite])
 
   function dismissConnectModal() {
     if (dontShowConnectAgain) localStorage.setItem('ns_hide_connect_modal', '1')
@@ -225,6 +232,8 @@ export default function DashboardPage() {
     const prefetch = consumeStudentPrefetch()
     const dataPromise = prefetch ?? api.me().catch(() => null)
     dataPromise.then(d => { if (d) setData(d); else api.me().then(setData).catch(e => setError(e instanceof Error ? e.message : 'Failed')) })
+    // Everything below reads the school portal, which the school site does not have.
+    if (schoolSite) return
     api.portalGpa()
       .then(g => {
         setPortalUGpa(g.unweightedGpa)
@@ -316,7 +325,7 @@ export default function DashboardPage() {
     }, 6000)
 
     return () => clearTimeout(resyncTimer)
-  }, [])
+  }, [schoolSite])
 
   async function handleResync() {
     setResyncing(true)
@@ -390,8 +399,8 @@ export default function DashboardPage() {
 
   // A new account reports 0, which means no grades yet rather than a real 0.00.
   const gpaOrNull = (g: number | null | undefined): number | null => (g != null && g > 0 ? g : null)
-  const weightedGpa = gpaOrNull(portalWGpa ?? data?.profile?.weightedGpa)
-  const unweightedGpa = gpaOrNull(portalUGpa ?? data?.profile?.unweightedGpa)
+  const weightedGpa = schoolSite ? gpaNumber(myGpa.weighted, WEIGHTED_MAX) : gpaOrNull(portalWGpa ?? data?.profile?.weightedGpa)
+  const unweightedGpa = schoolSite ? gpaNumber(myGpa.unweighted, UNWEIGHTED_MAX) : gpaOrNull(portalUGpa ?? data?.profile?.unweightedGpa)
 
   const dbCourseCount = (() => {
     if (!data) return 0
@@ -614,7 +623,9 @@ export default function DashboardPage() {
               >
                 {hideGpa ? <EyeOffIcon7 /> : <EyeIcon7 />}
               </button>
-              <Link href="/grades/what-if" className="t7-arr" aria-label="Open What-If"><ArrowUpRightIcon7 /></Link>
+              {schoolSite
+                ? <Link href="/grades?calc=gpa" className="t7-arr" aria-label="Open the GPA calculator"><ArrowUpRightIcon7 /></Link>
+                : <Link href="/grades/what-if" className="t7-arr" aria-label="Open What-If"><ArrowUpRightIcon7 /></Link>}
             </span>
           </div>
           <div className="t7-k-r">
@@ -629,9 +640,13 @@ export default function DashboardPage() {
             </div>
           </div>
           <p>
-            {weightedGpa === null && unweightedGpa === null && displayCourseCount === 0
-              ? 'Connect your school account to see your GPA.'
-              : `${displayCourseCount} ${displayCourseCount === 1 ? 'course' : 'courses'}, ${semLabel}`}
+            {schoolSite
+              ? (weightedGpa === null && unweightedGpa === null
+                ? <>Work it out in the <Link href="/grades?calc=gpa" className="td-in">GPA calculator</Link>.</>
+                : 'Your own numbers, saved on this device.')
+              : weightedGpa === null && unweightedGpa === null && displayCourseCount === 0
+                ? 'Connect your school account to see your GPA.'
+                : `${displayCourseCount} ${displayCourseCount === 1 ? 'course' : 'courses'}, ${semLabel}`}
           </p>
         </article>
 
@@ -790,35 +805,57 @@ export default function DashboardPage() {
           {hiddenRows > 0 && <Link href="/planner" className="td-more">{hiddenRows} more in Plan</Link>}
         </section>
 
-        <section className="t7-panel pad" aria-labelledby="td-cls-h">
-          <div className="t7-sec-h">
-            <h2 id="td-cls-h">Classes</h2>
-            <nav className="td-ql" aria-label="Quick access">
-              <Link href="/grades">Grades</Link>
-              <Link href="/grades/attendance">Attendance</Link>
-              <Link href="/grades/transcript">Transcript</Link>
-              <Link href="/grades/report-card">Report card</Link>
-            </nav>
-          </div>
-          {classRows.length === 0 ? (
-            <p className="td-note">
-              No classes yet. <Link href="/settings">Connect your school account</Link> to see them here.
-            </p>
-          ) : (
-            classRows.map(c => (
-              <Link key={c.key} href="/grades" className="td-row td-cls">
-                <i className={`t7-mk ${classKey(c.name)}`} />
+        {schoolSite ? (
+          <section className="t7-panel pad" aria-labelledby="td-tools-h">
+            <div className="t7-sec-h">
+              <h2 id="td-tools-h">Tools</h2>
+              <nav className="td-ql" aria-label="Quick access">
+                <Link href="/grades">Grades</Link>
+                <Link href="/tools">All tools</Link>
+              </nav>
+            </div>
+            {SCHOOL_TOOLS.map(t => (
+              <Link key={t.href} href={t.href} className="td-row td-tool">
+                <i className={`t7-mk ${t.mark}`} />
                 <div>
-                  <div className="td-t">{c.name}</div>
-                  <div className="td-s">{c.period ? `Period ${c.period}` : 'Class'}{c.teacher ? ` · ${c.teacher}` : ''}</div>
+                  <div className="td-t">{t.name}</div>
+                  <div className="td-s">{t.desc}</div>
                 </div>
-                <div className="td-a">{c.avg === null ? '--' : Number.isInteger(c.avg) ? c.avg : c.avg.toFixed(1)}</div>
-                <div className="td-l">{c.letter ?? ''}</div>
-                <div className="td-nx2">{nextDueFor(c)}</div>
+                <ChevIcon7 />
               </Link>
-            ))
-          )}
-        </section>
+            ))}
+          </section>
+        ) : (
+          <section className="t7-panel pad" aria-labelledby="td-cls-h">
+            <div className="t7-sec-h">
+              <h2 id="td-cls-h">Classes</h2>
+              <nav className="td-ql" aria-label="Quick access">
+                <Link href="/grades">Grades</Link>
+                <Link href="/grades/attendance">Attendance</Link>
+                <Link href="/grades/transcript">Transcript</Link>
+                <Link href="/grades/report-card">Report card</Link>
+              </nav>
+            </div>
+            {classRows.length === 0 ? (
+              <p className="td-note">
+                No classes yet. <Link href="/settings">Connect your school account</Link> to see them here.
+              </p>
+            ) : (
+              classRows.map(c => (
+                <Link key={c.key} href="/grades" className="td-row td-cls">
+                  <i className={`t7-mk ${classKey(c.name)}`} />
+                  <div>
+                    <div className="td-t">{c.name}</div>
+                    <div className="td-s">{c.period ? `Period ${c.period}` : 'Class'}{c.teacher ? ` · ${c.teacher}` : ''}</div>
+                  </div>
+                  <div className="td-a">{c.avg === null ? '--' : Number.isInteger(c.avg) ? c.avg : c.avg.toFixed(1)}</div>
+                  <div className="td-l">{c.letter ?? ''}</div>
+                  <div className="td-nx2">{nextDueFor(c)}</div>
+                </Link>
+              ))
+            )}
+          </section>
+        )}
       </div>
 
       {/* Streak milestone card */}

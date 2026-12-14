@@ -1,0 +1,120 @@
+/* Grade calculators (Grades) and Tools on the school site, myfuturely.app.
+   Built on the shared v7 pieces (t7-panel, t7-in, t7-btn, t7-tabs); sc- is local. */
+
+.sc-page { display: grid; gap: 24px; align-content: start; min-width: 0; }
+.sc-note { font-size: 13.5px; color: var(--text-secondary); line-height: 1.5; }
+.sc-note a, .sc-link { color: var(--link); font-weight: 500; text-underline-offset: 3px; }
+.sc-bad { font-size: 13px; color: var(--attn); font-weight: 500; }
+
+/* A calculator: inputs on the left, the answer on the right. */
+.sc-card { padding: 22px 24px; display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 28px; align-items: start; }
+.sc-card h2 { font: 600 18px/1.3 var(--font-h); letter-spacing: -.01em; }
+.sc-card > div { display: grid; gap: 14px; min-width: 0; }
+
+/* Input rows: a visible header for sighted users, aria-labels on every input. */
+.sc-rows { display: grid; gap: 8px; }
+.sc-row { display: grid; gap: 8px; align-items: center; }
+.sc-row.head { font-size: 12.5px; font-weight: 500; color: var(--text-secondary); padding: 0 2px; }
+.sc-row .t7-in { width: 100%; }
+.sc-row .t7-in.bad { border-color: var(--attn); }
+.sc-avg { grid-template-columns: minmax(0, 1.1fr) 84px minmax(0, 1.6fr) 32px; }
+.sc-gpa { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 96px 32px; }
+.sc-row .num { text-align: center; font: 600 15px var(--font-n); font-variant-numeric: tabular-nums; }
+/* Keep example values light so an empty box never reads as filled in. */
+.sc-row .num::placeholder { font-weight: 400; opacity: .75; }
+.sc-acts { display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* The answer. */
+.sc-res {
+  background: var(--b50); border: 1px solid var(--b200); border-radius: 12px; padding: 18px 20px;
+  display: grid; gap: 8px; align-content: start; position: sticky; top: 92px;
+}
+.sc-res > small { font-size: 13px; font-weight: 500; color: var(--text-secondary); }
+.sc-big { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.sc-big b { font: 600 48px/1 var(--font-n); letter-spacing: -.03em; font-variant-numeric: tabular-nums lining-nums; color: var(--blue-deep); }
+.sc-big b.dim { color: var(--text-muted); }
+.sc-big span { font: 600 15px/1 var(--font-sans, inherit); color: var(--text-secondary); }
+.sc-lt {
+  display: inline-grid; place-items: center; min-width: 34px; height: 30px; padding: 0 8px; border-radius: 8px;
+  background: var(--surface); border: 1px solid var(--b200); font: 600 16px/1 var(--font-n); color: var(--blue-deep);
+}
+.sc-res p { font-size: 13.5px; line-height: 1.5; }
+.sc-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.sc-pair > div { display: grid; gap: 4px; }
+.sc-pair small { font-size: 12.5px; color: var(--text-secondary); }
+.sc-pair b { font: 600 34px/1 var(--font-n); letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--blue-deep); }
+.sc-pair b.dim { color: var(--text-muted); }
+.sc-ok { font-size: 13px; color: var(--good); font-weight: 500; }
+
+/* Labelled fields in a row (final exam, converters). */
+.sc-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.sc-fields.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sc-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.sc-chips button {
+  height: 30px; padding: 0 11px; border-radius: 15px; border: 1px solid var(--border); background: var(--surface);
+  font: 500 13px var(--font-sans, inherit); color: var(--text-secondary); cursor: pointer;
+}
+.sc-chips button[aria-pressed="true"] { border-color: var(--primary); color: var(--primary); background: var(--b50); }
+.sc-chips button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* Small results table (final exam outcomes). */
+.sc-tbl { width: 100%; max-width: 420px; border-collapse: collapse; font-size: 13.5px; }
+.sc-tbl caption { text-align: left; padding-bottom: 6px; font-size: 13.5px; color: var(--text-secondary); }
+.sc-tbl th { text-align: left; font-weight: 500; color: var(--text-secondary); padding: 6px 0; border-bottom: 1px solid var(--border-2); }
+.sc-tbl td { padding: 7px 0; border-bottom: 1px solid var(--border-2); font-variant-numeric: tabular-nums; }
+.sc-tbl td:last-child, .sc-tbl th:last-child { text-align: right; }
+.sc-tbl tr.hit td { color: var(--blue-deep); font-weight: 600; }
+
+/* GPA so far: folded away until asked for. */
+.sc-more { border-top: 1px solid var(--border-2); padding-top: 12px; }
+.sc-more summary { cursor: pointer; font-size: 14px; font-weight: 500; color: var(--link); width: fit-content; }
+.sc-more summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
+.sc-more[open] summary { margin-bottom: 12px; }
+
+/* Tools page: a grid of small tools. */
+.sc-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+.sc-tool { padding: 20px 22px 22px; display: grid; gap: 14px; scroll-margin-top: 96px; }
+.sc-tool h2 { font: 600 18px/1.3 var(--font-h); letter-spacing: -.01em; }
+.sc-tool > p { font-size: 13.5px; color: var(--text-secondary); margin-top: -8px; }
+.sc-out { background: var(--b50); border: 1px solid var(--b200); border-radius: 12px; padding: 14px 16px; display: grid; gap: 4px; }
+.sc-out small { font-size: 12.5px; color: var(--text-secondary); }
+.sc-out b { font: 600 30px/1.1 var(--font-n); font-variant-numeric: tabular-nums; color: var(--blue-deep); }
+.sc-out b.dim { color: var(--text-muted); }
+
+/* Study timer. */
+.sc-clock { display: flex; align-items: center; gap: 18px; }
+.sc-ring { position: relative; width: 132px; height: 132px; flex: none; }
+.sc-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.sc-ring .arc { transition: stroke-dasharray .4s linear; }
+.sc-ring b {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  font: 600 30px/1 var(--font-n); font-variant-numeric: tabular-nums; color: var(--blue-deep);
+}
+.sc-clock > div { display: grid; gap: 6px; }
+.sc-phase { font: 600 16px/1.2 var(--font-h); }
+
+html[data-theme="dark"] .sc-res, html[data-theme="dark"] .sc-out { background: rgba(138,182,255,.08); border-color: var(--border); }
+html[data-theme="dark"] :is(.sc-big b, .sc-pair b, .sc-out b, .sc-ring b, .sc-lt, .sc-tbl tr.hit td) { color: #CFE0FF; }
+
+@media (prefers-reduced-motion: reduce) { .sc-ring .arc { transition: none; } }
+
+@media (max-width: 1023.98px) {
+  .sc-card { grid-template-columns: minmax(0, 1fr); }
+  .sc-res { position: static; }
+  .sc-tools { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .sc-card { padding: 18px 16px; gap: 20px; }
+  .sc-tool { padding: 18px 16px; }
+  .sc-avg { grid-template-columns: minmax(0, 1fr) 64px 32px; }
+  .sc-avg > :nth-child(3) { grid-column: 1 / 3; grid-row: 2; }
+  .sc-avg { padding-bottom: 8px; border-bottom: 1px solid var(--border-2); }
+  .sc-avg.head { display: none; }
+  .sc-gpa { grid-template-columns: minmax(0, 1fr) 72px 32px; }
+  .sc-gpa > :nth-child(2) { grid-column: 1 / 3; grid-row: 2; }
+  .sc-gpa { padding-bottom: 8px; border-bottom: 1px solid var(--border-2); }
+  .sc-gpa.head { display: none; }
+  .sc-fields { grid-template-columns: minmax(0, 1fr); }
+  .sc-big b { font-size: 40px; }
+  .sc-ring { width: 112px; height: 112px; }
+}

@@ -5,7 +5,10 @@ import Link from 'next/link'
 import { api, ApiError, type CollegeInsights, type CollegeListItem, type CollegeSearchResult, type StudentData } from '@/lib/api'
 import { CheckIcon7, CloseIcon7, PlusIcon7, WarnIcon7 } from '@/components/v7/icons'
 import { fmtGpa, noDash, timeAgo } from './shared'
-import { AiOnly } from '@/components/providers/SiteModeProvider'
+import { AiOnly, useIsSchoolSite } from '@/components/providers/SiteModeProvider'
+import type { CollegeNumbers, CollegeScore } from '@/lib/collegeScore'
+import { gpaNumber, useMyGpa, UNWEIGHTED_MAX } from '@/lib/myGpa'
+import SchoolNumbers from './SchoolNumbers'
 
 type InsightState =
   | { status: 'loading' }
@@ -20,6 +23,10 @@ interface Props {
   listError: boolean
   onRetryList: () => void
   setList: React.Dispatch<React.SetStateAction<CollegeListItem[] | null>>
+  /** School site only: scores a college from the student's own GPA and SAT. Null on the full site. */
+  scoreFor: ((c: CollegeNumbers) => CollegeScore) | null
+  /** School site only: reloads the account after the student saves a new SAT. */
+  onSatSaved: () => Promise<void>
 }
 
 function SearchIcon(): React.JSX.Element {
@@ -91,7 +98,11 @@ function parseRank(raw: string | null | undefined): { rank: number; of: number }
   return rank > 0 && of >= rank ? { rank, of } : null
 }
 
-export default function CollegesTab({ me, meLoaded, list, listError, onRetryList, setList }: Props): React.JSX.Element {
+export default function CollegesTab({ me, meLoaded, list, listError, onRetryList, setList, scoreFor, onSatSaved }: Props): React.JSX.Element {
+  // The school site (myfuturely.app) has no school portal: the student types in
+  // their own GPA and SAT (SchoolNumbers), and scores come from scoreFor.
+  const schoolSite = useIsSchoolSite()
+  const [myGpa] = useMyGpa()
   const [portalGpa, setPortalGpa] = useState<{ unweightedGpa: number | null; weightedGpa: number | null } | null>(null)
   const [portalGpaLoaded, setPortalGpaLoaded] = useState(false)
   const [rank, setRank] = useState<{ rank: number; of: number } | null>(null)
@@ -112,6 +123,7 @@ export default function CollegesTab({ me, meLoaded, list, listError, onRetryList
   const currentQueryRef = useRef('')
 
   useEffect(() => {
+    if (schoolSite) return
     api.portalGpa()
       .then(d => setPortalGpa({ unweightedGpa: d.unweightedGpa, weightedGpa: d.weightedGpa }))
       .catch(() => {})
@@ -119,7 +131,7 @@ export default function CollegesTab({ me, meLoaded, list, listError, onRetryList
     api.portalTranscript()
       .then(d => setRank(parseRank(d.transcript.classRank)))
       .catch(() => {}) // rank is optional; the bar stays hidden without it
-  }, [])
+  }, [schoolSite])
 
   useEffect(() => () => { if (debounceRef.current) clearTimeout(debounceRef.current) }, [])
 
@@ -131,7 +143,9 @@ export default function CollegesTab({ me, meLoaded, list, listError, onRetryList
   const unweighted = fmtGpa(unweightedGpa)
   const sat = profile?.satScore && profile.satScore > 0 ? profile.satScore : null
   const act = profile?.actScore && profile.actScore > 0 ? profile.actScore : null
-  const hasStats = weighted !== null || unweighted !== null || sat !== null
+  const hasStats = schoolSite
+    ? gpaNumber(myGpa.unweighted, UNWEIGHTED_MAX) !== null || sat !== null
+    : weighted !== null || unweighted !== null || sat !== null
 
   const addedNames = useMemo(() => new Set((list ?? []).map(l => l.name)), [list])
 
@@ -243,78 +257,80 @@ export default function CollegesTab({ me, meLoaded, list, listError, onRetryList
 
   return (
     <>
-      {/* Stat cards */}
-      <div className="t7-kpis" style={{ '--cols': 3 } as React.CSSProperties}>
-        <div className="t7-k mf-k">
-          <div className="t7-k-l"><span>GPA</span></div>
-          {!statsReady ? (
-            <div className="mf-kr" aria-hidden="true"><div className="mf-sk" style={{ width: 150, height: 52 }} /></div>
-          ) : weighted !== null || unweighted !== null ? (
-            <div className="mf-kr">
-              <div className="mf-kn">
-                {weighted ?? unweighted}
-                <small>{weighted !== null ? 'weighted' : 'unweighted'}</small>
-              </div>
-              {rank ? (
-                <div className="mf-rk" aria-hidden="true">
-                  <div><i style={{ width: `${((rank.of - rank.rank) / rank.of) * 100}%` }} /></div>
-                  <span className="mf-cap">Rank {rank.rank} of {rank.of}</span>
+      {/* Stat cards; on the school site, the student's own numbers instead */}
+      {schoolSite ? <SchoolNumbers me={me} meLoaded={meLoaded} onSatSaved={onSatSaved} /> : (
+        <div className="t7-kpis" style={{ '--cols': 3 } as React.CSSProperties}>
+          <div className="t7-k mf-k">
+            <div className="t7-k-l"><span>GPA</span></div>
+            {!statsReady ? (
+              <div className="mf-kr" aria-hidden="true"><div className="mf-sk" style={{ width: 150, height: 52 }} /></div>
+            ) : weighted !== null || unweighted !== null ? (
+              <div className="mf-kr">
+                <div className="mf-kn">
+                  {weighted ?? unweighted}
+                  <small>{weighted !== null ? 'weighted' : 'unweighted'}</small>
                 </div>
-              ) : null}
-            </div>
-          ) : (
-            <div className="mf-kr"><div className="mf-kn txt">Not synced yet</div></div>
-          )}
-          {statsReady ? (
-            weighted !== null && unweighted !== null
-              ? <p>{unweighted} unweighted.</p>
-              : <p>Connect your school in <Link href="/settings" style={{ color: 'var(--link)', fontWeight: 500, textDecoration: 'none' }}>Settings</Link> to see your GPA.</p>
-          ) : <p>&nbsp;</p>}
-        </div>
-
-        <div className="t7-k mf-k">
-          <div className="t7-k-l">
-            <span>SAT</span>
-            {statsReady && sat !== null ? <Link href="/settings">Edit in Settings</Link> : null}
+                {rank ? (
+                  <div className="mf-rk" aria-hidden="true">
+                    <div><i style={{ width: `${((rank.of - rank.rank) / rank.of) * 100}%` }} /></div>
+                    <span className="mf-cap">Rank {rank.rank} of {rank.of}</span>
+                  </div>
+                ) : null}
+              </div>
+            ) : (
+              <div className="mf-kr"><div className="mf-kn txt">Not synced yet</div></div>
+            )}
+            {statsReady ? (
+              weighted !== null && unweighted !== null
+                ? <p>{unweighted} unweighted.</p>
+                : <p>Connect your school in <Link href="/settings" style={{ color: 'var(--link)', fontWeight: 500, textDecoration: 'none' }}>Settings</Link> to see your GPA.</p>
+            ) : <p>&nbsp;</p>}
           </div>
-          {!statsReady ? (
-            <div className="mf-kr" aria-hidden="true"><div className="mf-sk" style={{ width: 150, height: 52 }} /></div>
-          ) : sat !== null ? (
-            <div className="mf-kr">
-              <div className="mf-kn">{sat}<small>of 1600</small></div>
-              <div className="mf-rk" aria-hidden="true">
-                <div><i style={{ width: `${Math.min(100, (sat / 1600) * 100)}%` }} /></div>
-                <span className="mf-cap">{act !== null ? `ACT ${act}` : 'ACT not added'}</span>
-              </div>
-            </div>
-          ) : (
-            <div className="mf-kr"><Link href="/settings" className="t7-btn pri">Add your SAT in Settings</Link></div>
-          )}
-          {statsReady ? (
-            <p>{sat !== null ? 'Scores come from Academic info in Settings.' : 'Your college scores use your GPA alone until you add it.'}</p>
-          ) : <p>&nbsp;</p>}
-        </div>
 
-        <div className="t7-k mf-k">
-          <div className="t7-k-l"><span>Colleges added</span></div>
-          {list === null && !listError ? (
-            <div className="mf-kr" aria-hidden="true"><div className="mf-sk" style={{ width: 80, height: 52 }} /></div>
-          ) : list === null ? (
-            <div className="mf-kr"><div className="mf-kn txt">Not loaded</div></div>
-          ) : (
-            <div className="mf-kr">
-              <div className="mf-kn">{count}</div>
-              {count > 0 ? (
-                <div className="mf-pd" aria-hidden="true">
-                  <div>{(list ?? []).slice(0, 12).map(c => <i key={c.id} className={c.score === null ? 'l' : ''} />)}</div>
-                  <span className="mf-cap">{mix}</span>
-                </div>
-              ) : null}
+          <div className="t7-k mf-k">
+            <div className="t7-k-l">
+              <span>SAT</span>
+              {statsReady && sat !== null ? <Link href="/settings">Edit in Settings</Link> : null}
             </div>
-          )}
-          <p>Scores use your GPA, rank and SAT.</p>
+            {!statsReady ? (
+              <div className="mf-kr" aria-hidden="true"><div className="mf-sk" style={{ width: 150, height: 52 }} /></div>
+            ) : sat !== null ? (
+              <div className="mf-kr">
+                <div className="mf-kn">{sat}<small>of 1600</small></div>
+                <div className="mf-rk" aria-hidden="true">
+                  <div><i style={{ width: `${Math.min(100, (sat / 1600) * 100)}%` }} /></div>
+                  <span className="mf-cap">{act !== null ? `ACT ${act}` : 'ACT not added'}</span>
+                </div>
+              </div>
+            ) : (
+              <div className="mf-kr"><Link href="/settings" className="t7-btn pri">Add your SAT in Settings</Link></div>
+            )}
+            {statsReady ? (
+              <p>{sat !== null ? 'Scores come from Academic info in Settings.' : 'Your college scores use your GPA alone until you add it.'}</p>
+            ) : <p>&nbsp;</p>}
+          </div>
+
+          <div className="t7-k mf-k">
+            <div className="t7-k-l"><span>Colleges added</span></div>
+            {list === null && !listError ? (
+              <div className="mf-kr" aria-hidden="true"><div className="mf-sk" style={{ width: 80, height: 52 }} /></div>
+            ) : list === null ? (
+              <div className="mf-kr"><div className="mf-kn txt">Not loaded</div></div>
+            ) : (
+              <div className="mf-kr">
+                <div className="mf-kn">{count}</div>
+                {count > 0 ? (
+                  <div className="mf-pd" aria-hidden="true">
+                    <div>{(list ?? []).slice(0, 12).map(c => <i key={c.id} className={c.score === null ? 'l' : ''} />)}</div>
+                    <span className="mf-cap">{mix}</span>
+                  </div>
+                ) : null}
+              </div>
+            )}
+            <p>Scores use your GPA, rank and SAT.</p>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Saved colleges + search */}
       <div className="mf-ch">
@@ -350,14 +366,15 @@ export default function CollegesTab({ me, meLoaded, list, listError, onRetryList
               ) : null}
               {suggestions.map(c => {
                 const already = addedNames.has(c.name)
+                const score = scoreFor ? scoreFor(c).score : c.score
                 return (
                   <div className="mf-r1" role="option" aria-selected={already} key={c.unitId}>
                     <div>
                       <b>{c.name}</b>
                       <span>{[c.city, c.state].filter(Boolean).join(', ') || 'College'}</span>
                     </div>
-                    {c.score !== null
-                      ? <span className="sc" title="Score out of 100">{c.score}</span>
+                    {score !== null
+                      ? <span className="sc" title="Score out of 100">{score}</span>
                       : <span />}
                     {already ? (
                       <span className="added"><CheckIcon7 />Added</span>
@@ -438,7 +455,9 @@ export default function CollegesTab({ me, meLoaded, list, listError, onRetryList
                   <p className="mf-hint">
                     {hasStats
                       ? 'No score for this college yet. We need its admissions data.'
-                      : <>Add your GPA and SAT in <Link href="/settings">Settings</Link> to see a score.</>}
+                      : schoolSite
+                        ? 'Add your GPA or SAT under Your numbers to see a score.'
+                        : <>Add your GPA and SAT in <Link href="/settings">Settings</Link> to see a score.</>}
                   </p>
                 )}
 

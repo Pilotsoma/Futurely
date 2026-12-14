@@ -68,14 +68,25 @@ function due(lastSynced: Date | null, attemptedAt: number | undefined, failures:
   return attemptedAt === undefined || now - attemptedAt >= wait
 }
 
-export async function autoSync(userId: number, ipAddress: string, trigger: SyncTrigger = 'unknown'): Promise<AutoSyncResult> {
+export interface AutoSyncOptions {
+  /** False on the school site (myfuturely.app), which has no school portal connection: only Canvas syncs. */
+  portal?: boolean
+}
+
+export async function autoSync(
+  userId: number,
+  ipAddress: string,
+  trigger: SyncTrigger = 'unknown',
+  options: AutoSyncOptions = {},
+): Promise<AutoSyncResult> {
   // The function's 60s limit runs from the request, so the syncs' budget does too.
   const deadline = Date.now() + SYNC_BUDGET_MS
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { isDemoAccount: true } })
   if (!user || user.isDemoAccount) return { portal: 'not_connected', canvas: 'not_connected' }
+  const withPortal = options.portal !== false
 
   const [portal, canvas] = await Promise.all([
-    startPortal(userId, trigger, deadline).catch(e => {
+    (withPortal ? startPortal(userId, trigger, deadline) : Promise.resolve('not_connected' as const)).catch(e => {
       logger.error('auto_sync_portal_error', { userId, error: e instanceof Error ? e.message : String(e) })
       return 'not_connected' as const
     }),

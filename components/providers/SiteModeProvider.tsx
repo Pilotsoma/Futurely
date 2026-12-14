@@ -18,6 +18,15 @@ export function useSiteMode(): SiteMode {
   return useContext(SiteModeContext)
 }
 
+/**
+ * True on the school site (myfuturely.app). That site has no AI features and
+ * no school portal connection (Home Access Center and the like): students type
+ * in their own numbers, and the grade calculators and tools take their place.
+ */
+export function useIsSchoolSite(): boolean {
+  return useContext(SiteModeContext) === 'school'
+}
+
 /** False on the school site (myfuturely.app), where every AI feature is off. */
 export function useAiEnabled(): boolean {
   return useContext(SiteModeContext) !== 'school'

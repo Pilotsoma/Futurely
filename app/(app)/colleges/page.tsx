@@ -1,6 +1,6 @@
 'use client'
 
-import React, { Suspense, useCallback, useEffect, useState } from 'react'
+import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { useSearchParams } from 'next/navigation'
 import { api, type CollegeListItem, type StudentData } from '@/lib/api'
@@ -8,8 +8,11 @@ import RoadmapTab from './RoadmapTab'
 import CollegesTab from './CollegesTab'
 import './future.css'
 
+import { scoreCollege, type CollegeNumbers, type CollegeScore } from '@/lib/collegeScore'
+import { gpaNumber, useMyGpa, UNWEIGHTED_MAX } from '@/lib/myGpa'
+import { AiOnly, useIsSchoolSite } from '../../../components/providers/SiteModeProvider'
+
 const AgentPanel = dynamic(() => import('../../../components/agent/AgentPanel'))
-import { AiOnly } from '../../../components/providers/SiteModeProvider'
 
 // My Future: Roadmap and Colleges under one header. /colleges?tab=colleges opens the second tab.
 
@@ -34,6 +37,25 @@ function MyFuture(): React.JSX.Element {
 
   useEffect(() => {
     api.me().then(setMe).catch(() => {}).finally(() => setMeLoaded(true))
+  }, [])
+
+  // The school site (myfuturely.app) has no school portal: college chances
+  // there use the GPA the student typed in (kept on this device) and the SAT
+  // on their account, scored in the browser (lib/collegeScore.ts).
+  const schoolSite = useIsSchoolSite()
+  const [myGpa] = useMyGpa()
+  const schoolGpa = gpaNumber(myGpa.unweighted, UNWEIGHTED_MAX)
+  const schoolSat = me?.profile?.satScore && me.profile.satScore > 0 ? me.profile.satScore : null
+  const scoreFor = useMemo<((c: CollegeNumbers) => CollegeScore) | null>(
+    () => (schoolSite ? c => scoreCollege({ gpa: schoolGpa, sat: schoolSat }, c) : null),
+    [schoolSite, schoolGpa, schoolSat],
+  )
+  const shownList = useMemo(
+    () => (list && scoreFor ? list.map(item => ({ ...item, ...scoreFor(item) })) : list),
+    [list, scoreFor],
+  )
+  const reloadMe = useCallback(async () => {
+    try { setMe(await api.me()) } catch { /* the saved SAT shows on the next visit */ }
   }, [])
 
   const loadList = useCallback(() => {
@@ -100,11 +122,14 @@ function MyFuture(): React.JSX.Element {
       </div>
 
       <div className="mf-page" role="tabpanel" id="mf-panel-roadmap" aria-labelledby="mf-tab-roadmap" hidden={tab !== 'roadmap'}>
-        {seen.roadmap ? <RoadmapTab me={me} colleges={list} onOpenColleges={openColleges} /> : null}
+        {seen.roadmap ? <RoadmapTab me={me} colleges={shownList} onOpenColleges={openColleges} /> : null}
       </div>
       <div className="mf-page" role="tabpanel" id="mf-panel-colleges" aria-labelledby="mf-tab-colleges" hidden={tab !== 'colleges'}>
         {seen.colleges ? (
-          <CollegesTab me={me} meLoaded={meLoaded} list={list} listError={listError} onRetryList={loadList} setList={setList} />
+          <CollegesTab
+            me={me} meLoaded={meLoaded} list={shownList} listError={listError} onRetryList={loadList} setList={setList}
+            scoreFor={scoreFor} onSatSaved={reloadMe}
+          />
         ) : null}
       </div>
     </div>

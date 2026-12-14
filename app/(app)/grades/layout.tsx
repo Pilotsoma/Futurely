@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { api } from '@/lib/api'
+import { useIsSchoolSite } from '@/components/providers/SiteModeProvider'
 import Throughline, { getSemester } from '@/components/v7/Throughline'
 import {
   ClassesProvider, EMPTY_INFO, readInfoCache, writeInfoCache, type ClassesInfo,
@@ -45,9 +46,12 @@ function syncedLabel(iso: string | null): string | null {
 
 export default function GradesLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
+  const schoolSite = useIsSchoolSite()
   const tab = tabFor(pathname)
   // Canvas and ClassLink pages keep their own full-page look and are not part of the tabs.
-  if (!tab) return <>{children}</>
+  // The school site (myfuturely.app) shows the grade calculators here, without the
+  // Classes frame, which reads the school portal.
+  if (!tab || schoolSite) return <>{children}</>
   return <ClassesFrame tab={tab} pathname={pathname}>{children}</ClassesFrame>
 }
 

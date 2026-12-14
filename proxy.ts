@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { jwtVerify } from 'jose'
-import { schoolRedirectFor, siteModeFromHosts } from './lib/siteMode'
+import { fullRedirectFor, schoolRedirectFor, siteModeFromHosts } from './lib/siteMode'
 
 // accountStatus embedded in the JWT as a convenience claim only.
 // This is defense-in-depth for the UI — the real enforcement is server-side
@@ -19,11 +19,16 @@ interface JwtPayload {
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl
 
-  // The school site (myfuturely.app) has no AI features: an AI page, from an
-  // old bookmark or a typed URL, goes to the home page instead. See lib/siteMode.ts.
+  // The school site (myfuturely.app) has no AI features and no school portal
+  // pages: those, from an old bookmark or a typed URL, go somewhere it does
+  // have instead. Its own pages (/tools) do the same on the full site.
+  // See lib/siteMode.ts.
   const host = request.headers.get('host')
   const forwardedHost = request.headers.get('x-forwarded-host')
-  if (siteModeFromHosts(host, forwardedHost) === 'school') {
+  if (siteModeFromHosts(host, forwardedHost) === 'full') {
+    const target = fullRedirectFor(pathname)
+    if (target) return NextResponse.redirect(new URL(target, request.url))
+  } else {
     const target = schoolRedirectFor(pathname)
     if (target) {
       // Redirect on the school host the visitor asked for: request.url can name
@@ -88,5 +93,6 @@ export const config = {
     '/classroom/:path*',
     '/my-counselor/:path*',
     '/parent/ai/:path*',
+    '/tools/:path*',
   ],
 }
