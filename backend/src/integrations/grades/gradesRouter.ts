@@ -18,7 +18,15 @@ import {
   getTranscript as psTranscript,
 } from './powerSchoolClient'
 import { buildSessionWithCLCookie } from './classLinkHelper'
-import { getSessionByUserId, getSessionByToken, deleteSessionByUserId, restoreSessionFromCache, touchSession, wrapCachedSession, unwrapCachedSession, type SchoolSystemType } from './sessionStore'
+import {
+  reloginInfiniteCampus,
+  getIcClasswork,
+  getIcSchedule,
+  getIcContactTeachers,
+  IcSessionExpiredError,
+} from '../infiniteCampus/icClient'
+import { ClasslinkLoginError } from '../infiniteCampus/classlinkSso'
+import { getSessionByUserId, getSessionByToken, deleteSessionByUserId, restoreSessionFromCache, touchSession, wrapCachedSession, unwrapCachedSession, reloginSystemFor, type SchoolSystemType } from './sessionStore'
 import { prisma } from '../../lib/prisma'
 import { writeAuditLog } from '../../lib/auditLog'
 import { APIError, AuthenticationError } from './errors'
@@ -29,6 +37,7 @@ import { parseHacDate, encryptDob, evaluateDobVerification } from '../../lib/dob
 import { AccountStatus } from '@prisma/client'
 import { waitUntil } from '@vercel/functions'
 import {
+  CREDENTIALS_REJECTED,
   SYNC_BUDGET_MS,
   SyncDeadlineError,
   beforeDeadline,
@@ -327,13 +336,26 @@ async function autoRelogin(userId: number): Promise<{ token: string; session: Re
   const connection = await prisma.schoolConnection.findUnique({ where: { userId } }).catch(() => null)
   if (!connection) return null
 
-  // Determine which credentials to use
-  const isHAC = connection.systemType === 'HAC'
+  // Only HAC and PowerSchool connections can be re-logged in here. Other
+  // integrations (ClassLink) share the SchoolConnection table but not this login.
+  const system = reloginSystemFor(connection.systemType)
+  if (!system) {
+    console.log('[GRADES ROUTER] Auto-relogin skipped: systemType', connection.systemType, 'is not handled by the grades router, userId:', userId)
+    return null
+  }
   const username = connection.hacUsername
   const encryptedPassword = connection.encryptedPassword
 
   if (!username || !encryptedPassword) {
     console.log('[GRADES ROUTER] No stored credentials for auto-relogin, userId:', userId)
+    return null
+  }
+
+  // ClassLink refused these credentials before (wrong password, CAPTCHA, MFA, lockout).
+  // Trying again on every page load would only push the account toward a lockout;
+  // the student reconnects in Settings, which clears the flag.
+  if (system === 'InfiniteCampus' && connection.syncError === CREDENTIALS_REJECTED) {
+    console.log('[GRADES ROUTER] Auto-relogin skipped: ClassLink refused the saved credentials, userId:', userId)
     return null
   }
 
@@ -351,8 +373,15 @@ async function autoRelogin(userId: number): Promise<{ token: string; session: Re
     const origin = toOrigin(connection.districtUrl)
     let sessionToken: string
 
-    if (isHAC) {
+    if (system === 'HAC') {
       sessionToken = await loginHAC(origin, username, password, userId)
+    } else if (system === 'InfiniteCampus') {
+      const token = await reloginInfiniteCampus(origin, username, password, userId)
+      if (!token) {
+        console.log('[GRADES ROUTER] Auto-relogin skipped: no Infinite Campus SSO district at', origin, 'userId:', userId)
+        return null
+      }
+      sessionToken = token
     } else {
       sessionToken = await loginPowerSchool(origin, username, password, userId)
     }
@@ -371,6 +400,12 @@ async function autoRelogin(userId: number): Promise<{ token: string; session: Re
     return { token: sessionToken, session: entry }
   } catch (e) {
     console.warn('[GRADES ROUTER] Auto-relogin failed for userId:', userId, ':', e instanceof Error ? e.message : String(e))
+    if (e instanceof ClasslinkLoginError) {
+      await prisma.schoolConnection.update({
+        where: { userId },
+        data: { syncStatus: 'error', syncError: CREDENTIALS_REJECTED },
+      }).catch(() => {})
+    }
     return null
   }
 }
@@ -427,6 +462,25 @@ async function resolveSession(userId: number, res: Response): Promise<ReturnType
 
   return entry
 }
+
+/**
+ * Runs an Infinite Campus fetch, and if IC says the session has expired (it
+ * outlives our in-memory TTL less reliably than HAC's), signs in again once
+ * with the saved credentials and retries.
+ */
+async function icCall<T>(userId: number, token: string, fn: (token: string) => Promise<T>): Promise<T> {
+  try {
+    return await fn(token)
+  } catch (e) {
+    if (!(e instanceof IcSessionExpiredError)) throw e
+    deleteSessionByUserId(userId)
+    const fresh = await autoRelogin(userId)
+    if (!fresh?.token) throw e
+    return fn(fresh.token)
+  }
+}
+
+const IC_GPA_COURSE = (c: { average: string | null }) => ({ average: c.average })
 
 // ── Staleness threshold ────────────────────────────────────────────────────────
 const SYNC_STALE_MS = 15 * 60 * 1000 // 15 minutes
@@ -600,6 +654,17 @@ export async function runBackgroundSync(userId: number, sessionToken: string, op
       ]).then(results => {
         const ok = results.filter(r => r.status === 'fulfilled').length
         console.log(`[GRADES ROUTER] Cache pre-warm: ${ok}/${results.length} endpoints cached for userId:`, userId)
+      })
+    } else if (entry.session.systemType === 'InfiniteCampus') {
+      // Grades are the whole point of an IC sync, so a failure here fails the sync.
+      await step(icCall(userId, entry.token, t => getIcClasswork(t)).then(cw =>
+        writeHacCache(userId, 'classwork:__default__', cw)))
+      prewarm = Promise.allSettled([
+        icCall(userId, entry.token, t => getIcSchedule(t)).then(s => writeHacCache(userId, 'schedule', s)),
+        icCall(userId, entry.token, t => getIcContactTeachers(t)).then(c => writeHacCache(userId, 'contactTeachers', c)),
+      ]).then(results => {
+        const ok = results.filter(r => r.status === 'fulfilled').length
+        console.log(`[GRADES ROUTER] IC cache pre-warm: ${ok}/${results.length} endpoints cached for userId:`, userId)
       })
     }
 
@@ -913,8 +978,10 @@ router.get('/current', asyncHandler(async (req: AuthRequest, res: Response): Pro
     // Extend session on successful access
     touchSession(userId)
 
-    if (entry.session.systemType === 'HAC') {
-      const { classes: rawHacGrades } = await hacGrades(entry.token)
+    if (entry.session.systemType === 'HAC' || entry.session.systemType === 'InfiniteCampus') {
+      const { classes: rawHacGrades } = entry.session.systemType === 'HAC'
+        ? await hacGrades(entry.token)
+        : await icCall(userId, entry.token, t => getIcClasswork(t))
       const normalizedGrades = normalizeHacGrades(rawHacGrades)
 
       res.json({
@@ -943,6 +1010,11 @@ router.get('/transcript', asyncHandler(async (req: AuthRequest, res: Response): 
   const entry = await resolveSession(req.userId!, res)
   if (!entry) return
 
+  if (entry.session.systemType === 'InfiniteCampus') {
+    res.status(400).json({ data: null, error: { code: 'UNSUPPORTED', message: 'Transcripts are not available for Infinite Campus districts yet' } })
+    return
+  }
+
   try {
     const cached = await readHacCache(req.userId!, 'transcript', HAC_CACHE_TTL_MS.transcript)
     if (cached) {
@@ -968,12 +1040,12 @@ router.get('/schedule', asyncHandler(async (req: AuthRequest, res: Response): Pr
   const entry = await resolveSession(req.userId!, res)
   if (!entry) return
 
-  if (entry.session.systemType !== 'HAC') {
+  if (entry.session.systemType !== 'HAC' && entry.session.systemType !== 'InfiniteCampus') {
     res.status(400).json({
       data: null,
       error: {
         code: 'UNSUPPORTED',
-        message: 'Schedule is only available for HAC districts',
+        message: 'Schedule is only available for HAC and Infinite Campus districts',
       },
     })
 
@@ -987,7 +1059,9 @@ router.get('/schedule', asyncHandler(async (req: AuthRequest, res: Response): Pr
       return
     }
 
-    const schedule = await getSchedule(entry.token)
+    const schedule = entry.session.systemType === 'HAC'
+      ? await getSchedule(entry.token)
+      : await icCall(req.userId!, entry.token, t => getIcSchedule(t))
     void writeHacCache(req.userId!, 'schedule', schedule)
     res.json({ data: { schedule } })
   } catch (err: unknown) {
@@ -1020,6 +1094,19 @@ router.get('/gpa', asyncHandler(async (req: AuthRequest, res: Response): Promise
       if (!isNaN(u)) unweightedGpa = Math.round(u * 1000) / 1000
 
       courseCount = (t.semesters ?? []).reduce((acc, s) => acc + (s.courses?.length ?? 0), 0)
+    } else if (entry.session.systemType === 'InfiniteCampus') {
+      // No transcript yet: the GPA of this term's course grades (same scale as PowerSchool's).
+      const cached = await readHacCache(req.userId!, 'classwork:__default__', CLASSWORK_TTL_MS) as { classes?: Array<{ average: string | null }> } | null
+      const classes = cached?.classes ?? await (async () => {
+        const cw = await icCall(req.userId!, entry.token, t => getIcClasswork(t))
+        void writeHacCache(req.userId!, 'classwork:__default__', cw)
+        return cw.classes
+      })()
+      const graded = classes.filter(c => c.average)
+      courseCount = graded.length
+      const gpa = computeGPA(graded.map(IC_GPA_COURSE))
+      unweightedGpa = gpa
+      weightedGpa = gpa
     } else {
       const ps = await psGrades(entry.token)
       courseCount = ps.length
@@ -1173,6 +1260,25 @@ router.get('/sync-status', asyncHandler(async (req: AuthRequest, res: Response):
 router.get('/classwork', asyncHandler(async (req: AuthRequest, res: Response): Promise<void> => {
   const entry = await resolveSession(req.userId!, res)
   if (!entry) return
+
+  if (entry.session.systemType === 'InfiniteCampus') {
+    try {
+      touchSession(req.userId!)
+      const period = req.query.period as string | undefined
+      const cacheKey = `classwork:${period ?? '__default__'}`
+      const cached = await readHacCache(req.userId!, cacheKey, CLASSWORK_TTL_MS)
+      if (cached) {
+        res.json({ data: cached })
+        return
+      }
+      const data = await icCall(req.userId!, entry.token, t => getIcClasswork(t, period))
+      void writeHacCache(req.userId!, cacheKey, data)
+      res.json({ data })
+    } catch (err: unknown) {
+      sendError(res, 'FETCH_CLASSWORK', err, 'FETCH_ERROR')
+    }
+    return
+  }
 
   if (entry.session.systemType !== 'HAC') {
     res.status(400).json({ data: null, error: { code: 'UNSUPPORTED', message: 'Classwork is only available for HAC districts' } })
@@ -1339,8 +1445,8 @@ router.get('/contact-teachers', asyncHandler(async (req: AuthRequest, res: Respo
   const entry = await resolveSession(req.userId!, res)
   if (!entry) return
 
-  if (entry.session.systemType !== 'HAC') {
-    res.status(400).json({ data: null, error: { code: 'UNSUPPORTED', message: 'Contact teachers is only available for HAC districts' } })
+  if (entry.session.systemType !== 'HAC' && entry.session.systemType !== 'InfiniteCampus') {
+    res.status(400).json({ data: null, error: { code: 'UNSUPPORTED', message: 'Contact teachers is only available for HAC and Infinite Campus districts' } })
     return
   }
 
@@ -1352,7 +1458,9 @@ router.get('/contact-teachers', asyncHandler(async (req: AuthRequest, res: Respo
       return
     }
 
-    const data = await getContactTeachers(entry.token)
+    const data = entry.session.systemType === 'HAC'
+      ? await getContactTeachers(entry.token)
+      : await icCall(req.userId!, entry.token, t => getIcContactTeachers(t))
     void writeHacCache(req.userId!, 'contactTeachers', data)
     res.json({ data })
   } catch (err: unknown) {
@@ -1369,6 +1477,26 @@ router.post('/sync-profile', asyncHandler(async (req: AuthRequest, res: Response
   const connection = await prisma.schoolConnection.findUnique({ where: { userId } })
   if (!connection) {
     res.status(401).json({ data: null, error: { code: 'NOT_CONNECTED', message: 'No school portal connected. Go to Settings to connect your HAC account.' } })
+    return
+  }
+  if (connection.systemType === 'InfiniteCampus') {
+    // IC has no student-info page we read yet: "resync" means fresh grades.
+    const relogin = connection.encryptedPassword ? await autoRelogin(userId) : null
+    if (!relogin?.token) {
+      res.status(401).json({ data: null, error: { code: 'RELOGIN_FAILED', message: 'Could not sign in to ClassLink with your saved credentials. Your password may have changed — go to Settings to reconnect.' } })
+      return
+    }
+    try {
+      const cw = await icCall(userId, relogin.token, t => getIcClasswork(t))
+      await writeHacCache(userId, 'classwork:__default__', cw)
+      await prisma.schoolConnection.update({
+        where: { userId },
+        data: { lastSynced: new Date(), syncStatus: 'complete', syncError: null, consecutiveSyncFailures: 0 },
+      }).catch(() => {})
+      res.json({ data: { synced: true, name: null, profile: null } })
+    } catch (err: unknown) {
+      sendError(res, 'IC_SYNC', err, 'FETCH_ERROR')
+    }
     return
   }
   if (connection.systemType !== 'HAC') {
