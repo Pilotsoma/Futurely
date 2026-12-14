@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { api, AUTO_SYNC_DONE_EVENT, type CanvasStatus, type PlannerItem } from '../../../lib/api'
+import { api, AUTO_SYNC_DONE_EVENT, type CanvasStatus, type GoogleCalendarEvent, type GoogleCalendarStatus, type PlannerItem } from '../../../lib/api'
 import Throughline from '../../../components/v7/Throughline'
 import { ChevIcon7, PlusIcon7, CloseIcon7 } from '../../../components/v7/icons'
 import { DownIcon } from '../../../components/planner/icons'
@@ -144,6 +144,10 @@ export default function PlannerPage() {
   const [canvasBusy, setCanvasBusy] = useState(false)
   const [canvasError, setCanvasError] = useState<string | null>(null)
 
+  // Google Calendar
+  const [gcalStatus, setGcalStatus] = useState<GoogleCalendarStatus | null>(null)
+  const [gcalEvents, setGcalEvents] = useState<GoogleCalendarEvent[]>([])
+
   // Class dropdown for the new task form, from the student's portal grades
   const [classOptions, setClassOptions] = useState<string[]>([])
   // On the school site: classes on the student's own tasks and in the GPA calculator.
@@ -164,10 +168,15 @@ export default function PlannerPage() {
 
   const fetchData = useCallback(async () => {
     try {
-      // The school site has no Canvas connection, so it never asks for Canvas's status.
-      const [assignments, status] = await Promise.all([api.plannerList(), schoolSite ? null : api.canvasStatus()])
+      // The school site has no Canvas or Google Calendar connection, so it never asks for their status.
+      const [assignments, status, gcalStat] = await Promise.all([
+        api.plannerList(),
+        schoolSite ? null : api.canvasStatus(),
+        schoolSite ? null : api.googleCalendarStatus().catch(() => null),
+      ])
       setItems(assignments)
       setCanvasStatus(status)
+      if (gcalStat) setGcalStatus(gcalStat)
       setError(null)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load your plan')
@@ -175,6 +184,37 @@ export default function PlannerPage() {
       setLoading(false)
     }
   }, [schoolSite])
+
+  // Fetch Google Calendar events for the visible date range whenever it changes.
+  useEffect(() => {
+    if (!gcalStatus?.connected) { setGcalEvents([]); return }
+    let cancelled = false
+    const { start, end } = (() => {
+      if (view === 'week') {
+        const ws = mondayOf(cursor)
+        return {
+          start: new Date(ws.getFullYear(), ws.getMonth(), ws.getDate(), 0, 0, 0).toISOString(),
+          end: new Date(ws.getFullYear(), ws.getMonth(), ws.getDate() + 7, 0, 0, 0).toISOString(),
+        }
+      }
+      if (view === 'month') {
+        return {
+          start: new Date(cursor.getFullYear(), cursor.getMonth(), 1, 0, 0, 0).toISOString(),
+          end: new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1, 0, 0, 0).toISOString(),
+        }
+      }
+      // Agenda: show next 30 days from today
+      const t = new Date()
+      return {
+        start: new Date(t.getFullYear(), t.getMonth(), t.getDate(), 0, 0, 0).toISOString(),
+        end: new Date(t.getFullYear(), t.getMonth(), t.getDate() + 30, 0, 0, 0).toISOString(),
+      }
+    })()
+    api.googleCalendarEvents(start, end)
+      .then(evs => { if (!cancelled) setGcalEvents(evs) })
+      .catch(() => { if (!cancelled) setGcalEvents([]) })
+    return () => { cancelled = true }
+  }, [gcalStatus?.connected, view, cursor])
 
   useEffect(() => {
     void fetchData()
@@ -602,6 +642,7 @@ export default function PlannerPage() {
               acceptedKeys={accepted}
               hasPlan={plan !== null}
               planLoading={planLoading}
+              gcalEvents={gcalEvents}
               onGenerate={() => void handleGenerateStudyPlan()}
               onReschedule={(item, due) => void handleReschedule(item, due)}
               onToggle={(id, c) => void handleToggle(id, c)}
@@ -615,6 +656,7 @@ export default function PlannerPage() {
               items={items}
               month={cursor}
               now={now}
+              gcalEvents={gcalEvents}
               onAddOn={openAdd}
               onReschedule={(item, due) => void handleReschedule(item, due)}
               onToggle={(id, c) => void handleToggle(id, c)}
@@ -624,6 +666,7 @@ export default function PlannerPage() {
           {view === 'agenda' && (
             <AgendaView
               items={items}
+              gcalEvents={gcalEvents}
               now={now}
               prioritySort={prioSort}
               showCompleted={showCompleted}

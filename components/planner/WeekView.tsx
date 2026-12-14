@@ -1,12 +1,12 @@
 'use client'
 
 import React, { useMemo, useState } from 'react'
-import type { PlannerItem } from '../../lib/api'
+import type { GoogleCalendarEvent, PlannerItem } from '../../lib/api'
 import CalPopover, { activate, useCalPopover } from './CalPopover'
 import { useAiEnabled } from '../providers/SiteModeProvider'
 import NoDueDateTile from './NoDueDateTile'
 import {
-  addDays, calendarOrder, classKeyOf, classLabel, dayDiff, fmtMinRange, fmtMinSpan, isOverdue, sameDay, startOfDay,
+  addDays, calendarOrder, classKeyOf, classLabel, dayDiff, fmtClock, fmtMinRange, fmtMinSpan, isOverdue, sameDay, startOfDay,
   type StudyBlock,
 } from './planUtils'
 
@@ -23,6 +23,7 @@ interface WeekViewProps {
   acceptedKeys: ReadonlySet<string>
   hasPlan: boolean
   planLoading: boolean
+  gcalEvents?: GoogleCalendarEvent[]
   onGenerate: () => void
   onReschedule: (item: PlannerItem, newDue: Date) => void
   onToggle: (id: number, completed: boolean) => void
@@ -41,7 +42,7 @@ function colorStyle(key: string): React.CSSProperties {
 }
 
 export default function WeekView({
-  items, weekStart, now, blocks, acceptedKeys, hasPlan, planLoading,
+  items, weekStart, now, blocks, acceptedKeys, hasPlan, planLoading, gcalEvents = [],
   onGenerate, onReschedule, onToggle, onDelete, onAcceptBlock, onRemoveBlock,
 }: WeekViewProps) {
   const [over, setOver] = useState<string | null>(null)
@@ -51,6 +52,36 @@ export default function WeekView({
   const today = startOfDay(now)
 
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)), [weekStart])
+
+  // All-day GCal events by day index (UTC date parts for all-day, local for timed)
+  const gcalAllDayByDay = useMemo(() => {
+    const out: GoogleCalendarEvent[][] = days.map(() => [])
+    for (const ev of gcalEvents) {
+      if (!ev.isAllDay) continue
+      // All-day: startAt is midnight UTC of the start date
+      const startUtcDate = new Date(ev.startAt)
+      const y = startUtcDate.getUTCFullYear(), m = startUtcDate.getUTCMonth(), d = startUtcDate.getUTCDate()
+      // Span each day from start to end (endAt exclusive, also midnight UTC)
+      const endUtcDate = new Date(ev.endAt)
+      let cur = new Date(Date.UTC(y, m, d))
+      while (cur < endUtcDate) {
+        const idx = dayDiff(weekStart, new Date(cur.getUTCFullYear(), cur.getUTCMonth(), cur.getUTCDate()))
+        if (idx >= 0 && idx < 7) out[idx].push(ev)
+        cur = new Date(Date.UTC(cur.getUTCFullYear(), cur.getUTCMonth(), cur.getUTCDate() + 1))
+      }
+    }
+    return out
+  }, [gcalEvents, days, weekStart])
+
+  const gcalTimedByDay = useMemo(() => {
+    const out: GoogleCalendarEvent[][] = days.map(() => [])
+    for (const ev of gcalEvents) {
+      if (ev.isAllDay) continue
+      const idx = dayDiff(weekStart, new Date(ev.startAt))
+      if (idx >= 0 && idx < 7) out[idx].push(ev)
+    }
+    return out
+  }, [gcalEvents, days, weekStart])
 
   const dueByDay = useMemo(() => {
     const out: PlannerItem[][] = days.map(() => [])
@@ -77,6 +108,28 @@ export default function WeekView({
   const hours = Array.from({ length: endHour - START_HOUR }, (_, i) => START_HOUR + i)
   const gridH = hours.length * HOUR_H
   const hasBlocks = weekBlocks.some(d => d.length > 0)
+
+  // For each day column, detect whether any study block overlaps any timed gcal event.
+  // When overlap exists the two sets are rendered in side-by-side half-columns so both
+  // remain visible and clickable.
+  const splitDays = useMemo(() => days.map((_, i) => {
+    const bs = weekBlocks[i]
+    const gs = gcalTimedByDay[i]
+    if (!bs.length || !gs.length) return false
+    const endMin = endHour * 60
+    return bs.some(b => {
+      const bS = Math.max(b.startMin, START_HOUR * 60)
+      const bE = Math.min(b.endMin, endMin)
+      if (bE <= bS) return false
+      return gs.some(ev => {
+        const evStart = new Date(ev.startAt)
+        const evEnd = new Date(ev.endAt)
+        const eS = Math.max(evStart.getHours() * 60 + evStart.getMinutes(), START_HOUR * 60)
+        const eE = Math.min(evEnd.getHours() * 60 + evEnd.getMinutes(), endMin)
+        return eE > eS && bS < eE && eS < bE
+      })
+    })
+  }), [days, weekBlocks, gcalTimedByDay, endHour])
 
   const nowMin = now.getHours() * 60 + now.getMinutes()
   const todayIdx = days.findIndex(d => sameDay(d, today))
@@ -150,6 +203,26 @@ export default function WeekView({
                       </div>
                     )
                   })}
+                  {gcalAllDayByDay[i].map(ev => (
+                    <div
+                      key={ev.id}
+                      role="button"
+                      tabIndex={0}
+                      data-pl-pop
+                      aria-haspopup="dialog"
+                      aria-label={`Google Calendar event: ${ev.title}, all day`}
+                      className="pl-dl pl-gcal-ev"
+                      title={`${ev.title}, Google Calendar, all day`}
+                      onClick={e => open(e, `gcal-${ev.id}`, { kind: 'gcal', event: ev })}
+                      onKeyDown={activate(e => open(e, `gcal-${ev.id}`, { kind: 'gcal', event: ev }))}
+                    >
+                      <i className="pl-gcal-dot" />
+                      <div>
+                        <b>{ev.title}</b>
+                        <span>All day</span>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               ))}
             </div>
@@ -170,6 +243,8 @@ export default function WeekView({
                     const key = classKeyOf(b.subject)
                     const accepted = acceptedKeys.has(b.key)
                     const len = b.endMin - b.startMin
+                    // When overlapping with gcal events use the left half-column
+                    const split = splitDays[i]
                     return (
                       <div
                         key={b.key}
@@ -178,7 +253,12 @@ export default function WeekView({
                         data-pl-pop
                         aria-haspopup="dialog"
                         className={`pl-ss${accepted ? '' : ' sg'}${len < 60 ? ' sm' : ''}`}
-                        style={{ ...colorStyle(key), top: (b.startMin - START_HOUR * 60) * MIN_PX + 2, height: len * MIN_PX - 4 }}
+                        style={{
+                          ...colorStyle(key),
+                          top: (b.startMin - START_HOUR * 60) * MIN_PX + 2,
+                          height: len * MIN_PX - 4,
+                          ...(split && { left: 4, right: 'auto', width: 'calc(50% - 6px)' }),
+                        }}
                         aria-label={`${b.title}, ${classLabel(b.subject)}, ${fmtMinSpan(b.startMin, b.endMin)}, ${accepted ? 'added to your week' : 'suggested by Futurely AI'}`}
                         onClick={e => open(e, `b${b.key}`, { kind: 'block', block: b })}
                         onKeyDown={activate(e => open(e, `b${b.key}`, { kind: 'block', block: b }))}
@@ -186,6 +266,40 @@ export default function WeekView({
                         <span className="tm">{fmtMinRange(b.startMin, b.endMin)}{accepted || len < 60 ? '' : <em>Suggested</em>}</span>
                         <b>{b.title}</b>
                         <span>{classLabel(b.subject)}</span>
+                      </div>
+                    )
+                  })}
+                  {gcalTimedByDay[i].map(ev => {
+                    const startMs = new Date(ev.startAt)
+                    const endMs = new Date(ev.endAt)
+                    const startMin = startMs.getHours() * 60 + startMs.getMinutes()
+                    const endMin = endMs.getHours() * 60 + endMs.getMinutes()
+                    const clampedStart = Math.max(startMin, START_HOUR * 60)
+                    const clampedEnd = Math.min(endMin, endHour * 60)
+                    if (clampedEnd <= clampedStart) return null
+                    const len = clampedEnd - clampedStart
+                    // When overlapping with study blocks use the right half-column
+                    const split = splitDays[i]
+                    return (
+                      <div
+                        key={ev.id}
+                        role="button"
+                        tabIndex={0}
+                        data-pl-pop
+                        aria-haspopup="dialog"
+                        aria-label={`Google Calendar event: ${ev.title}, ${fmtClock(startMs)} to ${fmtClock(endMs)}`}
+                        className={`pl-gcal-timed${len < 60 ? ' sm' : ''}`}
+                        style={{
+                          top: (clampedStart - START_HOUR * 60) * MIN_PX + 2,
+                          height: len * MIN_PX - 4,
+                          ...(split && { left: 'calc(50% + 2px)', right: 5, width: 'auto' }),
+                        }}
+                        title={`${ev.title}, ${fmtClock(startMs)}`}
+                        onClick={e => open(e, `gcal-${ev.id}`, { kind: 'gcal', event: ev })}
+                        onKeyDown={activate(e => open(e, `gcal-${ev.id}`, { kind: 'gcal', event: ev }))}
+                      >
+                        <span className="tm">{fmtClock(startMs)}</span>
+                        <b>{ev.title}</b>
                       </div>
                     )
                   })}

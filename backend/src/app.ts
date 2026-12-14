@@ -67,6 +67,7 @@ import gradesIntegrationRouter from './integrations/grades/gradesRouter'
 import canvasRouter from './integrations/canvas/canvasRouter'
 import autoSyncRouter from './integrations/autoSync/autoSyncRouter'
 import classlinkRouter from './integrations/classlink/classlinkRouter'
+import googleCalendarRouter from './integrations/google-calendar/googleCalendarRouter'
 import { logger } from './common/logger'
 import { runWithAiRequestContext } from './lib/aiRequestContext'
 import { resolveDevAuthBypass } from './lib/devAuthBypass'
@@ -386,6 +387,7 @@ if (ENABLE_DEV_INTEGRATION_AUTH_BYPASS) {
   app.use('/integrations/canvas', devBypass, requireConsent, requireActiveAccount, canvasRouter)
   app.use('/integrations/auto-sync', devBypass, requireConsent, requireActiveAccount, autoSyncRouter)
   app.use('/integrations/classlink', devBypass, requireConsent, requireActiveAccount, classlinkRouter)
+  app.use('/integrations/google-calendar', devBypass, requireConsent, requireActiveAccount, googleCalendarRouter)
   app.use('/colleges', devBypass, requireConsent, requireActiveAccount, collegesRouter)
   app.use('/marketplace', devBypass, requireConsent, requireActiveAccount, marketplaceRouter)
   app.use('/educator', devBypass, requireConsent, requireActiveAccount, educatorRouter)
@@ -409,6 +411,7 @@ if (ENABLE_DEV_INTEGRATION_AUTH_BYPASS) {
   app.use('/integrations/canvas', requireAuth, requireConsent, requireActiveAccount, canvasRouter)
   app.use('/integrations/auto-sync', requireAuth, requireConsent, requireActiveAccount, autoSyncRouter)
   app.use('/integrations/classlink', requireAuth, requireConsent, requireActiveAccount, classlinkRouter)
+  app.use('/integrations/google-calendar', requireAuth, requireConsent, requireActiveAccount, googleCalendarRouter)
   app.use('/colleges', requireAuth, requireConsent, requireActiveAccount, collegesRouter)
   app.use('/marketplace', requireAuth, requireConsent, requireActiveAccount, marketplaceRouter)
   app.use('/educator', requireAuth, requireConsent, requireActiveAccount, educatorRouter)

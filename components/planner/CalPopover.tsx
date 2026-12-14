@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import type { PlannerItem } from '../../lib/api'
+import type { GoogleCalendarEvent, PlannerItem } from '../../lib/api'
 import {
   classKeyOf, classLabel, fmtClock, fmtMinSpan, fmtShort, isOverdue,
   type StudyBlock,
@@ -13,6 +13,7 @@ export type PopTarget =
   | { kind: 'item'; item: PlannerItem }
   | { kind: 'block'; block: StudyBlock }
   | { kind: 'day'; day: Date; items: PlannerItem[] }
+  | { kind: 'gcal'; event: GoogleCalendarEvent }
 
 export interface PopState { id: string; target: PopTarget; left: number; top: number }
 
@@ -20,9 +21,12 @@ export interface PopState { id: string; target: PopTarget; left: number; top: nu
 export function useCalPopover() {
   const wrapRef = useRef<HTMLDivElement>(null)
   const [pop, setPop] = useState<PopState | null>(null)
+  const triggerRef = useRef<HTMLElement | null>(null)
+
   const close = useCallback(() => setPop(null), [])
 
   const open = useCallback((e: React.SyntheticEvent<HTMLElement>, id: string, target: PopTarget) => {
+    triggerRef.current = e.currentTarget
     const wrap = wrapRef.current
     if (!wrap) return
     const w = wrap.getBoundingClientRect()
@@ -38,7 +42,14 @@ export function useCalPopover() {
       if (t.closest('.pl-pop') || t.closest('[data-pl-pop]')) return
       setPop(null)
     }
-    function onKey(e: KeyboardEvent) { if (e.key === 'Escape') setPop(null) }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setPop(null)
+        // Return focus to the element that opened the popover so keyboard users
+        // can continue navigating from their last position.
+        setTimeout(() => { triggerRef.current?.focus() }, 0)
+      }
+    }
     document.addEventListener('mousedown', onDown)
     document.addEventListener('keydown', onKey)
     return () => {
@@ -122,6 +133,33 @@ export default function CalPopover({ pop, now, acceptedKeys, onClose, onToggle, 
             : <button type="button" className="t7-btn pri sm" onClick={() => { onToggle(item.id, true); onClose() }}>Mark done</button>}
           <button type="button" className="t7-btn sm" onClick={() => { onDelete(item.id); onClose() }}>Delete</button>
         </div>
+      </div>
+    )
+  }
+
+  if (t.kind === 'gcal') {
+    const ev = t.event
+    const start = new Date(ev.startAt)
+    const end = new Date(ev.endAt)
+    const timeLabel = ev.isAllDay
+      ? `All day, ${start.toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' })}`
+      : `${fmtClock(start)} to ${fmtClock(end)}`
+    return (
+      <div className="pl-pop t7-white" role="dialog" aria-label={ev.title} style={style}>
+        <small className="pl-pop-gcal-lbl">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="17" rx="2" stroke="currentColor" strokeWidth="2" />
+            <path d="M3 9h18" stroke="currentColor" strokeWidth="2" />
+            <path d="M8 2v4M16 2v4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+          Google Calendar
+        </small>
+        <h3>{ev.title}</h3>
+        <div className="pl-pop-c">
+          <span className="pl-pop-time">{timeLabel}</span>
+        </div>
+        {ev.location && <p className="pl-pop-loc">{ev.location}</p>}
+        {ev.description && <p className="pl-pop-desc">{ev.description}</p>}
       </div>
     )
   }

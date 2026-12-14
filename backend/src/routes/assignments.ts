@@ -342,6 +342,32 @@ router.delete('/:id', requireAuth, async (req: AuthRequest, res: Response): Prom
   const { id } = params.data
 
   try {
+    // Google Tasks assignments are externally owned — deleting them locally would cause
+    // them to reappear on the next Google Tasks sync. Block deletion with a clear message.
+    const assignment = await prisma.assignment.findFirst({
+      where: { id, userId: req.userId },
+      select: { source: true },
+    })
+
+    if (!assignment) {
+      res.status(404).json({
+        data: null,
+        error: { code: 'NOT_FOUND', message: 'Assignment not found' },
+      })
+      return
+    }
+
+    if (assignment.source === ASSIGNMENT_SOURCE.GOOGLE_TASKS) {
+      res.status(403).json({
+        data: null,
+        error: {
+          code: 'EXTERNALLY_OWNED',
+          message: 'This task is synced from Google Tasks and cannot be deleted here. Remove it in Google Tasks instead.',
+        },
+      })
+      return
+    }
+
     const result = await prisma.assignment.deleteMany({
       where: { id, userId: req.userId },
     })

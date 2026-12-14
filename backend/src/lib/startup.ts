@@ -200,6 +200,63 @@ const PATCHES: string[] = [
     ADD COLUMN IF NOT EXISTS "consecutiveSyncFailures" INTEGER NOT NULL DEFAULT 0`,
   `ALTER TABLE "CanvasConnection"
     ADD COLUMN IF NOT EXISTS "consecutiveSyncFailures" INTEGER NOT NULL DEFAULT 0`,
+
+  // ── Google Calendar / Tasks integration ──────────────────────────────────────
+  // Added 2026-12-14.
+  //
+  // Assignment.externalId: nullable external ID for synced sources (e.g. Google Tasks).
+  // Prisma models it as String? with no unique constraint — uniqueness for
+  // Google Tasks assignments is enforced via a partial unique index below.
+  `ALTER TABLE "Assignment"
+    ADD COLUMN IF NOT EXISTS "externalId" TEXT`,
+
+  // GoogleCalendarConnection: one row per user, holds the encrypted OAuth refresh
+  // token and incremental sync state.
+  `CREATE TABLE IF NOT EXISTS "GoogleCalendarConnection" (
+    "id"                      SERIAL PRIMARY KEY,
+    "userId"                  INTEGER NOT NULL REFERENCES "User"("id") ON DELETE CASCADE,
+    "googleAccountEmail"      TEXT,
+    "encryptedRefreshToken"   TEXT NOT NULL,
+    "calendarSyncToken"       TEXT,
+    "lastSynced"              TIMESTAMP(3),
+    "syncStatus"              TEXT,
+    "syncError"               TEXT,
+    "tokenInvalid"            BOOLEAN NOT NULL DEFAULT false,
+    "consecutiveSyncFailures" INTEGER NOT NULL DEFAULT 0,
+    "createdAt"               TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt"               TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "GoogleCalendarConnection_userId_key" UNIQUE ("userId")
+  )`,
+
+  // CalendarEvent: synced events from Google Calendar.
+  `CREATE TABLE IF NOT EXISTS "CalendarEvent" (
+    "id"           SERIAL PRIMARY KEY,
+    "userId"       INTEGER NOT NULL REFERENCES "User"("id") ON DELETE CASCADE,
+    "connectionId" INTEGER NOT NULL REFERENCES "GoogleCalendarConnection"("id") ON DELETE CASCADE,
+    "source"       TEXT NOT NULL,
+    "externalId"   TEXT NOT NULL,
+    "calendarId"   TEXT NOT NULL,
+    "title"        TEXT NOT NULL,
+    "description"  TEXT,
+    "startAt"      TIMESTAMP(3) NOT NULL,
+    "endAt"        TIMESTAMP(3),
+    "isAllDay"     BOOLEAN NOT NULL DEFAULT false,
+    "location"     TEXT,
+    "status"       TEXT NOT NULL,
+    "createdAt"    TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt"    TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "CalendarEvent_userId_source_externalId_key" UNIQUE ("userId", "source", "externalId")
+  )`,
+  `CREATE INDEX IF NOT EXISTS "CalendarEvent_userId_startAt_idx"
+    ON "CalendarEvent" ("userId", "startAt")`,
+
+  // Partial unique index for Google Tasks assignment lookups by externalId.
+  // Prisma cannot model partial indexes, so this is PATCHES-only SQL.
+  // The sync helper (googleTasksStore.ts) uses findFirst by (userId, source,
+  // externalId) instead of Prisma upsert — this index makes that O(log n).
+  `CREATE UNIQUE INDEX IF NOT EXISTS "Assignment_userId_source_externalId_partial_key"
+    ON "Assignment" ("userId", "source", "externalId")
+    WHERE "externalId" IS NOT NULL`,
 ]
 
 // Data-level repairs that are always idempotent and safe to re-run on every cold start.
@@ -311,6 +368,10 @@ export function ensureSchema(): Promise<void> {
       await prisma.$queryRawUnsafe(`SELECT "courseLevelOverrides" FROM "Profile" LIMIT 0`)
       // Canvas assignments with no due date — probe added 2026-12-14
       await prisma.$queryRawUnsafe(`SELECT "noDueDate" FROM "Assignment" LIMIT 0`)
+      // Google Calendar / Tasks integration — probe added 2026-12-14
+      await prisma.$queryRawUnsafe(`SELECT "externalId" FROM "Assignment" LIMIT 0`)
+      await prisma.$queryRawUnsafe(`SELECT 1 FROM "GoogleCalendarConnection" LIMIT 0`)
+      await prisma.$queryRawUnsafe(`SELECT 1 FROM "CalendarEvent" LIMIT 0`)
       // Visible on every cold start so a stale/incomplete probe (or a warm instance that
       // never re-checks) shows up in logs instead of failing silently — this is the exact
       // gap that let reminderSentAt stay missing in production undetected.

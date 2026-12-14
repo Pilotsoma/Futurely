@@ -4,8 +4,9 @@
 const user = { findUnique: jest.fn() }
 const schoolConnection = { findUnique: jest.fn(), update: jest.fn() }
 const canvasConnection = { findMany: jest.fn(), updateMany: jest.fn() }
+const googleCalendarConnection = { findUnique: jest.fn() }
 
-jest.mock('../../../lib/prisma', () => ({ prisma: { user, schoolConnection, canvasConnection } }))
+jest.mock('../../../lib/prisma', () => ({ prisma: { user, schoolConnection, canvasConnection, googleCalendarConnection } }))
 const logger = { info: jest.fn(), warn: jest.fn(), error: jest.fn() }
 jest.mock('../../../common/logger', () => ({ logger }))
 // A short time budget so the deadline can be tested without waiting 50 seconds.
@@ -19,6 +20,12 @@ const runBackgroundSync = jest.fn()
 jest.mock('../../grades/gradesRouter', () => ({ runBackgroundSync: (...a: unknown[]) => runBackgroundSync(...a) }))
 const syncCanvasConnections = jest.fn()
 jest.mock('../../canvas/canvasRouter', () => ({ syncCanvasConnections: (...a: unknown[]) => syncCanvasConnections(...a) }))
+const syncGoogleCalendarConnection = jest.fn()
+const isGoogleCalendarSyncRunning = jest.fn().mockReturnValue(false)
+jest.mock('../../google-calendar/googleCalendarSync', () => ({
+  syncGoogleCalendarConnection: (...a: unknown[]) => syncGoogleCalendarConnection(...a),
+  isGoogleCalendarSyncRunning: (...a: unknown[]) => isGoogleCalendarSyncRunning(...a),
+}))
 
 import { autoSync, resetAutoSyncState, CREDENTIALS_REJECTED, AUTO_SYNC_STALE_MS } from '../autoSync'
 
@@ -42,27 +49,30 @@ beforeEach(() => {
   schoolConnection.update.mockResolvedValue({})
   canvasConnection.findMany.mockResolvedValue([])
   canvasConnection.updateMany.mockResolvedValue({})
+  googleCalendarConnection.findUnique.mockResolvedValue(null)
   runBackgroundSync.mockResolvedValue(undefined)
   syncCanvasConnections.mockResolvedValue({ totalSynced: 3, lastError: null })
+  syncGoogleCalendarConnection.mockResolvedValue({ eventsUpserted: 0, eventsDeleted: 0, tasksUpserted: 0, tasksDeleted: 0 })
+  isGoogleCalendarSyncRunning.mockReturnValue(false)
 })
 
 describe('autoSync', () => {
   it('does nothing for the demo account', async () => {
     user.findUnique.mockResolvedValue({ isDemoAccount: true })
     schoolConnection.findUnique.mockResolvedValue(portalRow())
-    expect(await autoSync(1, 'ip')).toEqual({ portal: 'not_connected', canvas: 'not_connected' })
+    expect(await autoSync(1, 'ip')).toEqual({ portal: 'not_connected', canvas: 'not_connected', googleCalendar: 'not_connected' })
     expect(schoolConnection.findUnique).not.toHaveBeenCalled()
   })
 
   it('reports not_connected without saved credentials or Canvas connections', async () => {
     schoolConnection.findUnique.mockResolvedValue(portalRow({ encryptedPassword: null }))
-    expect(await autoSync(1, 'ip')).toEqual({ portal: 'not_connected', canvas: 'not_connected' })
+    expect(await autoSync(1, 'ip')).toMatchObject({ portal: 'not_connected', canvas: 'not_connected' })
   })
 
   it('skips data synced in the last 15 minutes', async () => {
     schoolConnection.findUnique.mockResolvedValue(portalRow({ lastSynced: ago(60_000) }))
     canvasConnection.findMany.mockResolvedValue([canvasRow({ lastSynced: ago(60_000) })])
-    expect(await autoSync(1, 'ip')).toEqual({ portal: 'fresh', canvas: 'fresh' })
+    expect(await autoSync(1, 'ip')).toMatchObject({ portal: 'fresh', canvas: 'fresh' })
     expect(runBackgroundSync).not.toHaveBeenCalled()
     expect(syncCanvasConnections).not.toHaveBeenCalled()
   })
@@ -71,7 +81,7 @@ describe('autoSync', () => {
     schoolConnection.findUnique.mockResolvedValue(portalRow())
     canvasConnection.findMany.mockResolvedValue([canvasRow()])
     getSessionByUserId.mockReturnValue({ token: 'tok' })
-    expect(await autoSync(1, 'ip')).toEqual({ portal: 'started', canvas: 'started' })
+    expect(await autoSync(1, 'ip')).toMatchObject({ portal: 'started', canvas: 'started' })
     await flush()
     expect(autoReloginDetailed).not.toHaveBeenCalled()
     expect(runBackgroundSync).toHaveBeenCalledWith(1, 'tok', expect.objectContaining({ force: true, trigger: 'unknown' }))
@@ -190,5 +200,58 @@ describe('autoSync', () => {
     await flush()
     const [, synced] = syncCanvasConnections.mock.calls[0]
     expect(synced.map((c: { canvasInstanceUrl: string }) => c.canvasInstanceUrl)).toEqual(['https://a.example.edu'])
+  })
+
+  // ── Google Calendar outcome ───────────────────────────────────────────────
+
+  const gcalRow = (over: Record<string, unknown> = {}) => ({
+    lastSynced: ago(AUTO_SYNC_STALE_MS + 1000),
+    syncError: null,
+    consecutiveSyncFailures: 0,
+    tokenInvalid: false,
+    ...over,
+  })
+
+  it('reports not_connected when there is no Google Calendar connection', async () => {
+    googleCalendarConnection.findUnique.mockResolvedValue(null)
+    expect((await autoSync(1, 'ip')).googleCalendar).toBe('not_connected')
+    expect(syncGoogleCalendarConnection).not.toHaveBeenCalled()
+  })
+
+  it('starts a Google Calendar sync when data is stale', async () => {
+    googleCalendarConnection.findUnique.mockResolvedValue(gcalRow())
+    expect((await autoSync(1, 'ip')).googleCalendar).toBe('started')
+    await flush()
+    expect(syncGoogleCalendarConnection).toHaveBeenCalledWith(1, expect.objectContaining({ deadline: expect.any(Number) }))
+  })
+
+  it('reports fresh when Google Calendar synced recently', async () => {
+    googleCalendarConnection.findUnique.mockResolvedValue(gcalRow({ lastSynced: ago(60_000) }))
+    expect((await autoSync(1, 'ip')).googleCalendar).toBe('fresh')
+    expect(syncGoogleCalendarConnection).not.toHaveBeenCalled()
+  })
+
+  it('reports paused when tokenInvalid is true', async () => {
+    googleCalendarConnection.findUnique.mockResolvedValue(gcalRow({ tokenInvalid: true }))
+    expect((await autoSync(1, 'ip')).googleCalendar).toBe('paused')
+    expect(syncGoogleCalendarConnection).not.toHaveBeenCalled()
+  })
+
+  it('reports running when isGoogleCalendarSyncRunning returns true', async () => {
+    googleCalendarConnection.findUnique.mockResolvedValue(gcalRow())
+    isGoogleCalendarSyncRunning.mockReturnValue(true)
+    expect((await autoSync(1, 'ip')).googleCalendar).toBe('running')
+    expect(syncGoogleCalendarConnection).not.toHaveBeenCalled()
+  })
+
+  it('backs off after two consecutive Google Calendar failures', async () => {
+    googleCalendarConnection.findUnique.mockResolvedValue(
+      gcalRow({ syncError: 'NETWORK_ERROR', consecutiveSyncFailures: 2 }),
+    )
+    // First call: marks an attempt in lastAttempt and starts the sync.
+    expect((await autoSync(1, 'ip')).googleCalendar).toBe('started')
+    await flush()
+    // Second call without resetting state: should back off (attempt was just now).
+    expect((await autoSync(1, 'ip')).googleCalendar).toBe('backoff')
   })
 })

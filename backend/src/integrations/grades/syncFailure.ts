@@ -122,7 +122,7 @@ export type SyncOutcome = 'success' | 'partial' | 'skipped_fresh' | 'no_credenti
  * names, credentials, URLs or raw error text.
  */
 export function logSyncOutcome(fields: {
-  source: 'portal' | 'canvas'
+  source: 'portal' | 'canvas' | 'googleCalendar'
   userId: number
   trigger: SyncTrigger
   startedAt: number

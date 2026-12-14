@@ -6,6 +6,7 @@ export const ASSIGNMENT_SOURCE = {
   MANUAL: 'MANUAL',
   CANVAS: 'CANVAS',
   GOOGLE_CLASSROOM: 'GOOGLE_CLASSROOM',
+  GOOGLE_TASKS: 'GOOGLE_TASKS',
 } as const
 
 export type AssignmentSource = (typeof ASSIGNMENT_SOURCE)[keyof typeof ASSIGNMENT_SOURCE]
