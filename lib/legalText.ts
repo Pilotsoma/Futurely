@@ -47,7 +47,7 @@ export const TOS_SECTIONS: ReadonlyArray<LegalSection> = [
   {
     heading: '4. Virtual Items & Coins',
     body:
-      "myFuturely's marketplace, virtual coins, and in-app items have no real-world monetary " +
+      "myFuturely’s marketplace, virtual coins, and in-app items have no real-world monetary " +
       'value and are not redeemable for cash or external goods. myFuturely reserves the right ' +
       'to modify, adjust, or remove virtual items at any time.',
   },
@@ -93,10 +93,13 @@ export const PRIVACY_SECTIONS: ReadonlyArray<LegalSection> = [
     heading: '1. Information We Collect',
     body:
       'We collect the information you provide when registering (name, email address, and ' +
-      'password). For students who connect their school portal, we temporarily process your ' +
-      'Home Access Center credentials solely to fetch your academic data — these credentials ' +
-      'are never stored on our servers. We also collect usage data (pages visited, features ' +
-      'used) to improve the platform.',
+      'password). If you connect a school portal (such as Home Access Center, PowerSchool, ' +
+      'Infinite Campus, or ClassLink) or Canvas, we store the sign-in details or access token you ' +
+      'provide, encrypted, so we can keep your grades and assignments up to date; they are used ' +
+      'only to fetch your own academic data, and disconnecting the portal or deleting your ' +
+      'account removes them. We also store the academic data we fetch (such as classes, grades, ' +
+      'assignments, and attendance) and collect usage data (pages visited, features used) to ' +
+      'improve the platform.',
   },
   {
     heading: '2. How We Use Your Information',
@@ -110,9 +113,13 @@ export const PRIVACY_SECTIONS: ReadonlyArray<LegalSection> = [
     heading: '3. Data Sharing',
     body:
       'We do not sell, rent, or share your personal information with third parties except as ' +
-      'required by law or with your explicit consent. We use industry-standard service providers ' +
-      '(hosting, infrastructure) who are contractually bound to protect your data and may not ' +
-      'use it for any other purpose.',
+      'described here, as required by law, or with your explicit consent. We use service ' +
+      'providers for hosting, databases, and email, who process data only to run myFuturely. ' +
+      'When you use AI-assisted features, the relevant parts of your request and academic data ' +
+      '(for example, your grades, assignments, and first name) are sent to the AI model provider that ' +
+      'generates the answer (currently through OpenRouter, and in some cases NVIDIA or Google ' +
+      'Gemini). We send only what the feature needs and do not send your password or school ' +
+      'portal credentials.',
   },
   {
     heading: '4. Educational Records (FERPA)',
@@ -145,14 +152,35 @@ export const PRIVACY_SECTIONS: ReadonlyArray<LegalSection> = [
       'deletion permanently removes all your data from our systems within 30 days.',
   },
   {
-    heading: '8. Changes to This Policy',
+    heading: '8. Google and Microsoft Sign-In',
+    body:
+      'If you choose to sign in with Google or Microsoft, we request only basic sign-in ' +
+      'permissions (the "openid", "email", and "profile" scopes). From your Google or Microsoft ' +
+      'account we receive your account identifier, your email address, and your name. We do not ' +
+      'request or access your Gmail, Google Drive, Google Calendar, Google Classroom, contacts, ' +
+      'Outlook, OneDrive, or any other data in your Google or Microsoft account. ' +
+      'We use this information only to create your myFuturely account, sign you in, show your ' +
+      'name and email address in the app, and greet you by first name in AI-assisted answers ' +
+      '(your first name is the only part sent to an AI model provider, as described in section ' +
+      '3; your email address and account identifier are never sent). It is stored with your ' +
+      'account in our database, encrypted in transit and at rest, and is never sold or used for ' +
+      'advertising, and we do not use it to train artificial intelligence or machine learning ' +
+      'models. We keep it for as long as your account exists; deleting your account (Settings → ' +
+      'Account, or by emailing support@myfuturely.ai) permanently removes it within 30 days. You ' +
+      'can also revoke myFuturely’s access at any time from your Google Account ' +
+      '(myaccount.google.com/permissions) or Microsoft account settings. ' +
+      'myFuturely’s use and transfer of information received from Google APIs adheres to the ' +
+      'Google API Services User Data Policy, including the Limited Use requirements.',
+  },
+  {
+    heading: '9. Changes to This Policy',
     body:
       'We may update this Privacy Policy periodically. We will notify you of material changes ' +
       'via email or an in-app notice. Continued use of myFuturely after such notice constitutes ' +
       'acceptance of the updated policy.',
   },
   {
-    heading: '9. Contact Us',
+    heading: '10. Contact Us',
     body: 'Questions or concerns? Reach us at support@myfuturely.ai.',
   },
 ]
