@@ -283,7 +283,8 @@ html:not(.lp-debug) .lp :is(.lp-ph__file, .lp-ph__note, .s-feat__asset) { displa
   position: absolute; left: var(--gutter); right: var(--gutter); bottom: max(12vh, 180px); z-index: 2;
 }
 .lp-hero-line { display: block; white-space: nowrap; }
-.lp-hero-word { color: var(--accent); }
+/* The key word on each line of a dark-scene headline (the hero; Scene 2's "Everything / done / something"). */
+.lp-hero-word, .lp-accent-word { color: var(--accent); }
 
 .s-desk__cue {
   position: absolute; left: 50%; bottom: 28px; z-index: 2; transform: translateX(-50%);

@@ -153,7 +153,9 @@ export default function SceneDesk() {
         <Transcript />
 
         <div className="s-desk__copy">
-          <h2 className="lp-h2" data-reveal>Everything you’ve done already says something.</h2>
+          <h2 className="lp-h2" data-reveal>
+            <span className="lp-accent-word">Everything</span> you’ve <span className="lp-accent-word">done</span> already says <span className="lp-accent-word">something</span>.
+          </h2>
           <p className="lp-body-lg s-desk__sub" data-reveal>
             myFuturely reads your transcript and shows you where you actually stand.
           </p>
