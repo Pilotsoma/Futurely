@@ -35,7 +35,7 @@ import {
 } from './canvasClient'
 import { sendToUser } from '../../lib/websocket'
 import { SyncDeadlineError, beforeDeadline } from '../grades/syncFailure'
-import { completeStaleAssignments, staleOverdueCutoff } from '../../services/staleAssignments'
+import { NO_DUE_DATE, completeStaleAssignments, staleOverdueCutoff } from '../../services/staleAssignments'
 
 const router = Router()
 
@@ -358,8 +358,6 @@ export async function syncCanvasConnections(
       return true
     })
 
-    const SEVEN_DAYS_MS = 7 * 86400000
-
     const isSubmitted = (submission?: typeof allAssignments[number]['submission']): boolean => {
       if (!submission) return false
       return submission.submitted_at !== null
@@ -371,15 +369,14 @@ export async function syncCanvasConnections(
 
     const upsertPayloads = allAssignments.map(assignment => {
       // Canvas due_at is an exact UTC instant; the planner shows it in the student's own
-      // timezone. With no due date, park it a week out, set once on first sync only.
+      // timezone. With no due date it's flagged noDueDate and shown on the planner's
+      // "No due date" tile instead of on a made-up day.
       const hasDueDate = Boolean(assignment.due_at)
-      const dueDate = hasDueDate
-        ? new Date(assignment.due_at as string)
-        : new Date(Date.now() + SEVEN_DAYS_MS)
+      const dueDate = hasDueDate ? new Date(assignment.due_at as string) : NO_DUE_DATE
       // Only treat unlock_at as a span start when it's a distinct earlier day —
       // most Canvas assignments unlock the moment they're due, which isn't a span.
       const unlockDate = assignment.unlock_at ? new Date(assignment.unlock_at) : null
-      const startDate = unlockDate && unlockDate.getTime() < dueDate.getTime() - 86400000 ? unlockDate : null
+      const startDate = hasDueDate && unlockDate && unlockDate.getTime() < dueDate.getTime() - 86400000 ? unlockDate : null
 
       return {
         userId,
@@ -388,12 +385,12 @@ export async function syncCanvasConnections(
         startDate,
         dueDate,
         source: ASSIGNMENT_SOURCE.CANVAS,
+        noDueDate: !hasDueDate,
         // Submitted on Canvas, or more than 60 days overdue: counts as done.
         completed: isSubmitted(assignment.submission) || dueDate < staleCutoff,
         completedAt: assignment.submission?.submitted_at
           ? new Date(assignment.submission.submitted_at)
           : dueDate < staleCutoff ? new Date() : null,
-        hasDueDate,
       }
     })
 
@@ -416,15 +413,14 @@ export async function syncCanvasConnections(
         await prisma.assignment.update({
           where: { id: existing.id },
           data: {
-            // An undated assignment keeps the date it got on first sync instead of
-            // sliding a week forward every time Canvas syncs.
-            ...(payload.hasDueDate && { startDate: payload.startDate, dueDate: payload.dueDate }),
+            startDate: payload.startDate,
+            dueDate: payload.dueDate,
+            noDueDate: payload.noDueDate,
             ...(payload.completed && { completed: true, completedAt: payload.completedAt ?? new Date() }),
           },
         })
       } else {
-        const { title, subject, startDate, dueDate, source, completed, completedAt } = payload
-        await prisma.assignment.create({ data: { userId, title, subject, startDate, dueDate, source, completed, completedAt } })
+        await prisma.assignment.create({ data: payload })
       }
     }
 

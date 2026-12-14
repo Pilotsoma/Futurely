@@ -33,6 +33,7 @@ function dueLine(item: PlannerItem, now: Date): { text: string; hot: boolean } {
   const today = startOfDay(now)
   const clock = fmtClock(due)
   if (item.completed) return { text: `Done ${fmtMonthDay(new Date(item.completedAt ?? item.dueDate))}`, hot: false }
+  if (item.noDueDate) return { text: 'No due date', hot: false }
   if (isOverdue(item, now)) return { text: `Overdue, ${fmtShort(due)}`, hot: true }
   if (due < addDays(today, 1)) return { text: `Due tonight, ${clock}`, hot: true }
   if (due < addDays(today, 2)) return { text: `Due tomorrow, ${clock}`, hot: false }

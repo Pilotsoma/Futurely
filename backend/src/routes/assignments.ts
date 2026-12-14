@@ -248,7 +248,7 @@ router.patch('/:id/reschedule', requireAuth, async (req: AuthRequest, res: Respo
   try {
     const result = await prisma.assignment.updateMany({
       where: { id, userId: req.userId },
-      data: { dueDate, startDate },
+      data: { dueDate, startDate, noDueDate: false },
     })
 
     if (result.count === 0) {
