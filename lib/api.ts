@@ -1437,6 +1437,8 @@ export interface PlannerItem {
   startDate: string | null
   dueDate: string
   dueTime: string | null
+  /** Canvas gave no due date: dueDate is a far-future placeholder, show "No due date". */
+  noDueDate?: boolean
   completed: boolean
   completedAt: string | null
   userId: number

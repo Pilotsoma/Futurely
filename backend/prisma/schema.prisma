@@ -239,6 +239,8 @@ model Assignment {
   startDate        DateTime?
   dueDate          DateTime
   dueTime          String?
+  /// Canvas gave no due date: dueDate holds NO_DUE_DATE (2099-12-31) and the planner shows a "No due date" tile.
+  noDueDate        Boolean   @default(false)
   estimatedMinutes Int?      @default(0)
   completed        Boolean   @default(false)
   completedAt      DateTime?

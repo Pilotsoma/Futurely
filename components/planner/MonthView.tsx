@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react'
 import type { PlannerItem } from '../../lib/api'
 import CalPopover, { activate, useCalPopover } from './CalPopover'
+import NoDueDateTile from './NoDueDateTile'
 import { PlusIcon7 } from '../v7/icons'
 import { addDays, calendarOrder, classKeyOf, classLabel, dayDiff, isOverdue, sameDay, startOfDay } from './planUtils'
 
@@ -36,6 +37,7 @@ export default function MonthView({ items, month, now, onAddOn, onReschedule, on
     const out = new Map<number, PlannerItem[]>()
     // Done items stay on their day (dimmed, after the open ones) so the month stays complete.
     for (const item of items) {
+      if (item.noDueDate) continue
       const due = new Date(item.dueDate)
       if (due.getFullYear() !== year || due.getMonth() !== mon) continue
       const list = out.get(due.getDate()) ?? []
@@ -45,6 +47,7 @@ export default function MonthView({ items, month, now, onAddOn, onReschedule, on
     out.forEach(list => list.sort(calendarOrder))
     return out
   }, [items, year, mon])
+  const undated = useMemo(() => items.filter(i => i.noDueDate), [items])
 
   function handleDrop(e: React.DragEvent, day: Date) {
     e.preventDefault()
@@ -128,6 +131,7 @@ export default function MonthView({ items, month, now, onAddOn, onReschedule, on
   return (
     <div className="pl-calw" ref={wrapRef}>
       <div className="pl-cal t7-white">
+        <NoDueDateTile items={undated} onOpen={open} />
         <div className="pl-sc">
           <div className="pl-mg">
             {WEEKDAYS.map(w => <div key={w} className="pl-mdw">{w}</div>)}

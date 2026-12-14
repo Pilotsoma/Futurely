@@ -108,7 +108,11 @@ export default function CalPopover({ pop, now, acceptedKeys, onClose, onToggle, 
     const late = isOverdue(item, now)
     return (
       <div className="pl-pop t7-white" role="dialog" aria-label={item.title} style={style}>
-        <small className={late ? 'late' : undefined}>{late ? 'Overdue, due ' : item.completed ? 'Done, was due ' : 'Due '}{fmtShort(due)}, {fmtClock(due)}</small>
+        <small className={late ? 'late' : undefined}>
+          {item.noDueDate
+            ? (item.completed ? 'Done, no due date' : 'No due date')
+            : <>{late ? 'Overdue, due ' : item.completed ? 'Done, was due ' : 'Due '}{fmtShort(due)}, {fmtClock(due)}</>}
+        </small>
         <h3>{item.title}</h3>
         <div className="pl-pop-c"><i className={`t7-mk ${classKeyOf(item.subject)}`} />{classLabel(item.subject)}</div>
         {item.source === 'CANVAS' && <p>From Canvas</p>}

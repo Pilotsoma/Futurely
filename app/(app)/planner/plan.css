@@ -136,6 +136,13 @@ html[data-theme="dark"] .pl-menu { border-color: var(--border); box-shadow: var(
 .pl-gridhint p { font-size: 13.5px; color: var(--text-secondary); }
 .pl-gridhint button { pointer-events: auto; }
 
+/* "No due date" tile above the week and month grids */
+.pl-nd { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: start; border-bottom: 1px solid var(--border); background: var(--band); }
+.pl-nd-l { font-size: 12.5px; color: var(--text-secondary); padding: 9px 8px 9px 12px; }
+.pl-nd-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; padding: 6px; max-height: 132px; overflow-y: auto; }
+.pl-nd .pl-dl { cursor: pointer; }
+.pl-nd .pl-dl b { -webkit-line-clamp: 1; line-clamp: 1; }
+
 /* ── Month ────────────────────────────────────────────────────────────────── */
 .pl-mg { min-width: 700px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .pl-mdw { padding: 9px 12px; font-size: 12.5px; color: var(--text-secondary); }

@@ -60,6 +60,7 @@ interface AgendaViewProps {
 }
 
 function dueText(item: PlannerItem, group: GroupKey): string {
+  if (item.noDueDate) return 'No due date'
   const due = new Date(item.dueDate)
   const time = fmtClock(due)
   if (group === 'Today') return time

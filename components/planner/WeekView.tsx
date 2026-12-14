@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react'
 import type { PlannerItem } from '../../lib/api'
 import CalPopover, { activate, useCalPopover } from './CalPopover'
+import NoDueDateTile from './NoDueDateTile'
 import {
   addDays, calendarOrder, classKeyOf, classLabel, dayDiff, fmtMinRange, fmtMinSpan, isOverdue, sameDay, startOfDay,
   type StudyBlock,
@@ -51,12 +52,14 @@ export default function WeekView({
   const dueByDay = useMemo(() => {
     const out: PlannerItem[][] = days.map(() => [])
     for (const item of items) {
+      if (item.noDueDate) continue
       const idx = dayDiff(weekStart, new Date(item.dueDate))
       if (idx >= 0 && idx < 7) out[idx].push(item)
     }
     out.forEach(list => list.sort(calendarOrder))
     return out
   }, [items, days, weekStart])
+  const undated = useMemo(() => items.filter(i => i.noDueDate), [items])
 
   const weekBlocks = useMemo(() => {
     const byDay: StudyBlock[][] = days.map(() => [])
@@ -100,6 +103,7 @@ export default function WeekView({
   return (
     <div className="pl-calw" ref={wrapRef}>
       <div className="pl-cal t7-white">
+        <NoDueDateTile items={undated} onOpen={open} />
         <div className="pl-sc">
           <div className="pl-wkg">
             <div className="pl-cg">

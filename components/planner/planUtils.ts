@@ -113,7 +113,7 @@ export function calendarOrder(a: PlannerItem, b: PlannerItem): number {
 }
 
 export function isOverdue(item: PlannerItem, now: Date): boolean {
-  return !item.completed && new Date(item.dueDate).getTime() < now.getTime()
+  return !item.completed && !item.noDueDate && new Date(item.dueDate).getTime() < now.getTime()
 }
 
 // ── Study plan ──────────────────────────────────────────────────────────────

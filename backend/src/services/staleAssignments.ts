@@ -1,5 +1,12 @@
 import { prisma } from '../lib/prisma'
 
+/**
+ * Stored as the due date of an assignment that has none (Canvas gave no due_at), alongside
+ * noDueDate = true. Being far in the future keeps it out of every "due soon", overdue and
+ * reminder query without each of them needing to know about the flag.
+ */
+export const NO_DUE_DATE = new Date('2099-12-31T12:00:00.000Z')
+
 /** Unfinished assignments more than this far past due are treated as done. */
 export const STALE_OVERDUE_DAYS = 60
 const STALE_OVERDUE_MS = STALE_OVERDUE_DAYS * 86_400_000
@@ -16,7 +23,7 @@ export function staleOverdueCutoff(now: Date = new Date()): Date {
  */
 export async function completeStaleAssignments(userId: number, now: Date = new Date()): Promise<number> {
   const { count } = await prisma.assignment.updateMany({
-    where: { userId, completed: false, dueDate: { lt: staleOverdueCutoff(now) } },
+    where: { userId, completed: false, noDueDate: false, dueDate: { lt: staleOverdueCutoff(now) } },
     data: { completed: true, completedAt: now },
   })
   return count
