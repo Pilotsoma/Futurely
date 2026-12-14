@@ -3,7 +3,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { api } from '@/lib/api'
-import ClassWhatIf from './ClassWhatIf'
+import ClassWhatIf, { nextHypId, tryableAssignment, type Hyp } from './ClassWhatIf'
+import { CloseIcon7 } from '@/components/v7/icons'
 import { TabControl } from './classes-context'
 import { DEFAULT_WEIGHTS, normalizeCat, type CourseLevel } from './gpa-math'
 import {
@@ -247,11 +248,12 @@ function nextDueText(c: Course): string | null {
 }
 
 /** Ungraded work due today or later, soonest first; everything else, newest first. */
-function splitAssignments(c: Course): { upcoming: Assignment[]; done: Assignment[] } {
+type Indexed = { a: Assignment; idx: number }
+function splitAssignments(c: Course): { upcoming: Indexed[]; done: Indexed[] } {
   const today = startOfToday()
   const items = c.scores.map((a, i) => ({ a, i, d: parsePortalDate(a.dateDue) }))
   const isUp = (x: { a: Assignment; d: Date | null }) => assignmentScore(x.a) === null && !!x.d && dayDiff(x.d, today) >= 0
-  const upcoming = items.filter(isUp).sort((p, q) => (p.d as Date).getTime() - (q.d as Date).getTime()).map(x => x.a)
+  const upcoming = items.filter(isUp).sort((p, q) => (p.d as Date).getTime() - (q.d as Date).getTime()).map(x => ({ a: x.a, idx: x.i }))
   const done = items
     .filter(x => !isUp(x))
     .sort((p, q) => {
@@ -262,11 +264,31 @@ function splitAssignments(c: Course): { upcoming: Assignment[]; done: Assignment
       if (qt === null) return -1
       return qt - pt
     })
-    .map(x => x.a)
+    .map(x => ({ a: x.a, idx: x.i }))
   return { upcoming, done }
 }
 
-function AssignmentItem({ a, c, upcoming }: { a: Assignment; c: Course; upcoming?: boolean }) {
+const round2 = (n: number) => Math.round(n * 100) / 100
+
+interface ItemProps {
+  a: Assignment
+  c: Course
+  upcoming?: boolean
+  /** Index in c.scores, which is what the what-if math keys on. */
+  idx: number
+  /** The what-if try on this assignment, if there is one. */
+  hyp?: Hyp
+  setHyps: React.Dispatch<React.SetStateAction<Hyp[]>>
+}
+
+/**
+ * One assignment. Clicking it opens a score box in place, and what you type
+ * goes into the class's "What if I score…" card.
+ */
+function AssignmentItem({ a, c, upcoming, idx, hyp, setHyps }: ItemProps) {
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState('')
+  const tryable = tryableAssignment(a)
   const d = parsePortalDate(a.dateDue)
   const w = weightOf(c, a.category)
   const cat = a.category ? (typeof w === 'number' ? `${a.category} ${Math.round(w * 100)}%` : a.category) : ''
@@ -286,15 +308,78 @@ function AssignmentItem({ a, c, upcoming }: { a: Assignment; c: Course; upcoming
   } else {
     right = <span className="cg-when">Not graded</span>
   }
-  return (
-    <li className="cg-a">
-      <span className="cg-a-n">
-        <b>{a.name}</b>
-        <small>{[cat, fmtDue(d, a.dateDue)].filter(Boolean).join(' · ')}</small>
-      </span>
-      {right}
-    </li>
+  const name = (
+    <span className="cg-a-n">
+      <b>{a.name}</b>
+      <small>{[cat, fmtDue(d, a.dateDue)].filter(Boolean).join(' · ')}</small>
+    </span>
   )
+  if (!tryable) return <li className="cg-a">{name}{right}</li>
+
+  const { outOf } = tryable
+  function open() {
+    if (editing || !tryable) return
+    const start = hyp ? hyp.grade * outOf / 100 : a.score ?? (tryable.kind === 'edit' ? tryable.pct * outOf / 100 : null)
+    setDraft(start === null ? '' : String(round2(start)))
+    setEditing(true)
+  }
+  function clear() {
+    setHyps(prev => prev.filter(h => h.edit?.index !== idx && h.slot !== idx))
+  }
+  function commit() {
+    setEditing(false)
+    if (!tryable) return
+    const v = parseFloat(draft)
+    if (draft.trim() === '' || !Number.isFinite(v) || v < 0 || v > outOf * 1.5) return
+    const grade = (v / outOf) * 100
+    if (tryable.kind === 'edit' && Math.abs(grade - tryable.pct) < 0.005) { clear(); return }
+    const type = normalizeCat(a.category) ?? 'Daily'
+    const next: Hyp = tryable.kind === 'edit'
+      ? { id: hyp?.id ?? nextHypId(), label: a.name, grade, type, edit: { index: idx, from: tryable.pct } }
+      : { id: hyp?.id ?? nextHypId(), label: a.name, grade, type, slot: idx }
+    // Replace any try already on this assignment, so Enter and a blur together never add it twice.
+    setHyps(prev => {
+      const at = prev.findIndex(h => h.edit?.index === idx || h.slot === idx)
+      return at < 0 ? [...prev, next] : prev.map((h, k) => (k === at ? next : h))
+    })
+  }
+
+  let tryRight: React.ReactNode
+  if (editing) {
+    tryRight = (
+      <span className="cg-try-ed" onClick={e => e.stopPropagation()}>
+        <input
+          className="t7-in n" inputMode="decimal" autoFocus value={draft}
+          aria-label={`What if you scored this on ${a.name}, out of ${outOf}`}
+          onChange={e => setDraft(e.target.value)}
+          onFocus={e => e.target.select()}
+          onBlur={commit}
+          onKeyDown={e => {
+            if (e.key === 'Enter') commit()
+            if (e.key === 'Escape') setEditing(false)
+          }}
+        />
+        <span className="cl-num">/ {outOf}</span>
+      </span>
+    )
+  } else if (hyp) {
+    tryRight = (
+      <span className="cg-try-v">
+        {tryable.kind === 'edit' ? <s className="cl-num" aria-label={`was ${round1(tryable.pct)}`}>{round1(tryable.pct)}</s> : null}
+        <button type="button" className="cg-try-b" onClick={e => { e.stopPropagation(); open() }} aria-label={`What if ${round1(hyp.grade)} on ${a.name}. Change it`}>
+          <span className="cg-sc" data-b={bandOf(hyp.grade)}><b className="cl-num">{round1(hyp.grade)}</b></span>
+        </button>
+        <button type="button" className="t7-x" aria-label={`Undo the what-if score for ${a.name}`} onClick={e => { e.stopPropagation(); clear() }}><CloseIcon7 /></button>
+      </span>
+    )
+  } else {
+    tryRight = (
+      <button type="button" className="cg-try-b" title="Try a different score" aria-label={`${a.name}. Try a different score`} onClick={e => { e.stopPropagation(); open() }}>
+        {right}
+      </button>
+    )
+  }
+  return <li className={`cg-a cg-try${hyp ? ' on' : ''}`} onClick={open}>{name}{tryRight}</li>
 }
 
 // ── Page ─────────────────────────────────────────────────────────────────────
@@ -321,8 +406,8 @@ interface Row {
   next: string | null
   cats: CatStat[]
   assumed: boolean
-  upcoming: Assignment[]
-  done: Assignment[]
+  upcoming: Indexed[]
+  done: Indexed[]
 }
 
 export default function GradesTab() {
@@ -338,6 +423,10 @@ export default function GradesTab() {
   const [contacts, setContacts] = useState<Contact[]>([])
   const [schedule, setSchedule] = useState<Record<string, string>[]>([])
   const [savedLevels, setSavedLevels] = useState<Record<string, CourseLevel>>({})
+  // What-if tries per class, shared by its assignment list and its "What if I score…" card.
+  const [tries, setTries] = useState<Record<number, Hyp[]>>({})
+  const settersFor = (i: number): React.Dispatch<React.SetStateAction<Hyp[]>> =>
+    action => setTries(prev => ({ ...prev, [i]: typeof action === 'function' ? action(prev[i] ?? []) : action }))
   const courses = useMemo(() => withSchedule(rawCourses, schedule), [rawCourses, schedule])
   const wide = useWide()
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
@@ -415,6 +504,7 @@ export default function GradesTab() {
     setSelectedPeriod(p)
     loadPeriod(p)
     setActive(0)
+    setTries({})
   }
 
   const rows: Row[] = useMemo(() => courses.map(c => {
@@ -471,6 +561,9 @@ export default function GradesTab() {
     const room = roomLabel(c.room) || (contact ? roomLabel(contact.room) : '')
     const letter = letterFromAvg(c.average)
     const teacher = teacherName(c.teacher)
+    const hyps = tries[i] ?? []
+    const setHyps = settersFor(i)
+    const hypFor = (idx: number) => hyps.find(h => h.edit?.index === idx || h.slot === idx)
     return (
       <section
         key={`d-${i}-${selectedPeriod}`}
@@ -504,14 +597,14 @@ export default function GradesTab() {
             {r.upcoming.length > 0 ? (
               <>
                 <h3>Coming up <span className="cl-num">{r.upcoming.length}</span></h3>
-                <ul>{r.upcoming.map((a, j) => <AssignmentItem key={`u${j}`} a={a} c={c} upcoming />)}</ul>
+                <ul>{r.upcoming.map(({ a, idx }) => <AssignmentItem key={`u${idx}`} a={a} c={c} upcoming idx={idx} hyp={hypFor(idx)} setHyps={setHyps} />)}</ul>
               </>
             ) : null}
             <h3>Graded <span className="cl-num">{r.done.length}</span></h3>
             {r.done.length === 0 ? (
               <p className="cg-none">No grades in this grading period yet.</p>
             ) : (
-              <ul>{r.done.map((a, j) => <AssignmentItem key={`g${j}`} a={a} c={c} />)}</ul>
+              <ul>{r.done.map(({ a, idx }) => <AssignmentItem key={`g${idx}`} a={a} c={c} idx={idx} hyp={hypFor(idx)} setHyps={setHyps} />)}</ul>
             )}
           </div>
           <aside className="cg-side">
@@ -522,6 +615,8 @@ export default function GradesTab() {
               categoryWeights={c.categoryWeights}
               semester={semester}
               savedLevels={savedLevels}
+              hyps={hyps}
+              setHyps={setHyps}
             />
             <AiOnly>
               <div className="cg-ask">

@@ -196,6 +196,22 @@ html[data-theme="dark"] .cl-tbl > tbody > tr.ex > td { border-bottom-color: var(
 .cg-sc small { font-size: 11.5px; color: var(--text-secondary); }
 .cg-when { flex: none; font-size: 13px; color: var(--text-secondary); white-space: nowrap; }
 .cg-when.now { color: var(--attn); font-weight: 600; }
+/* Click an assignment to try a different score; the "What if I score…" card picks it up. */
+.cg-a.cg-try { cursor: pointer; }
+.cg-try-b {
+  flex: none; font: inherit; color: inherit; background: none; cursor: pointer;
+  border: 1px dashed transparent; border-radius: 8px; padding: 4px 8px; margin: -5px -9px -5px 0;
+}
+.cg-a.cg-try:hover .cg-try-b { border-color: var(--b200); background: var(--b50); }
+.cg-try-b:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.cg-a.cg-try.on .cg-try-b { border-color: var(--b200); background: var(--b50); }
+.cg-a.cg-try.on .cg-try-b b { color: var(--primary); }
+.cg-try-v, .cg-try-ed { flex: none; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.cg-try-v s { font-size: 13px; color: var(--text-secondary); }
+.cg-try-v .cg-try-b { margin-right: 0; }
+.cg-try-v .t7-x { width: 28px; height: 28px; margin-right: -6px; }
+.cg-try-ed { font-size: 13px; color: var(--text-secondary); }
+.cg-try-ed .t7-in.n { width: 68px; height: 32px; font-size: 15px; text-align: right; padding: 0 8px; }
 .cg-none { font-size: 13.5px; color: var(--text-secondary); padding: 10px 0; margin: 0; }
 
 .cg-side { display: grid; gap: 12px; position: sticky; top: var(--cl-stick, 88px); }
