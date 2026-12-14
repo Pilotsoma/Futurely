@@ -1426,6 +1426,66 @@ export const api = {
       body: JSON.stringify({ accepted }),
     }),
 
+  // ── Google Calendar Integration ───────────────────────────────────────────
+
+  googleCalendarStatus: () =>
+    request<GoogleCalendarStatus>('/api/integrations/google-calendar/status'),
+
+  // 401 from this endpoint means TOKEN_REVOKED — the standard request() helper will
+  // try silentRefresh() (which will succeed since the user's session is fine) and
+  // retry once; the retry also returns 401, so request() throws ApiError with
+  // code 'TOKEN_REVOKED'. This does NOT trigger a global logout — the refresh
+  // succeeds and the ApiError propagates normally to the caller.
+  googleCalendarSync: () =>
+    request<{ eventsUpserted: number; eventsDeleted: number; tasksUpserted: number; tasksDeleted: number }>(
+      '/api/integrations/google-calendar/sync',
+      { method: 'POST' },
+    ),
+
+  googleCalendarDisconnect: () =>
+    request<{ disconnected: boolean; deletedTasksCount: number }>(
+      '/api/integrations/google-calendar/',
+      { method: 'DELETE' },
+    ),
+
+  // start and end are ISO-8601 strings; max span is 120 days.
+  // All-day events: startAt/endAt are midnight UTC of the dates (endAt exclusive).
+  // Use UTC date parts to place them on the correct calendar date, not local time.
+  // The backend's endAt is nullable; fill it in here so every view can rely on it.
+  // A missing end means a zero-length timed event or a one-day all-day event.
+  googleCalendarEvents: (start: string, end: string) =>
+    request<(Omit<GoogleCalendarEvent, 'endAt'> & { endAt: string | null })[]>(
+      `/api/integrations/google-calendar/events?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`,
+    ).then((events): GoogleCalendarEvent[] => events.map((ev) => ({
+      ...ev,
+      endAt: ev.endAt ?? (ev.isAllDay
+        ? new Date(new Date(ev.startAt).getTime() + 86_400_000).toISOString()
+        : ev.startAt),
+    }))),
+
+}
+
+// ── Google Calendar types ──────────────────────────────────────────────────
+
+export interface GoogleCalendarStatus {
+  connected: boolean
+  googleAccountEmail: string | null
+  lastSynced: string | null
+  syncStatus: 'syncing' | 'complete' | 'error' | 'pending' | null
+  syncError: 'TOKEN_REVOKED' | 'NETWORK_ERROR' | 'SYNC_FAILED' | null
+  tokenInvalid: boolean
+}
+
+export interface GoogleCalendarEvent {
+  id: string
+  title: string
+  description: string | null
+  location: string | null
+  startAt: string
+  endAt: string
+  isAllDay: boolean
+  status: string
+  source: 'GOOGLE_CALENDAR'
 }
 
 // ── Planner types ─────────────────────────────────────────────────────────

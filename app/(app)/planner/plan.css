@@ -366,6 +366,80 @@ html[data-theme="dark"] .pl-dd-list { border-color: var(--border); box-shadow: v
 /* Sheets take focus on open so Escape and Tab work, without drawing a ring around the whole panel. */
 .t7-sheet:focus { outline: none; }
 
+/* ── Google Calendar events ───────────────────────────────────────────────── */
+
+/* --gcal: single accent token for every GCal element.
+   Light: same as --primary (#1D5BDC) → 6.1:1 on white ✓
+   Dark: same as --link (#8AB6FF) → 7.4:1 on --surface ✓;
+         inside .t7-white, .t7-white overrides --link to #1D5BDC → 6.1:1 on white ✓ */
+:root { --gcal: var(--primary); }
+html[data-theme="dark"] { --gcal: var(--link); }
+
+/* GCal dot: replaces the coloured subject marker for calendar events */
+.pl-gcal-dot {
+  width: 3px; height: auto; min-height: 26px; align-self: stretch;
+  background: var(--gcal); border-radius: 2px; flex: none;
+}
+
+/* GCal event card: based on .pl-dl but not draggable, slightly different tint.
+   The planner calendar is always .t7-white so #fff is the correct base in both themes. */
+.pl-dl.pl-gcal-ev {
+  cursor: pointer;
+  background: color-mix(in srgb, var(--gcal) 7%, #fff);
+  border-color: color-mix(in srgb, var(--gcal) 22%, transparent);
+}
+.pl-dl.pl-gcal-ev:hover { border-color: var(--gcal); }
+/* GCal events are read-only: show pointer, never grabbing */
+.pl-dl.pl-gcal-ev:active { cursor: pointer; }
+
+/* Timed GCal event block in the week time grid */
+.pl-gcal-timed {
+  z-index: 1; position: absolute; left: 5px; right: 6px; overflow: hidden; cursor: pointer; text-align: left;
+  background: color-mix(in srgb, var(--gcal) 10%, #fff);
+  border: 1px solid color-mix(in srgb, var(--gcal) 32%, transparent);
+  border-left: 3px solid var(--gcal);
+  border-radius: 5px; padding: 4px 4px 4px 8px; font-size: 12.5px; line-height: 1.3;
+}
+.pl-gcal-timed b { display: block; font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-gcal-timed .tm { display: block; font-size: 11.5px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl-gcal-timed.sm { padding-top: 3px; padding-bottom: 2px; }
+.pl-gcal-timed.sm b { font-size: 12px; }
+.pl-gcal-timed:hover { box-shadow: 0 4px 12px -6px color-mix(in srgb, var(--gcal) 40%, transparent); }
+.pl-gcal-timed:focus-visible { outline: 2px solid var(--gcal); outline-offset: 1px; }
+
+/* GCal popover label row */
+.pl-pop-gcal-lbl {
+  display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500;
+  color: var(--gcal);
+}
+.pl-pop-time { font-size: 13.5px; color: var(--text-secondary); }
+.pl-pop-loc { font-size: 13px; color: var(--text-secondary); overflow-wrap: anywhere; }
+.pl-pop-desc { font-size: 13px; color: var(--text-secondary); overflow-wrap: anywhere; max-height: 80px; overflow-y: auto; }
+
+/* Google Tasks rows in agenda: disabled (non-clickable) delete icon */
+.pl-del-ext {
+  opacity: 0; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 6px;
+  color: var(--text-muted); cursor: not-allowed;
+}
+.pl-row:hover .pl-del-ext, .pl-row:focus-within .pl-del-ext { opacity: 0.4; }
+@media (hover: none) { .pl-del-ext { opacity: 0.3; } }
+
+/* Google Calendar event rows in agenda view */
+.pl-ag { position: relative; }
+.pl-gcal-row {
+  cursor: pointer; outline: none;
+  transition: background-color .12s ease-out;
+}
+.pl-gcal-row:hover { background-color: color-mix(in srgb, var(--gcal) 5%, transparent); }
+.pl-gcal-row:focus-visible { outline: 2px solid var(--gcal); outline-offset: -2px; border-radius: 4px; }
+.pl-gcal-cal-icon {
+  display: grid; place-items: center; width: 20px; height: 28px; color: var(--gcal);
+}
+.pl-gcal-cal-icon svg { width: 14px; height: 14px; }
+/* Match reduced-motion for gcal row */
+@media (prefers-reduced-motion: reduce) { .pl-gcal-row { transition: none !important; } }
+.reduce-motion .pl-gcal-row { transition: none !important; }
+
 /* Phones: the month fits the screen; each deadline is a colour bar you tap for details. */
 @media (max-width: 767.98px) {
   .pl-mg { min-width: 0; }

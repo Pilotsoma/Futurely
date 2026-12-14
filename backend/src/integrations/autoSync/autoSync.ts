@@ -24,6 +24,10 @@ import { getSessionByUserId } from '../grades/sessionStore'
 import { runBackgroundSync } from '../grades/gradesRouter'
 import { syncCanvasConnections } from '../canvas/canvasRouter'
 import {
+  syncGoogleCalendarConnection,
+  isGoogleCalendarSyncRunning,
+} from '../google-calendar/googleCalendarSync'
+import {
   SYNC_BUDGET_MS,
   beforeDeadline,
   classifySyncFailure,
@@ -54,11 +58,16 @@ export type SourceOutcome =
 export interface AutoSyncResult {
   portal: SourceOutcome
   canvas: SourceOutcome
+  googleCalendar: SourceOutcome
 }
 
 const running = { portal: new Set<number>(), canvas: new Set<number>() }
 /** Last background attempt per user, so failures (which don't move lastSynced) aren't retried on every load. */
-const lastAttempt = { portal: new Map<number, number>(), canvas: new Map<number, number>() }
+const lastAttempt = {
+  portal: new Map<number, number>(),
+  canvas: new Map<number, number>(),
+  googleCalendar: new Map<number, number>(),
+}
 
 function due(lastSynced: Date | null, attemptedAt: number | undefined, failures: number, now: number): boolean {
   if (lastSynced && now - lastSynced.getTime() < AUTO_SYNC_STALE_MS) return false
@@ -70,9 +79,9 @@ export async function autoSync(userId: number, ipAddress: string, trigger: SyncT
   // The function's 60s limit runs from the request, so the syncs' budget does too.
   const deadline = Date.now() + SYNC_BUDGET_MS
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { isDemoAccount: true } })
-  if (!user || user.isDemoAccount) return { portal: 'not_connected', canvas: 'not_connected' }
+  if (!user || user.isDemoAccount) return { portal: 'not_connected', canvas: 'not_connected', googleCalendar: 'not_connected' }
 
-  const [portal, canvas] = await Promise.all([
+  const [portal, canvas, googleCalendar] = await Promise.all([
     startPortal(userId, trigger, deadline).catch(e => {
       logger.error('auto_sync_portal_error', { userId, error: e instanceof Error ? e.message : String(e) })
       return 'not_connected' as const
@@ -81,8 +90,12 @@ export async function autoSync(userId: number, ipAddress: string, trigger: SyncT
       logger.error('auto_sync_canvas_error', { userId, error: e instanceof Error ? e.message : String(e) })
       return 'not_connected' as const
     }),
+    startGoogleCalendar(userId, trigger, deadline).catch(e => {
+      logger.error('auto_sync_google_calendar_error', { userId, error: e instanceof Error ? e.message : String(e) })
+      return 'not_connected' as const
+    }),
   ])
-  return { portal, canvas }
+  return { portal, canvas, googleCalendar }
 }
 
 async function startPortal(userId: number, trigger: SyncTrigger, deadline: number): Promise<SourceOutcome> {
@@ -191,8 +204,58 @@ async function startCanvas(userId: number, ipAddress: string, trigger: SyncTrigg
   return 'started'
 }
 
+async function startGoogleCalendar(userId: number, trigger: SyncTrigger, deadline: number): Promise<SourceOutcome> {
+  const connection = await prisma.googleCalendarConnection.findUnique({
+    where: { userId },
+    select: { lastSynced: true, syncError: true, consecutiveSyncFailures: true, tokenInvalid: true },
+  })
+  if (!connection) return 'not_connected'
+  if (connection.tokenInvalid) return 'paused'
+  if (isGoogleCalendarSyncRunning(userId)) return 'running'
+
+  const now = Date.now()
+  const failures = connection.syncError ? connection.consecutiveSyncFailures : 0
+  if (!due(connection.lastSynced, lastAttempt.googleCalendar.get(userId), failures, now)) {
+    return connection.lastSynced && now - connection.lastSynced.getTime() < AUTO_SYNC_STALE_MS
+      ? 'fresh'
+      : 'backoff'
+  }
+
+  lastAttempt.googleCalendar.set(userId, now)
+  const startedAt = Date.now()
+  waitUntil(
+    syncGoogleCalendarConnection(userId, { deadline })
+      .then(() =>
+        logSyncOutcome({
+          source: 'googleCalendar',
+          userId,
+          trigger,
+          startedAt,
+          outcome: 'success',
+          failureType: null,
+        }),
+      )
+      .catch(e => {
+        logger.error('auto_sync_google_calendar_failed', {
+          userId,
+          error: e instanceof Error ? e.message : String(e),
+        })
+        logSyncOutcome({
+          source: 'googleCalendar',
+          userId,
+          trigger,
+          startedAt,
+          outcome: 'failed',
+          failureType: classifySyncFailure(e),
+        })
+      }),
+  )
+  return 'started'
+}
+
 /** Test helper: forget in-memory locks and attempt times. */
 export function resetAutoSyncState(): void {
   running.portal.clear(); running.canvas.clear()
   lastAttempt.portal.clear(); lastAttempt.canvas.clear()
+  lastAttempt.googleCalendar.clear()
 }

@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useMemo, useState } from 'react'
-import type { PlannerItem } from '../../lib/api'
+import type { GoogleCalendarEvent, PlannerItem } from '../../lib/api'
 import CalPopover, { activate, useCalPopover } from './CalPopover'
 import NoDueDateTile from './NoDueDateTile'
 import { PlusIcon7 } from '../v7/icons'
@@ -16,13 +16,14 @@ interface MonthViewProps {
   /** Any date in the month to show. */
   month: Date
   now: Date
+  gcalEvents?: GoogleCalendarEvent[]
   onAddOn: (day: Date) => void
   onReschedule: (item: PlannerItem, newDue: Date) => void
   onToggle: (id: number, completed: boolean) => void
   onDelete: (id: number) => void
 }
 
-export default function MonthView({ items, month, now, onAddOn, onReschedule, onToggle, onDelete }: MonthViewProps) {
+export default function MonthView({ items, month, now, gcalEvents = [], onAddOn, onReschedule, onToggle, onDelete }: MonthViewProps) {
   const [over, setOver] = useState<number | null>(null)
   const { wrapRef, pop, open, close, swap } = useCalPopover()
   const today = startOfDay(now)
@@ -32,6 +33,36 @@ export default function MonthView({ items, month, now, onAddOn, onReschedule, on
   const lead = (new Date(year, mon, 1).getDay() + 6) % 7
   const count = new Date(year, mon + 1, 0).getDate()
   const trail = (7 - ((lead + count) % 7)) % 7
+
+  const gcalByDay = useMemo(() => {
+    const out = new Map<number, GoogleCalendarEvent[]>()
+    for (const ev of gcalEvents) {
+      if (ev.isAllDay) {
+        // All-day: use UTC date parts; endAt is exclusive
+        const startUtc = new Date(ev.startAt)
+        const endUtc = new Date(ev.endAt)
+        let cur = new Date(Date.UTC(startUtc.getUTCFullYear(), startUtc.getUTCMonth(), startUtc.getUTCDate()))
+        while (cur < endUtc) {
+          if (cur.getUTCFullYear() === year && cur.getUTCMonth() === mon) {
+            const d = cur.getUTCDate()
+            const list = out.get(d) ?? []
+            list.push(ev)
+            out.set(d, list)
+          }
+          cur = new Date(Date.UTC(cur.getUTCFullYear(), cur.getUTCMonth(), cur.getUTCDate() + 1))
+        }
+      } else {
+        const start = new Date(ev.startAt)
+        if (start.getFullYear() === year && start.getMonth() === mon) {
+          const d = start.getDate()
+          const list = out.get(d) ?? []
+          list.push(ev)
+          out.set(d, list)
+        }
+      }
+    }
+    return out
+  }, [gcalEvents, year, mon])
 
   const byDay = useMemo(() => {
     const out = new Map<number, PlannerItem[]>()
@@ -67,8 +98,13 @@ export default function MonthView({ items, month, now, onAddOn, onReschedule, on
     const date = new Date(year, mon, d)
     const wd = (lead + d - 1) % 7
     const list = byDay.get(d) ?? []
+    const gcalList = gcalByDay.get(d) ?? []
+    // Show at most MAX_VISIBLE task(s), then at most 1 gcal event in the remaining slot.
     const shown = list.slice(0, MAX_VISIBLE)
-    const hidden = list.length - shown.length
+    const hiddenTasks = list.length - shown.length
+    const shownGcal = gcalList.slice(0, hiddenTasks === 0 ? 1 : 0)
+    const hiddenGcal = gcalList.length - shownGcal.length
+    const totalHidden = hiddenTasks + hiddenGcal
     cells.push(
       <div
         key={d}
@@ -110,7 +146,27 @@ export default function MonthView({ items, month, now, onAddOn, onReschedule, on
             </div>
           )
         })}
-        {hidden > 0 && (
+        {shownGcal.map(ev => (
+          <div
+            key={ev.id}
+            role="button"
+            tabIndex={0}
+            data-pl-pop
+            aria-haspopup="dialog"
+            aria-label={`Google Calendar event: ${ev.title}`}
+            className="pl-dl pl-gcal-ev"
+            title={`${ev.title}, Google Calendar`}
+            onClick={e => open(e, `gcal-${ev.id}`, { kind: 'gcal', event: ev })}
+            onKeyDown={activate(e => open(e, `gcal-${ev.id}`, { kind: 'gcal', event: ev }))}
+          >
+            <i className="pl-gcal-dot" />
+            <div>
+              <b>{ev.title}</b>
+              <span>{ev.isAllDay ? 'All day' : 'Calendar'}</span>
+            </div>
+          </div>
+        ))}
+        {totalHidden > 0 && (
           <button
             type="button"
             className="pl-more"
@@ -120,7 +176,7 @@ export default function MonthView({ items, month, now, onAddOn, onReschedule, on
             aria-label={`Show all ${list.length} due ${date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}`}
             onClick={e => open(e, `d${d}`, { kind: 'day', day: date, items: list })}
           >
-            +{hidden} more
+            +{totalHidden} more
           </button>
         )}
       </div>,

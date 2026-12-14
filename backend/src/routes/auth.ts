@@ -6,6 +6,7 @@ import { promises as dnsPromises } from 'dns'
 import rateLimit from 'express-rate-limit'
 import { z } from 'zod'
 import { AccountStatus } from '@prisma/client'
+import { waitUntil } from '@vercel/functions'
 import { prisma } from '../lib/prisma'
 import { requireAuth, AuthRequest } from '../middleware/auth'
 import { filterUsername } from '../lib/contentFilter'
@@ -17,6 +18,9 @@ import { passwordSchema } from '../modules/auth/validators/password.validator'
 import { RegisterDto } from '../modules/auth/dtos/register.dto'
 import { SendOtpDto } from '../modules/auth/dtos/send-otp.dto'
 import { ConsentDto } from '../modules/auth/dtos/consent.dto'
+import { encryptPassword } from '../integrations/grades/credentialCrypto'
+import { writeAuditLog } from '../lib/auditLog'
+import { syncGoogleCalendarConnection } from '../integrations/google-calendar/googleCalendarSync'
 
 const router = Router()
 
@@ -1274,6 +1278,312 @@ router.post('/check-otp', checkOtpIpLimiter, checkOtpEmailLimiter, async (req: R
   } catch (e) {
     logger.error('auth.error', { event: 'check_otp', error: e instanceof Error ? e.message : String(e) })
     res.status(500).json({ data: null, error: { code: 'INTERNAL_ERROR', message: 'Could not check the code. Try again.' } })
+  }
+})
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+/**
+ * Extract and verify the authenticated userId from a browser-navigation request
+ * (cookie or Bearer header). Returns null if the user is not authenticated or
+ * the token is invalid/expired. Used by OAuth connect routes that need to redirect
+ * to /login instead of returning a JSON 401, since the browser navigates there
+ * directly (GET redirect flow).
+ */
+function extractAuthenticatedUserId(req: Request): number | null {
+  const secret = process.env.JWT_SECRET
+  if (!secret) return null
+
+  const rawToken = req.headers.authorization?.startsWith('Bearer ')
+    ? req.headers.authorization.slice(7)
+    : (req as Request & { cookies?: Record<string, string> }).cookies?.access_token
+
+  if (!rawToken) return null
+
+  try {
+    const payload = jwt.verify(rawToken, secret, { algorithms: ['HS256'] }) as { sub?: number | string }
+    const id = typeof payload.sub === 'number' ? payload.sub : parseInt(String(payload.sub), 10)
+    return isNaN(id) ? null : id
+  } catch {
+    return null
+  }
+}
+
+// ── GET /auth/oauth/google-calendar ──────────────────────────────────────────
+// Initiates the Google Calendar + Tasks OAuth consent flow for an already-
+// authenticated user (calendar/tasks connection, NOT account login/signup).
+//
+// CSRF / session-fixation protection:
+//   A random nonce is generated and stored in a short-lived httpOnly cookie.
+//   The same nonce is embedded in a signed JWT state parameter. The callback
+//   verifies that the cookie nonce matches the state nonce (timingSafeEqual)
+//   before accepting the code, preventing an attacker from tricking a victim
+//   into linking the attacker's Google account to the victim's Futurely account.
+
+const googleCalendarOauthLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { data: null, error: { code: 'TOO_MANY_REQUESTS', message: 'Too many Google Calendar connect attempts. Try again in 15 minutes.' } },
+})
+
+const GOOGLE_CALENDAR_NONCE_COOKIE = 'gc_oauth_nonce'
+const GOOGLE_CALENDAR_SCOPES = [
+  'openid',
+  'email',
+  'https://www.googleapis.com/auth/calendar.events.readonly',
+  'https://www.googleapis.com/auth/tasks.readonly',
+].join(' ')
+
+router.get('/oauth/google-calendar', googleCalendarOauthLimiter, (req: Request, res: Response): void => {
+  const appUrl = process.env.APP_URL ?? 'https://myfuturely.ai'
+
+  const userId = extractAuthenticatedUserId(req)
+  if (!userId) {
+    res.redirect(`${appUrl}/login`)
+    return
+  }
+
+  const clientId = process.env.GOOGLE_CLIENT_ID
+  if (!clientId) {
+    logger.error('google_calendar_oauth.error', { event: 'missing_client_id', userId })
+    res.redirect(`${appUrl}/settings?google_calendar=error&reason=not_configured`)
+    return
+  }
+
+  const nonce = crypto.randomBytes(32).toString('hex')
+  const state = jwt.sign(
+    { userId, nonce, flow: 'google_calendar' },
+    process.env.JWT_SECRET!,
+    { expiresIn: '10m' },
+  )
+
+  // Cookie path uses the browser-visible /api prefix so the browser sends the
+  // cookie on the callback request regardless of server-side /api stripping.
+  res.cookie(GOOGLE_CALENDAR_NONCE_COOKIE, nonce, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    maxAge: 10 * 60 * 1000,
+    path: '/api/auth/oauth/google-calendar/callback',
+  })
+
+  const redirectUri = encodeURIComponent(`${appUrl}/api/auth/oauth/google-calendar/callback`)
+  const url = [
+    'https://accounts.google.com/o/oauth2/v2/auth',
+    `?client_id=${clientId}`,
+    `&redirect_uri=${redirectUri}`,
+    '&response_type=code',
+    `&scope=${encodeURIComponent(GOOGLE_CALENDAR_SCOPES)}`,
+    '&access_type=offline',
+    '&prompt=consent',
+    '&include_granted_scopes=true',
+    `&state=${state}`,
+  ].join('')
+
+  res.redirect(url)
+})
+
+// ── GET /auth/oauth/google-calendar/callback ──────────────────────────────────
+
+router.get('/oauth/google-calendar/callback', googleCalendarOauthLimiter, async (req: Request, res: Response): Promise<void> => {
+  const appUrl = process.env.APP_URL ?? 'https://myfuturely.ai'
+
+  try {
+    const { code, state, error: oauthError } = req.query as {
+      code?: string
+      state?: string
+      error?: string
+    }
+
+    // User denied consent on Google's consent screen.
+    if (oauthError) {
+      res.redirect(`${appUrl}/settings?google_calendar=denied`)
+      return
+    }
+
+    if (!code || !state) {
+      res.redirect(`${appUrl}/settings?google_calendar=error&reason=invalid_callback`)
+      return
+    }
+
+    // Verify signed state JWT.
+    let statePayload: { userId?: unknown; nonce?: unknown; flow?: unknown }
+    try {
+      statePayload = jwt.verify(state, process.env.JWT_SECRET!) as {
+        userId?: unknown
+        nonce?: unknown
+        flow?: unknown
+      }
+    } catch {
+      res.redirect(`${appUrl}/settings?google_calendar=error&reason=invalid_state`)
+      return
+    }
+
+    if (statePayload.flow !== 'google_calendar' || typeof statePayload.userId !== 'number' || typeof statePayload.nonce !== 'string') {
+      res.redirect(`${appUrl}/settings?google_calendar=error&reason=invalid_state`)
+      return
+    }
+
+    const stateUserId: number = statePayload.userId
+    const stateNonce: string = statePayload.nonce
+
+    // CSRF protection: verify cookie nonce matches state nonce (timingSafeEqual).
+    const cookieNonce = (req as Request & { cookies?: Record<string, string> }).cookies?.[GOOGLE_CALENDAR_NONCE_COOKIE]
+    if (!cookieNonce) {
+      res.redirect(`${appUrl}/settings?google_calendar=error&reason=missing_nonce`)
+      return
+    }
+
+    const nonceA = Buffer.from(stateNonce, 'utf8')
+    const nonceB = Buffer.from(cookieNonce, 'utf8')
+    const nonceMatch = nonceA.length === nonceB.length && crypto.timingSafeEqual(nonceA, nonceB)
+    if (!nonceMatch) {
+      logger.warn('google_calendar_oauth.nonce_mismatch', { userId: stateUserId })
+      res.redirect(`${appUrl}/settings?google_calendar=error&reason=nonce_mismatch`)
+      return
+    }
+
+    // If the user has an active session, verify it matches the state userId.
+    const sessionUserId = extractAuthenticatedUserId(req)
+    if (sessionUserId !== null && sessionUserId !== stateUserId) {
+      logger.warn('google_calendar_oauth.session_user_mismatch', { stateUserId, sessionUserId })
+      res.redirect(`${appUrl}/settings?google_calendar=error&reason=user_mismatch`)
+      return
+    }
+
+    // Clear the nonce cookie.
+    res.clearCookie(GOOGLE_CALENDAR_NONCE_COOKIE, { path: '/api/auth/oauth/google-calendar/callback' })
+
+    // Exchange authorization code for tokens (10 s timeout).
+    const redirectUri = `${appUrl}/api/auth/oauth/google-calendar/callback`
+    const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        code,
+        client_id: process.env.GOOGLE_CLIENT_ID!,
+        client_secret: process.env.GOOGLE_CLIENT_SECRET!,
+        redirect_uri: redirectUri,
+        grant_type: 'authorization_code',
+      }),
+      signal: AbortSignal.timeout(10000),
+    })
+
+    const tokens = await tokenRes.json() as {
+      access_token?: string
+      refresh_token?: string
+      id_token?: string
+      scope?: string
+      error?: string
+    }
+
+    if (tokens.error || !tokens.access_token) {
+      logger.error('google_calendar_oauth.token_exchange_failed', { userId: stateUserId, error: tokens.error })
+      res.redirect(`${appUrl}/settings?google_calendar=error&reason=token_exchange_failed`)
+      return
+    }
+
+    // Verify Google returned a refresh_token (requires access_type=offline and prompt=consent).
+    if (!tokens.refresh_token) {
+      res.redirect(`${appUrl}/settings?google_calendar=error&reason=no_refresh_token`)
+      return
+    }
+
+    // Verify the user granted both required scopes. Google lets the user untick
+    // either one; without tasks.readonly the first sync would fail with a 403
+    // and look like a revoked token.
+    const grantedScopes = (tokens.scope ?? '').split(' ')
+    if (
+      !grantedScopes.includes('https://www.googleapis.com/auth/calendar.events.readonly') ||
+      !grantedScopes.includes('https://www.googleapis.com/auth/tasks.readonly')
+    ) {
+      res.redirect(`${appUrl}/settings?google_calendar=error&reason=missing_scope`)
+      return
+    }
+
+    // Extract Google account email from id_token or userinfo endpoint.
+    let googleAccountEmail: string | null = null
+    if (tokens.id_token) {
+      try {
+        // JWT payload is the middle segment; no need to verify signature here — we
+        // just want the email claim from a token Google just issued.
+        const idPayload = JSON.parse(Buffer.from(tokens.id_token.split('.')[1], 'base64url').toString()) as {
+          email?: string
+        }
+        googleAccountEmail = idPayload.email ?? null
+      } catch {
+        // Non-critical — email display is best-effort.
+      }
+    }
+
+    if (!googleAccountEmail) {
+      try {
+        const userRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+          headers: { Authorization: `Bearer ${tokens.access_token}` },
+          signal: AbortSignal.timeout(10000),
+        })
+        const info = await userRes.json() as { email?: string }
+        googleAccountEmail = info.email ?? null
+      } catch {
+        // Non-critical — email display is best-effort.
+      }
+    }
+
+    // Persist the connection: upsert by userId (one connection per user).
+    const encryptedRefreshToken = encryptPassword(tokens.refresh_token)
+    await prisma.googleCalendarConnection.upsert({
+      where: { userId: stateUserId },
+      create: {
+        userId: stateUserId,
+        googleAccountEmail,
+        encryptedRefreshToken,
+        tokenInvalid: false,
+        consecutiveSyncFailures: 0,
+        syncStatus: 'pending',
+      },
+      update: {
+        googleAccountEmail,
+        encryptedRefreshToken,
+        tokenInvalid: false,
+        consecutiveSyncFailures: 0,
+        calendarSyncToken: null,
+        syncStatus: 'pending',
+        syncError: null,
+        updatedAt: new Date(),
+      },
+    })
+
+    // Compliance audit log — FERPA: Google Calendar data is personal data,
+    // not an education record, but we log the connection event for audit completeness.
+    await writeAuditLog({
+      userId: stateUserId,
+      resourceType: 'GOOGLE_CALENDAR_CONNECTION',
+      resourceId: String(stateUserId),
+      action: 'GOOGLE_CALENDAR_CONNECT',
+      ipAddress: req.ip ?? 'unknown',
+    })
+
+    logger.info('google_calendar_oauth.connected', { userId: stateUserId })
+
+    // Kick off the initial sync in the background — the response (redirect) is sent
+    // immediately; waitUntil keeps the Vercel function alive until the sync settles.
+    waitUntil(
+      syncGoogleCalendarConnection(stateUserId).catch(err => {
+        logger.error('google_calendar_oauth.initial_sync_failed', {
+          userId: stateUserId,
+          error: err instanceof Error ? err.message : String(err),
+        })
+      }),
+    )
+
+    res.redirect(`${appUrl}/settings?google_calendar=connected`)
+  } catch (e) {
+    logger.error('google_calendar_oauth.callback_error', {
+      error: e instanceof Error ? e.message : String(e),
+    })
+    res.redirect(`${process.env.APP_URL ?? 'https://myfuturely.ai'}/settings?google_calendar=error&reason=unexpected`)
   }
 })
 

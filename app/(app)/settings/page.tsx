@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import './settings.css'
-import { api, type StudentData, type CanvasStatus } from '../../../lib/api'
+import { api, type StudentData, type CanvasStatus, type GoogleCalendarStatus } from '../../../lib/api'
 import { clearWebAuth } from '../../../lib/authState'
 import { SORTED_ISD_LIST, isCollegeIsd } from '../../../lib/isds'
 import { CHANGELOG, CURRENT_VERSION } from '../../../lib/changelog'
@@ -29,6 +29,7 @@ const SECTIONS: { id: string; label: string; dev?: boolean }[] = [
   { id: 'academic', label: 'Academic info' },
   { id: 'portal', label: 'School portal' },
   { id: 'canvas', label: 'Canvas' },
+  { id: 'google-calendar', label: 'Google Calendar' },
   { id: 'appearance', label: 'Appearance' },
   { id: 'checkins', label: 'AI check-ins', dev: true },
   { id: 'support', label: 'Support' },
@@ -36,6 +37,19 @@ const SECTIONS: { id: string; label: string; dev?: boolean }[] = [
   { id: 'dev', label: 'Developer', dev: true },
   { id: 'danger', label: 'Danger zone' },
 ]
+
+const GCAL_REASON_MESSAGES: Record<string, string> = {
+  no_refresh_token: 'Google did not grant ongoing access. Remove myFuturely at myaccount.google.com/permissions and connect again.',
+  missing_scope: 'Please allow access to both Google Calendar and Google Tasks to connect.',
+  not_configured: 'Google Calendar is not configured. Contact support.',
+  token_exchange_failed: 'Could not complete the connection. Please try again.',
+  invalid_callback: 'The connection was interrupted. Please try again.',
+  invalid_state: 'The connection was interrupted. Please try again.',
+  missing_nonce: 'The connection was interrupted. Please try again.',
+  nonce_mismatch: 'The connection was interrupted. Please try again.',
+  user_mismatch: 'Your Google account does not match the one on file. Try disconnecting first.',
+  unexpected: 'An unexpected error occurred. Please try again.',
+}
 
 function parseHacName(raw: string | null | undefined): string {
   if (!raw) return ''
@@ -190,6 +204,15 @@ export default function SettingsPage() {
   const [avatarMsg, setAvatarMsg]             = useState<string | null>(null)
   const [showAllChangelog, setShowAllChangelog] = useState(false)
   const [hideGpa, setHideGpa]                 = useState(false)
+
+  // Google Calendar state
+  const [gcalStatus, setGcalStatus]           = useState<GoogleCalendarStatus | null>(null)
+  const [gcalChecked, setGcalChecked]         = useState(false)
+  const [gcalSyncing, setGcalSyncing]         = useState(false)
+  const [gcalError, setGcalError]             = useState<string | null>(null)
+  const [gcalToast, setGcalToast]             = useState<{ msg: string; kind: 'ok' | 'err' } | null>(null)
+  const [gcalDisconnecting, setGcalDisconnecting] = useState(false)
+  const [gcalConfirmDisconnect, setGcalConfirmDisconnect] = useState(false)
   const [idleLogoutEnabled, setIdleLogoutEnabled] = useState(true)
   const [devStats, setDevStats]               = useState<{ totalUsers: number; activeUsers: number; liveUsers: number } | null>(null)
   const [devStatsLoading, setDevStatsLoading] = useState(false)
@@ -285,6 +308,30 @@ export default function SettingsPage() {
       setPortalLoading(false)
     }).catch(() => setPortalLoading(false))
     api.canvasStatus().then(setCanvasStatus).catch(() => null).finally(() => setCanvasChecked(true))
+    api.googleCalendarStatus().then(setGcalStatus).catch(() => null).finally(() => setGcalChecked(true))
+  }, [])
+
+  // Strip ?google_calendar=...&reason=... after OAuth redirect and show a one-time banner.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const result = params.get('google_calendar')
+    if (!result) return
+    const reason = params.get('reason') ?? ''
+    params.delete('google_calendar')
+    params.delete('reason')
+    const rest = params.toString()
+    window.history.replaceState(null, '', `${window.location.pathname}${rest ? `?${rest}` : ''}${window.location.hash}`)
+    if (result === 'connected') {
+      setGcalToast({ msg: 'Google Calendar connected.', kind: 'ok' })
+      api.googleCalendarStatus().then(setGcalStatus).catch(() => null)
+    } else if (result === 'denied') {
+      setGcalToast({ msg: 'Google Calendar was not connected.', kind: 'err' })
+    } else {
+      const msg = GCAL_REASON_MESSAGES[reason] ?? 'Could not connect Google Calendar. Please try again.'
+      setGcalToast({ msg, kind: 'err' })
+    }
+    const t = setTimeout(() => setGcalToast(null), 8000)
+    return () => clearTimeout(t)
   }, [])
 
   useEffect(() => {
@@ -374,6 +421,43 @@ export default function SettingsPage() {
     } catch (err) {
       setCanvasError(err instanceof Error ? err.message : 'Sync failed')
     } finally { setCanvasLoading(false) }
+  }
+
+  // ── Google Calendar handlers ───────────────────────────────────────────────
+
+  function handleGcalConnect() {
+    window.location.href = '/api/auth/oauth/google-calendar'
+  }
+
+  async function handleGcalSync() {
+    setGcalSyncing(true); setGcalError(null)
+    try {
+      await api.googleCalendarSync()
+      const fresh = await api.googleCalendarStatus()
+      setGcalStatus(fresh)
+      setGcalToast({ msg: 'Synced successfully.', kind: 'ok' })
+      setTimeout(() => setGcalToast(null), 4000)
+    } catch (err) {
+      const e = err instanceof Error ? err : new Error('Sync failed')
+      const isRevoked = (err as { code?: string }).code === 'TOKEN_REVOKED'
+      if (isRevoked) {
+        const fresh = await api.googleCalendarStatus().catch(() => null)
+        if (fresh) setGcalStatus(fresh)
+        setGcalError('Your Google account access was revoked. Please reconnect.')
+      } else {
+        setGcalError(e.message)
+      }
+    } finally { setGcalSyncing(false) }
+  }
+
+  async function handleGcalDisconnect() {
+    setGcalDisconnecting(true); setGcalError(null); setGcalConfirmDisconnect(false)
+    try {
+      await api.googleCalendarDisconnect()
+      setGcalStatus({ connected: false, googleAccountEmail: null, lastSynced: null, syncStatus: null, syncError: null, tokenInvalid: false })
+    } catch (err) {
+      setGcalError(err instanceof Error ? err.message : 'Failed to disconnect')
+    } finally { setGcalDisconnecting(false) }
   }
 
   async function handleCanvasDisconnect(instanceUrl?: string) {
@@ -810,6 +894,65 @@ export default function SettingsPage() {
               <Row title="Canvas" desc="Link your Canvas account to bring assignments into Plan automatically.">
                 <span className="st-no">Not connected</span>
                 <button type="button" className="t7-btn" onClick={() => setShowCanvasForm(true)}>Connect</button>
+              </Row>
+            )}
+          </Section>
+
+          {/* Google Calendar */}
+          <Section id="google-calendar" title="Google Calendar" desc="Read-only. Your Google events show on your planner; Google Tasks become to-dos.">
+            {gcalToast && (
+              <div className={`st-${gcalToast.kind === 'ok' ? 'good' : 'err'}`} role="status">
+                {gcalToast.msg}
+              </div>
+            )}
+            {!gcalChecked ? (
+              <div className="st-row"><div className="st-rl"><div className="st-sk" /><div className="st-sk s" /></div></div>
+            ) : gcalStatus?.connected ? (
+              <>
+                {gcalStatus.tokenInvalid && (
+                  <p className="st-note" role="alert">
+                    Your Google account access was revoked. Reconnect to resume syncing.
+                  </p>
+                )}
+                <Row
+                  title={gcalStatus.googleAccountEmail ?? 'Connected'}
+                  desc={gcalStatus.tokenInvalid ? 'Access revoked. Click Reconnect to restore access.' : gcalStatus.lastSynced ? `Last synced ${formatRelativeTime(gcalStatus.lastSynced)}` : 'Not synced yet'}
+                >
+                  {gcalStatus.tokenInvalid ? (
+                    <span className="st-ok warn"><i />Access revoked</span>
+                  ) : (
+                    <span className="st-ok"><i />Connected</span>
+                  )}
+                  {gcalStatus.tokenInvalid ? (
+                    <button type="button" className="t7-btn pri" onClick={handleGcalConnect}>Reconnect</button>
+                  ) : (
+                    <button
+                      type="button" className="t7-btn"
+                      onClick={() => void handleGcalSync()} disabled={gcalSyncing || gcalStatus.syncStatus === 'syncing'}
+                    >
+                      {gcalSyncing || gcalStatus.syncStatus === 'syncing' ? 'Syncing' : 'Sync now'}
+                    </button>
+                  )}
+                  {!gcalConfirmDisconnect ? (
+                    <button type="button" className="t7-btn" onClick={() => setGcalConfirmDisconnect(true)} disabled={gcalDisconnecting}>Disconnect</button>
+                  ) : (
+                    <>
+                      <button type="button" className="t7-btn st-danger" onClick={() => void handleGcalDisconnect()} disabled={gcalDisconnecting}>
+                        {gcalDisconnecting ? 'Disconnecting' : 'Confirm disconnect'}
+                      </button>
+                      <button type="button" className="t7-btn" onClick={() => setGcalConfirmDisconnect(false)} disabled={gcalDisconnecting}>Cancel</button>
+                    </>
+                  )}
+                </Row>
+                {gcalConfirmDisconnect && !gcalDisconnecting && (
+                  <p className="st-note">Synced calendar events and Google Tasks will be removed from myFuturely. Your Google account is unaffected.</p>
+                )}
+                {gcalError && <div className="st-foot" style={{ justifyContent: 'flex-start' }}><p className="st-bad" role="alert">{gcalError}</p></div>}
+              </>
+            ) : (
+              <Row title="Google Calendar" desc="Sync calendar events and Google Tasks into myFuturely.">
+                <span className="st-no">Not connected</span>
+                <button type="button" className="t7-btn" onClick={handleGcalConnect}>Connect Google Calendar</button>
               </Row>
             )}
           </Section>
