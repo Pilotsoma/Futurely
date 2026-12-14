@@ -11,7 +11,8 @@ import { useAiChat, toChatHistory, AGENT_MSG_PREFIX, TOOL_FALLBACK_LABELS, type 
 import { StatusLine, StreamingMarkdown, useStatusSwap } from './live'
 import { AnswerActions, StepSummary } from './answer'
 import { useAgentSession } from '../../../components/agent/useAgentSession'
-import { MenuIcon7, PlusIcon7, SendIcon7, WarnIcon7 } from '../../../components/v7/icons'
+import { ChatComposer } from './composer'
+import { MenuIcon7, PlusIcon7, WarnIcon7 } from '../../../components/v7/icons'
 
 const SUGGESTIONS = [
   "What's due this week?",
@@ -67,10 +68,6 @@ const ClockIcon = () => (
   <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <circle cx="10" cy="10" r="7" /><path d="M10 6v4.2l2.6 1.6" />
   </svg>
-)
-
-const StopIcon = () => (
-  <svg viewBox="0 0 10 10" aria-hidden="true"><rect width="10" height="10" rx="2.5" fill="currentColor" /></svg>
 )
 
 /** The answer being generated: streamed text, then the status line under it. */
@@ -239,14 +236,6 @@ function AIChatInner() {
     api.portalStatus().then(s => { if (live) setSyncedAt(s.connected ? s.lastSynced : null) }).catch(() => null)
     return () => { live = false }
   }, [])
-
-  // Auto-grow the composer textarea up to a max height, then scroll internally.
-  useEffect(() => {
-    const el = textareaRef.current
-    if (!el) return
-    el.style.height = 'auto'
-    el.style.height = `${Math.min(el.scrollHeight, 172)}px`
-  }, [input])
 
   // Auto-send a message passed from the dashboard AiBar via sessionStorage.
   // Fires once per page mount ([] deps). The provider's submitPendingMessage
@@ -616,30 +605,17 @@ function AIChatInner() {
           {showJump && !isEmpty && (
             <button type="button" className="ch-jump" onClick={jumpToLatest}>Jump to latest ↓</button>
           )}
-          <form className="ch-in" onSubmit={e => { e.preventDefault(); submit() }}>
-            <textarea
-              ref={textareaRef}
-              rows={1}
-              value={input}
-              onChange={e => setInput(e.target.value)}
-              onKeyDown={e => {
-                // Enter sends, Shift+Enter is a new line. Never send mid-IME composition.
-                if (e.key !== 'Enter' || e.shiftKey) return
-                if (e.nativeEvent.isComposing || e.keyCode === 229) return
-                e.preventDefault()
-                submit()
-              }}
-              placeholder={agentMode ? 'Ask the Agent for a deeper look' : 'Ask about a class, a deadline or your plan'}
-              aria-label={agentMode ? 'Message the Agent' : 'Message Futurely AI'}
-            />
-            {live ? (
-              <button type="button" className="ch-send ch-stop" onClick={() => { stop(); textareaRef.current?.focus() }} aria-label="Stop answering" title="Stop">
-                <StopIcon />
-              </button>
-            ) : (
-              <button type="submit" className="ch-send" disabled={!canSend} aria-label="Send message"><SendIcon7 /></button>
-            )}
-          </form>
+          <ChatComposer
+            value={input}
+            onChange={setInput}
+            onSubmit={submit}
+            canSend={canSend}
+            answering={!!live}
+            onStop={stop}
+            placeholder={agentMode ? 'Ask the Agent for a deeper look' : 'Ask about a class, a deadline or your plan'}
+            label={agentMode ? 'Message the Agent' : 'Message Futurely AI'}
+            textareaRef={textareaRef}
+          />
         </div>
       </section>
     </div>
