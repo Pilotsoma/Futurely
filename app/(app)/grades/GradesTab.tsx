@@ -12,6 +12,7 @@ import {
 } from './cl-shared'
 
 const AgentPanel = dynamic(() => import('@/components/agent/AgentPanel'))
+import { AiOnly } from '@/components/providers/SiteModeProvider'
 
 interface Assignment {
   name: string
@@ -522,14 +523,16 @@ export default function GradesTab() {
               semester={semester}
               savedLevels={savedLevels}
             />
-            <div className="cg-ask">
-              <AgentPanel
-                module="GPA"
-                buttonLabel="Ask AI about this class"
-                inputPlaceholder={`e.g. How can I raise my ${r.title} grade?`}
-              />
-              <span>Uses AI. Ask how to raise this grade or what to study next.</span>
-            </div>
+            <AiOnly>
+              <div className="cg-ask">
+                <AgentPanel
+                  module="GPA"
+                  buttonLabel="Ask AI about this class"
+                  inputPlaceholder={`e.g. How can I raise my ${r.title} grade?`}
+                />
+                <span>Uses AI. Ask how to raise this grade or what to study next.</span>
+              </div>
+            </AiOnly>
           </aside>
         </div>
       </section>

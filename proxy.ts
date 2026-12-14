@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { jwtVerify } from 'jose'
+import { schoolRedirectFor, siteModeFromHosts } from './lib/siteMode'
 
 // accountStatus embedded in the JWT as a convenience claim only.
 // This is defense-in-depth for the UI — the real enforcement is server-side
@@ -17,6 +18,26 @@ interface JwtPayload {
 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl
+
+  // The school site (myfuturely.app) has no AI features: an AI page, from an
+  // old bookmark or a typed URL, goes to the home page instead. See lib/siteMode.ts.
+  const host = request.headers.get('host')
+  const forwardedHost = request.headers.get('x-forwarded-host')
+  if (siteModeFromHosts(host, forwardedHost) === 'school') {
+    const target = schoolRedirectFor(pathname)
+    if (target) {
+      // Redirect on the school host the visitor asked for: request.url can name
+      // the server's own address (it does under `next dev`), and a redirect
+      // must never move a student from myfuturely.app onto another host.
+      const schoolHost = [forwardedHost, host].find(h => siteModeFromHosts(h, null, {}) === 'school')
+      const base = schoolHost ? `${request.nextUrl.protocol}//${schoolHost.split(',')[0].trim()}` : request.url
+      return NextResponse.redirect(new URL(target, base))
+    }
+  }
+
+  // Only matched for the school redirect above; the parent portal has no
+  // account-status gate here.
+  if (pathname.startsWith('/parent/')) return NextResponse.next()
 
   // Never redirect loops on the account recovery pages themselves
   if (pathname.startsWith('/account/')) return NextResponse.next()
@@ -66,5 +87,6 @@ export const config = {
     '/battle/:path*',
     '/classroom/:path*',
     '/my-counselor/:path*',
+    '/parent/ai/:path*',
   ],
 }

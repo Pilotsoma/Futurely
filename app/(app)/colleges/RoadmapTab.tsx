@@ -6,6 +6,7 @@ import { api, type CollegeListItem, type RoadmapData, type StudentData } from '@
 import { getSemester } from '@/components/v7/Throughline'
 import { CheckIcon7, WarnIcon7 } from '@/components/v7/icons'
 import { MON, ORD, STAGE, fmtGpa, fmtNum, fmtShort, noDash } from './shared'
+import { useAiEnabled } from '@/components/providers/SiteModeProvider'
 
 // ponytail: the API returns earned credits per category but not what each
 // category needs. These are the minimums of the standard 26-credit plan, the
@@ -99,6 +100,8 @@ export default function RoadmapTab({ me, colleges, onOpenColleges }: Props): Rea
   // few seconds later.
   const [personalized, setPersonalized] = useState<RoadmapData['milestones'] | null>(null)
   const [personalizing, setPersonalizing] = useState(false)
+  // The school site (myfuturely.app) has no AI features: it keeps the standard goals.
+  const aiEnabled = useAiEnabled()
 
   useEffect(() => {
     let alive = true
@@ -112,7 +115,7 @@ export default function RoadmapTab({ me, colleges, onOpenColleges }: Props): Rea
   }, [attempt])
 
   useEffect(() => {
-    if (!data) return
+    if (!data || !aiEnabled) return
     let alive = true
     setPersonalizing(true)
     api.roadmapInsights()
@@ -120,7 +123,7 @@ export default function RoadmapTab({ me, colleges, onOpenColleges }: Props): Rea
       .catch(() => {}) // best effort: keep the standard goals on failure
       .finally(() => { if (alive) setPersonalizing(false) })
     return () => { alive = false }
-  }, [data])
+  }, [data, aiEnabled])
 
   const today = useMemo(() => new Date(), [])
   const sem = useMemo(() => getSemester(today), [today])
@@ -227,13 +230,13 @@ export default function RoadmapTab({ me, colleges, onOpenColleges }: Props): Rea
         const reach = colleges.filter(c => c.label === 'Reach' || c.label === 'Far Reach').length
         out.push({
           key: 'college', title: 'Review your college list',
-          sub: `${colleges.length} saved${reach > 0 ? `, ${reach} ${reach === 1 ? 'is a reach' : 'are reaches'}` : ''}. Open insights for action steps.`,
+          sub: `${colleges.length} saved${reach > 0 ? `, ${reach} ${reach === 1 ? 'is a reach' : 'are reaches'}` : ''}.${aiEnabled ? ' Open insights for action steps.' : ''}`,
           label: 'Open Colleges', onClick: onOpenColleges,
         })
       }
     }
     return out
-  }, [assignments, me, colleges, midnight, today, onOpenColleges])
+  }, [assignments, me, colleges, midnight, today, onOpenColleges, aiEnabled])
 
   if (loading) return <SkeletonPanels />
 

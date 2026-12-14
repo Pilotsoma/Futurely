@@ -7,6 +7,7 @@ import { api, type NormalizedCourse, type StudentData } from '@/lib/api'
 import { consumeStudentPrefetch } from '@/lib/prefetch'
 import { usePerformanceMode } from '@/lib/performanceMode'
 import Modal from '@/components/ui/Modal'
+import { AiOnly } from '@/components/providers/SiteModeProvider'
 import Throughline, { getSemester } from '@/components/v7/Throughline'
 import {
   ArrowUpRightIcon7, ChevIcon7, CheckIcon7, CloseIcon7, EyeIcon7, EyeOffIcon7, PlugIcon7, PlusIcon7, WarnIcon7,
@@ -916,7 +917,7 @@ export default function DashboardPage() {
           <div className="td-mo">
             <div className="td-mo-i"><PlugIcon7 /></div>
             <h3>Connect your school account</h3>
-            <p>You haven&apos;t connected your HAC or Canvas accounts yet. Connect them to unlock your grades, assignments, AI study tools, and much more.</p>
+            <p>You haven&apos;t connected your HAC or Canvas accounts yet. Connect them to unlock your grades, assignments,<AiOnly> AI study tools,</AiOnly> and much more.</p>
             <button type="button" className="t7-btn pri" onClick={() => { setShowConnectModal(false); router.push('/settings') }}>
               Connect my school account
             </button>

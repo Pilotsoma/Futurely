@@ -1,11 +1,16 @@
 import type { MetadataRoute } from 'next'
+import { SITE_COPY } from '@/lib/siteMode'
+import { getSiteMode } from '@/lib/siteMode.server'
 
 // public/sw.js adds the offline screen. ponytail: no push notifications yet, add when the backend can send them.
-export default function manifest(): MetadataRoute.Manifest {
+// Host-aware: the school site (myfuturely.app) gets no AI wording or AI shortcut.
+// Each domain installs as its own app (the id and URLs are relative to it).
+export default async function manifest(): Promise<MetadataRoute.Manifest> {
+  const mode = await getSiteMode()
   return {
     name: 'myFuturely',
     short_name: 'myFuturely',
-    description: 'Your AI academic planner: grades, planner, what-if GPA and a 4 year roadmap.',
+    description: SITE_COPY[mode].manifestDescription,
     id: '/dashboard',
     start_url: '/dashboard',
     scope: '/',
@@ -21,7 +26,7 @@ export default function manifest(): MetadataRoute.Manifest {
     shortcuts: [
       { name: 'Add task', url: '/planner?add=1', icons: [{ src: '/icon-192.png', sizes: '192x192' }] },
       { name: 'Classes', url: '/grades', icons: [{ src: '/icon-192.png', sizes: '192x192' }] },
-      { name: 'Futurely AI', url: '/ai', icons: [{ src: '/icon-192.png', sizes: '192x192' }] },
+      ...(mode === 'school' ? [] : [{ name: 'Futurely AI', url: '/ai', icons: [{ src: '/icon-192.png', sizes: '192x192' }] }]),
     ],
   }
 }

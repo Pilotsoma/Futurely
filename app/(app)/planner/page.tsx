@@ -10,6 +10,7 @@ import MonthView from '../../../components/planner/MonthView'
 import AgendaView from '../../../components/planner/AgendaView'
 import BoardView from '../../../components/planner/BoardView'
 import StudyRail from '../../../components/planner/StudyRail'
+import { useAiEnabled } from '../../../components/providers/SiteModeProvider'
 import AddTaskSheet, { type NewTaskFields } from '../../../components/planner/AddTaskSheet'
 import CanvasSheet, { type CanvasConnection } from '../../../components/planner/CanvasSheet'
 import {
@@ -125,6 +126,7 @@ export default function PlannerPage() {
   const [cursor, setCursor] = useState<Date>(() => new Date())
   const [prioSort, setPrioSort] = useState(() => readFlag(PRIO_KEY))
   const [aiSorting, setAiSorting] = useState(false)
+  const aiEnabled = useAiEnabled()
   const [showCompleted, setShowCompleted] = useState(false)
 
   // Sheets and the Canvas menu
@@ -544,7 +546,7 @@ export default function PlannerPage() {
             aria-checked={prioSort}
             className="t7-sw"
             disabled={aiSorting}
-            title="Scores your tasks with AI and puts high priority work first in the agenda"
+            title={aiEnabled ? 'Scores your tasks with AI and puts high priority work first in the agenda' : 'Puts high priority work first in the agenda'}
             onClick={() => void handlePrioToggle()}
           >
             <i />{aiSorting ? 'Scoring priorities' : 'Sort by priority'}

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { api, ApiError, type CollegeInsights, type CollegeListItem, type CollegeSearchResult, type StudentData } from '@/lib/api'
 import { CheckIcon7, CloseIcon7, PlusIcon7, WarnIcon7 } from '@/components/v7/icons'
 import { fmtGpa, noDash, timeAgo } from './shared'
+import { AiOnly } from '@/components/providers/SiteModeProvider'
 
 type InsightState =
   | { status: 'loading' }
@@ -458,15 +459,18 @@ export default function CollegesTab({ me, meLoaded, list, listError, onRetryList
                 ) : null}
 
                 <div className="mf-cc-f">
-                  <button
-                    type="button"
-                    onClick={() => handleToggleInsights(item.id)}
-                    aria-expanded={isOpen}
-                    aria-controls={`mf-ins-${item.id}`}
-                    aria-label={`${isOpen ? 'Hide' : 'Show'} admission insights for ${item.name}`}
-                  >
-                    {isOpen ? 'Hide insights' : 'Insights'}
-                  </button>
+                  {/* Insights are written by AI, which the school site does not have. */}
+                  <AiOnly>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleInsights(item.id)}
+                      aria-expanded={isOpen}
+                      aria-controls={`mf-ins-${item.id}`}
+                      aria-label={`${isOpen ? 'Hide' : 'Show'} admission insights for ${item.name}`}
+                    >
+                      {isOpen ? 'Hide insights' : 'Insights'}
+                    </button>
+                  </AiOnly>
                   <button
                     type="button"
                     className="rm"

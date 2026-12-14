@@ -20,6 +20,7 @@ import { AiChatProvider } from '@/components/providers/AiChatProvider'
 import TopNav, { type StatusTone } from '@/components/layout/TopNav'
 import SyncBanner, { type BannerKind } from '@/components/layout/SyncBanner'
 import AiPanel from '@/components/layout/AiPanel'
+import { useAiEnabled } from '@/components/providers/SiteModeProvider'
 
 // Rare-path full-screen states (COPPA/DOB gates) are not needed until the auth
 // check resolves to one of these statuses, so they are split out of the
@@ -94,6 +95,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [gradeLevel, setGradeLevel] = useState<number | null>(null)
 
   const [aiOpen, setAiOpen] = useState(false)
+  const aiEnabled = useAiEnabled()
 
   const gradeRequested = useRef(false)
 
@@ -329,8 +331,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   const showAi = !pathname.startsWith('/ai')
 
-  return (
-    <AiChatProvider>
+  const shell = (
     <div className="t7-app ns-scale-shell">
       <TopNav
         pathname={pathname}
@@ -380,8 +381,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </AnimatePresence>
       </main>
 
-      {showAi && <AiPanel open={aiOpen} onToggle={() => setAiOpen(o => !o)} onClose={() => setAiOpen(false)} />}
+      {aiEnabled && showAi && <AiPanel open={aiOpen} onToggle={() => setAiOpen(o => !o)} onClose={() => setAiOpen(false)} />}
     </div>
-    </AiChatProvider>
   )
+
+  // The school site (myfuturely.app) has no AI features: no chat bubble or
+  // panel, and no AiChatProvider, which would load chat history on mount.
+  return aiEnabled ? <AiChatProvider>{shell}</AiChatProvider> : shell
 }
