@@ -20,7 +20,7 @@ import { AiChatProvider } from '@/components/providers/AiChatProvider'
 import TopNav, { type StatusTone } from '@/components/layout/TopNav'
 import SyncBanner, { type BannerKind } from '@/components/layout/SyncBanner'
 import AiPanel from '@/components/layout/AiPanel'
-import { useAiEnabled } from '@/components/providers/SiteModeProvider'
+import { useAiEnabled, useIsSchoolSite } from '@/components/providers/SiteModeProvider'
 
 // Rare-path full-screen states (COPPA/DOB gates) are not needed until the auth
 // check resolves to one of these statuses, so they are split out of the
@@ -96,6 +96,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   const [aiOpen, setAiOpen] = useState(false)
   const aiEnabled = useAiEnabled()
+  const schoolSite = useIsSchoolSite()
 
   const gradeRequested = useRef(false)
 
@@ -159,8 +160,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }, [router])
 
   // Portal status for the "Updated" label and the banner slot. Quiet on failure:
-  // a failed status call must never block the shell.
+  // a failed status call must never block the shell. The school site
+  // (myfuturely.app) has no school portal connection, so it never asks.
   const refreshStatus = useCallback(async () => {
+    if (schoolSite) return
     const [ps, ss] = await Promise.all([
       api.portalStatus().catch(() => null),
       api.portalSyncStatus().catch(() => null),
@@ -168,19 +171,20 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     if (ps) setPortal({ connected: ps.connected, systemType: ps.systemType, lastSynced: ps.lastSynced })
     setSync(ss)
     setStatusAt(Date.now())
-  }, [])
+  }, [schoolSite])
 
   useEffect(() => {
-    if (!checked || accountStatus) return
+    if (!checked || accountStatus || schoolSite) return
     void refreshStatus()
     const t = setInterval(() => {
       if (document.visibilityState === 'visible') void refreshStatus()
     }, STATUS_POLL_MS)
     return () => clearInterval(t)
-  }, [checked, accountStatus, refreshStatus])
+  }, [checked, accountStatus, schoolSite, refreshStatus])
 
   // Background sync: when the app opens (after login too) and when the tab comes back after a while,
-  // refresh the school portal and Canvas with the saved credentials. Nothing waits on it: when it
+  // refresh the school portal and Canvas with the saved credentials (on the school site the server
+  // syncs Canvas only). Nothing waits on it: when it
   // finishes, the status line updates and open pages reload their data (AUTO_SYNC_DONE_EVENT).
   const lastAutoSync = useRef(0)
   const runAutoSync = useCallback(async (isCancelled: () => boolean, trigger: 'app_open' | 'tab_return') => {
@@ -303,6 +307,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   let bannerKind: BannerKind | null = null
   if (isDemoAccount) bannerKind = 'demo'
+  // The school site (myfuturely.app) has no school portal: nothing to connect or re-sync.
+  else if (schoolSite) bannerKind = null
   else if (hasSchoolConnection === false) bannerKind = 'nc'
   else if (sync?.errorMessage === 'CREDENTIALS_REJECTED') bannerKind = 'reconnect'
   // A single failed attempt is normal; the next background sync usually
@@ -316,14 +322,15 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   const trouble = bannerKind === 'down' || bannerKind === 'fail' || bannerKind === 'reconnect'
   const statusTone: StatusTone = hasSchoolConnection === false || isDemoAccount ? 'off' : trouble ? 'warn' : 'ok'
-  const updatedLabel = hasSchoolConnection !== false && !isDemoAccount && syncedDate
+  const updatedLabel = !schoolSite && hasSchoolConnection !== false && !isDemoAccount && syncedDate
     ? `Updated ${syncedToday ? syncedTime : dateOf(syncedDate)}`
     : null
   const updatedTitle = syncedDate
     ? `Grades synced from ${systemName} ${syncedToday ? 'today at' : `on ${dateOf(syncedDate)} at`} ${syncedTime}`
     : null
   let connLine: string
-  if (isDemoAccount) connLine = 'Test account. No school portal is connected.'
+  if (schoolSite) connLine = ''
+  else if (isDemoAccount) connLine = 'Test account. No school portal is connected.'
   else if (hasSchoolConnection === false) connLine = 'No school account connected.'
   else if (hasSchoolConnection === null) connLine = 'School connection: checking.'
   else if (syncedDate) connLine = `School connection: ${systemName}. Grades updated ${syncedToday ? 'today at' : `on ${dateOf(syncedDate)} at`} ${syncedTime}.`

@@ -7,6 +7,7 @@ import NotificationBell from '@/components/ui/NotificationBell'
 import { useAiEnabled } from '@/components/providers/SiteModeProvider'
 import {
   GearIcon7, SignOutIcon7, UserIcon7, ShieldIcon7, TodayIcon7, ClassesIcon7, PlanIcon7, FutureIcon7, ChatIcon7,
+  CalcIcon7, ToolsIcon7,
 } from '@/components/v7/icons'
 
 /** `ai` items are left out on the school site (myfuturely.app), which has no AI features. */
@@ -19,6 +20,16 @@ const NAV: NavItem[] = [
   { href: '/planner', label: 'Plan', tab: 'Plan', match: ['/planner'], Icon: PlanIcon7 },
   { href: '/colleges', label: 'My Future', tab: 'My Future', match: ['/colleges', '/roadmap'], Icon: FutureIcon7 },
   { href: '/ai', label: 'Futurely AI', tab: 'AI', match: ['/ai'], Icon: ChatIcon7, ai: true },
+]
+
+// The school site (myfuturely.app) has no school portal, so Classes becomes the
+// grade calculators, and Tools takes the place of the AI tab.
+const SCHOOL_NAV: NavItem[] = [
+  { href: '/dashboard', label: 'Today', tab: 'Today', match: ['/dashboard'], Icon: TodayIcon7 },
+  { href: '/grades', label: 'Grades', tab: 'Grades', match: ['/grades'], Icon: CalcIcon7 },
+  { href: '/planner', label: 'Plan', tab: 'Plan', match: ['/planner'], Icon: PlanIcon7 },
+  { href: '/colleges', label: 'My Future', tab: 'My Future', match: ['/colleges', '/roadmap'], Icon: FutureIcon7 },
+  { href: '/tools', label: 'Tools', tab: 'Tools', match: ['/tools'], Icon: ToolsIcon7 },
 ]
 
 // Features hidden from regular users, shown only to DEV through the menu toggle.
@@ -63,9 +74,10 @@ function isActive(pathname: string, match: string[]): boolean {
 export default function TopNav({
   pathname, fullName, initials, gradeLine, updatedLabel, updatedTitle, connLine, statusTone,
   isAdmin, isDev, onLogout, onMenuOpen,
-  nav: allNav = NAV, homeHref = '/dashboard', settingsHref = '/settings', showGear = true, showBell = true,
+  nav: navProp, homeHref = '/dashboard', settingsHref = '/settings', showGear = true, showBell = true,
 }: TopNavProps) {
   const aiEnabled = useAiEnabled()
+  const allNav = navProp ?? (aiEnabled ? NAV : SCHOOL_NAV)
   const nav = aiEnabled ? allNav : allNav.filter(n => !n.ai)
   const [menuOpen, setMenuOpen] = useState(false)
   const [showHidden, setShowHidden] = useState(false)

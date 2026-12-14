@@ -194,6 +194,19 @@ html[data-theme="dark"] .mf-rs { border-color: var(--border); box-shadow: var(--
 .mf-lk .tr { height: 8px; border-radius: 4px; background: var(--b100); overflow: hidden; }
 .mf-lk .tr i { display: block; height: 100%; background: var(--blue); border-radius: 4px; transition: width .4s cubic-bezier(.22, 1, .36, 1); }
 .mf-lk b { font-weight: 600; text-align: right; }
+/* Your numbers (school site): the student's own GPA and SAT. */
+.mf-nums { padding: 20px 24px; display: grid; gap: 14px; }
+.mf-nums h2 { font: 600 20px/1.2 var(--font-h); letter-spacing: -.02em; }
+.mf-nums > div > p { margin-top: 4px; font-size: 14px; color: var(--text-secondary); }
+.mf-nums-f { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 260px) max-content; gap: 16px; align-items: start; }
+.mf-nums-f .t7-btn { margin-top: 27px; height: 44px; padding-inline: 24px; }
+.mf-nums-f .t7-fd > span { font-weight: 400; }
+.mf-bad { font-size: 13.5px; color: var(--attn); font-weight: 500; }
+@media (max-width: 640px) {
+  .mf-nums { padding: 18px 16px; }
+  .mf-nums-f { grid-template-columns: minmax(0, 1fr); }
+  .mf-nums-f .t7-btn { margin-top: 0; }
+}
 .mf-hint { font-size: 13.5px; color: var(--text-secondary); }
 .mf-hint a { color: var(--link); font-weight: 500; text-decoration: none; }
 .mf-hint a:hover { text-decoration: underline; }

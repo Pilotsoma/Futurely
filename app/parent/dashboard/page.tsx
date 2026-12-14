@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { api, type ParentStudentSummary } from '../../../lib/api'
 import { SORTED_ISD_LIST, type ISDEntry } from '../../../lib/isds'
 import { ChevIcon7, CloseIcon7, PlusIcon7, StudentsIcon7 } from '../../../components/v7/icons'
+import { useIsSchoolSite } from '../../../components/providers/SiteModeProvider'
 
 function initials(name: string | null, fallback: string) {
   const n = (name || fallback).trim()
@@ -12,6 +13,9 @@ function initials(name: string | null, fallback: string) {
 }
 
 export default function ParentDashboard() {
+  // Linking a student takes their Home Access Center login, and the school
+  // site (myfuturely.app) has no school portal connection: no linking there.
+  const schoolSite = useIsSchoolSite()
   const [students, setStudents] = useState<ParentStudentSummary[]>([])
   const [loading, setLoading]   = useState(true)
   const [error, setError]       = useState<string | null>(null)
@@ -128,16 +132,18 @@ export default function ParentDashboard() {
           <h1>Your students</h1>
           <p>{students.length === 0 ? 'No students linked yet.' : `${students.length} ${students.length === 1 ? 'student' : 'students'} linked to your account`}</p>
         </div>
-        <button
-          type="button"
-          className={`t7-btn${showLinkForm ? '' : ' pri'}`}
-          onClick={() => { if (showLinkForm) resetForm(); setShowLinkForm(v => !v) }}
-        >
-          {showLinkForm ? <><CloseIcon7 />Cancel</> : <><PlusIcon7 />Add student</>}
-        </button>
+        {!schoolSite && (
+          <button
+            type="button"
+            className={`t7-btn${showLinkForm ? '' : ' pri'}`}
+            onClick={() => { if (showLinkForm) resetForm(); setShowLinkForm(v => !v) }}
+          >
+            {showLinkForm ? <><CloseIcon7 />Cancel</> : <><PlusIcon7 />Add student</>}
+          </button>
+        )}
       </div>
 
-      {showLinkForm && (
+      {showLinkForm && !schoolSite && (
         <section className="t7-panel pad pa-link" aria-labelledby="pa-link-h">
           <div className="t7-sec-h"><h2 id="pa-link-h">Connect your child&apos;s school portal</h2></div>
           <p className="pa-note">Choose your child&apos;s school district and enter their Home Access Center login.</p>
@@ -220,7 +226,11 @@ export default function ParentDashboard() {
         <section className="t7-panel pa-empty">
           <span className="pa-empty-i"><StudentsIcon7 /></span>
           <h2>No students yet</h2>
-          <p>Add a student and connect their school portal to see grades and deadlines here.</p>
+          <p>
+            {schoolSite
+              ? 'Adding a student uses their school portal login, which this school version of myFuturely does not have. Add students on myfuturely.ai.'
+              : 'Add a student and connect their school portal to see grades and deadlines here.'}
+          </p>
         </section>
       ) : (
         <div className="pa-grid">

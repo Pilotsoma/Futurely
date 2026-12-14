@@ -311,13 +311,18 @@ app.get('/health/connectivity', async (_req, res) => {
   }
 })
 
-// ── School site (myfuturely.app): no AI endpoints ────────────────────────────
+// ── School site (myfuturely.app): no AI or school portal endpoints ───────────
 // Mounted ahead of every router so a request on the school host is refused
-// before auth or any AI code runs. /ai also covers /ai/agent. See
-// lib/siteMode.ts and middleware/blockInSchoolMode.ts.
+// before auth or any AI or portal code runs. /ai also covers /ai/agent. The
+// school site has no school portal connection (Home Access Center,
+// PowerSchool, ClassLink): students type in their own numbers there instead.
+// See lib/siteMode.ts and middleware/blockInSchoolMode.ts.
 app.use('/ai', blockInSchoolMode)
 app.use(/^\/colleges\/[^/]+\/insights\/?$/, blockInSchoolMode)
 app.use(/^\/parent\/students\/[^/]+\/chat\/?$/, blockInSchoolMode)
+app.use('/integrations/grades', blockInSchoolMode)
+app.use('/integrations/classlink', blockInSchoolMode)
+app.use('/parent/link-student', blockInSchoolMode)
 
 // Auth routes get their own tight limiter; register gets an even stricter one
 app.use('/auth/register', registerLimiter)

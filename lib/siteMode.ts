@@ -59,13 +59,23 @@ export function siteOriginFromHosts(host: string | null | undefined, forwardedHo
 }
 
 /**
- * Pages that are AI features. On the school site the proxy sends these to the
- * home page instead (see proxy.ts), so an old bookmark never lands on them.
+ * Pages the school site does not have: the AI features, and the Classes pages
+ * that show school portal data (Home Access Center and the like). On the
+ * school site the proxy sends these elsewhere (see proxy.ts), so an old
+ * bookmark never lands on them. /grades itself stays: there it holds the
+ * grade calculators.
  */
 export function schoolRedirectFor(pathname: string): string | null {
   const under = (p: string) => pathname === p || pathname.startsWith(p + '/')
   if (under('/ai') || under('/settings/ai-features')) return '/dashboard'
   if (under('/parent/ai')) return '/parent'
+  if (pathname.startsWith('/grades/')) return '/grades'
+  return null
+}
+
+/** Pages only the school site has. On the full site the proxy sends them home. */
+export function fullRedirectFor(pathname: string): string | null {
+  if (pathname === '/tools' || pathname.startsWith('/tools/')) return '/dashboard'
   return null
 }
 
@@ -74,6 +84,15 @@ export function isAiApiPath(path: string): boolean {
   return /^\/api\/ai(\/|\?|$)/.test(path)
     || /^\/api\/colleges\/[^/?]+\/insights(\/|\?|$)/.test(path)
     || /^\/api\/parent\/students\/[^/?]+\/chat(\/|\?|$)/.test(path)
+}
+
+/**
+ * School portal API paths (Home Access Center, PowerSchool, ClassLink). The
+ * school site has no school portal connection, so it never calls these, and
+ * the backend refuses them there too.
+ */
+export function isPortalApiPath(path: string): boolean {
+  return /^\/api\/integrations\/(grades|classlink)(\/|\?|$)/.test(path)
 }
 
 /**
@@ -87,8 +106,8 @@ export const SITE_COPY: Record<SiteMode, { title: string; description: string; m
     manifestDescription: 'Your AI academic planner: grades, planner, what-if GPA and a 4 year roadmap.',
   },
   school: {
-    title: 'myFuturely - Academic Planner for High School Students',
-    description: 'myFuturely helps high schoolers track grades, plan a 4-year roadmap, and test what-if GPA scenarios.',
-    manifestDescription: 'Your academic planner: grades, planner, what-if GPA and a 4 year roadmap.',
+    title: 'myFuturely - Planner and Grade Tools for High School Students',
+    description: 'myFuturely helps high schoolers plan their week, work out grades and GPA, and see their college chances.',
+    manifestDescription: 'Your planner, grade calculators, study tools and college chances.',
   },
 }

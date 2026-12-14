@@ -1,4 +1,4 @@
-import { isAiApiPath } from './siteMode'
+import { isAiApiPath, isPortalApiPath } from './siteMode'
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? ''
 
@@ -86,12 +86,13 @@ function markAiFallbackSeen(): void {
 }
 
 // On the school site (myfuturely.app, see lib/siteMode.ts) the AI endpoints
-// are never called, so no request URL from that site names an AI path. The UI
-// hides those features already; this catches anything that slips through.
+// and the school portal endpoints (Home Access Center and the like) are never
+// called, so no request URL from that site names one. The UI leaves those
+// features out already; this catches anything that slips through.
 // The root layout sets data-site on <html> from the request's host.
 function refuseOnSchoolSite(path: string): void {
   if (typeof document === 'undefined') return
-  if (document.documentElement.dataset.site === 'school' && isAiApiPath(path)) {
+  if (document.documentElement.dataset.site === 'school' && (isAiApiPath(path) || isPortalApiPath(path))) {
     throw new ApiError('This feature is not available on the school version of myFuturely.', 'NOT_AVAILABLE_ON_SCHOOL_SITE', undefined, 403)
   }
 }

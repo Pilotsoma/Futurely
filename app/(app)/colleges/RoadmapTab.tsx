@@ -6,7 +6,8 @@ import { api, type CollegeListItem, type RoadmapData, type StudentData } from '@
 import { getSemester } from '@/components/v7/Throughline'
 import { CheckIcon7, WarnIcon7 } from '@/components/v7/icons'
 import { MON, ORD, STAGE, fmtGpa, fmtNum, fmtShort, noDash } from './shared'
-import { useAiEnabled } from '@/components/providers/SiteModeProvider'
+import { useAiEnabled, useIsSchoolSite } from '@/components/providers/SiteModeProvider'
+import { gpaNumber, useMyGpa, UNWEIGHTED_MAX } from '@/lib/myGpa'
 
 // ponytail: the API returns earned credits per category but not what each
 // category needs. These are the minimums of the standard 26-credit plan, the
@@ -102,6 +103,11 @@ export default function RoadmapTab({ me, colleges, onOpenColleges }: Props): Rea
   const [personalizing, setPersonalizing] = useState(false)
   // The school site (myfuturely.app) has no AI features: it keeps the standard goals.
   const aiEnabled = useAiEnabled()
+  // The school site has no school portal either: no credits, GPA or class
+  // averages from it. College chances there use the student's own numbers.
+  const schoolSite = useIsSchoolSite()
+  const [myGpa] = useMyGpa()
+  const hasOwnGpa = gpaNumber(myGpa.unweighted, UNWEIGHTED_MAX) !== null
 
   useEffect(() => {
     let alive = true
@@ -203,7 +209,7 @@ export default function RoadmapTab({ me, colleges, onOpenColleges }: Props): Rea
       })
     }
 
-    const graded = (me?.courses ?? []).filter(c => c.grade && c.grade.percentage > 0)
+    const graded = schoolSite ? [] : (me?.courses ?? []).filter(c => c.grade && c.grade.percentage > 0)
     const lowest = graded.sort((a, b) => (a.grade?.percentage ?? 0) - (b.grade?.percentage ?? 0))[0]
     if (lowest?.grade && lowest.grade.percentage < 90) {
       out.push({
@@ -220,7 +226,13 @@ export default function RoadmapTab({ me, colleges, onOpenColleges }: Props): Rea
           sub: 'Your list is empty. Search by name and add a few.',
           label: 'Open Colleges', onClick: onOpenColleges,
         })
-      } else if (!me?.profile?.satScore) {
+      } else if (schoolSite && !hasOwnGpa && !me?.profile?.satScore) {
+        out.push({
+          key: 'nums', title: 'Add your GPA and SAT',
+          sub: 'Your chances at each saved college come from them.',
+          label: 'Open Colleges', onClick: onOpenColleges,
+        })
+      } else if (!schoolSite && !me?.profile?.satScore) {
         out.push({
           key: 'sat', title: 'Add your SAT score in Settings',
           sub: 'Scores for your saved colleges use your SAT once you add it.',
@@ -236,7 +248,7 @@ export default function RoadmapTab({ me, colleges, onOpenColleges }: Props): Rea
       }
     }
     return out
-  }, [assignments, me, colleges, midnight, today, onOpenColleges, aiEnabled])
+  }, [assignments, me, colleges, midnight, today, onOpenColleges, aiEnabled, schoolSite, hasOwnGpa])
 
   if (loading) return <SkeletonPanels />
 
@@ -293,65 +305,68 @@ export default function RoadmapTab({ me, colleges, onOpenColleges }: Props): Rea
 
   return (
     <>
-      <section className={`t7-panel mf-gb${hasGpa ? '' : ' nogpa'}`} aria-label="Progress toward graduation">
-        <div className="mf-rg">
-          <div className="mf-ring" role="img" aria-label={`${pct} percent of the way to graduation`}>
-            <svg viewBox="0 0 132 132" aria-hidden="true">
-              <circle cx="66" cy="66" r={R} fill="none" stroke="var(--b100)" strokeWidth="12" />
-              {pct > 0 ? (
-                <circle
-                  className="arc" cx="66" cy="66" r={R} fill="none" stroke="var(--blue)" strokeWidth="12"
-                  strokeLinecap="round" strokeDasharray={`${((CI * pct) / 100).toFixed(1)} ${CI.toFixed(1)}`}
-                />
-              ) : null}
-            </svg>
-            <b>{pct}%</b>
-          </div>
-          <div>
-            <h2>{pct}% toward graduation</h2>
-            <p>
-              {gradYear ? `Class of ${gradYear}. ` : ''}
-              {fmtNum(creditsCompleted)} of {fmtNum(creditsRequired)} credits earned.
-            </p>
-          </div>
-        </div>
-
-        {hasGpa ? (
-          <div className="mf-gp">
-            {weighted !== null ? <div><small>Weighted GPA</small><b>{weighted}</b></div> : null}
-            {unweighted !== null ? <div><small>Unweighted GPA</small><b>{unweighted}</b></div> : null}
-          </div>
-        ) : null}
-
-        {hasNoCredits ? (
-          <p className="mf-nocr">
-            Connect your school account in <Link href="/settings">Settings</Link> to see your credits here.
-          </p>
-        ) : (
-          <div>
-            <div className="mf-crh"><b>Credits by category</b><span>Each block is one credit, filled when earned</span></div>
-            <div className="mf-crg">
-              {rows.map(r => {
-                const units = r.need === null ? Math.max(1, Math.ceil(r.earned)) : Math.max(4, Math.ceil(r.need))
-                const shown = r.need === null ? units : Math.max(1, Math.ceil(r.need))
-                return (
-                  <div className="mf-cb" key={r.label}>
-                    <span>{r.label}</span>
-                    <div className="tr" style={{ '--u': units } as React.CSSProperties} aria-hidden="true">
-                      {Array.from({ length: units }, (_, i) =>
-                        i < shown
-                          ? <i key={i} style={{ '--f': Math.min(1, Math.max(0, r.earned - i)) } as React.CSSProperties} />
-                          : <span key={i} />,
-                      )}
-                    </div>
-                    <span className="num">{fmtNum(r.earned)}{r.need !== null ? ` / ${fmtNum(r.need)}` : ''}</span>
-                  </div>
-                )
-              })}
+      {/* Credits and GPA come from the school portal, which the school site does not have. */}
+      {!schoolSite && (
+        <section className={`t7-panel mf-gb${hasGpa ? '' : ' nogpa'}`} aria-label="Progress toward graduation">
+          <div className="mf-rg">
+            <div className="mf-ring" role="img" aria-label={`${pct} percent of the way to graduation`}>
+              <svg viewBox="0 0 132 132" aria-hidden="true">
+                <circle cx="66" cy="66" r={R} fill="none" stroke="var(--b100)" strokeWidth="12" />
+                {pct > 0 ? (
+                  <circle
+                    className="arc" cx="66" cy="66" r={R} fill="none" stroke="var(--blue)" strokeWidth="12"
+                    strokeLinecap="round" strokeDasharray={`${((CI * pct) / 100).toFixed(1)} ${CI.toFixed(1)}`}
+                  />
+                ) : null}
+              </svg>
+              <b>{pct}%</b>
+            </div>
+            <div>
+              <h2>{pct}% toward graduation</h2>
+              <p>
+                {gradYear ? `Class of ${gradYear}. ` : ''}
+                {fmtNum(creditsCompleted)} of {fmtNum(creditsRequired)} credits earned.
+              </p>
             </div>
           </div>
-        )}
-      </section>
+
+          {hasGpa ? (
+            <div className="mf-gp">
+              {weighted !== null ? <div><small>Weighted GPA</small><b>{weighted}</b></div> : null}
+              {unweighted !== null ? <div><small>Unweighted GPA</small><b>{unweighted}</b></div> : null}
+            </div>
+          ) : null}
+
+          {hasNoCredits ? (
+            <p className="mf-nocr">
+              Connect your school account in <Link href="/settings">Settings</Link> to see your credits here.
+            </p>
+          ) : (
+            <div>
+              <div className="mf-crh"><b>Credits by category</b><span>Each block is one credit, filled when earned</span></div>
+              <div className="mf-crg">
+                {rows.map(r => {
+                  const units = r.need === null ? Math.max(1, Math.ceil(r.earned)) : Math.max(4, Math.ceil(r.need))
+                  const shown = r.need === null ? units : Math.max(1, Math.ceil(r.need))
+                  return (
+                    <div className="mf-cb" key={r.label}>
+                      <span>{r.label}</span>
+                      <div className="tr" style={{ '--u': units } as React.CSSProperties} aria-hidden="true">
+                        {Array.from({ length: units }, (_, i) =>
+                          i < shown
+                            ? <i key={i} style={{ '--f': Math.min(1, Math.max(0, r.earned - i)) } as React.CSSProperties} />
+                            : <span key={i} />,
+                        )}
+                      </div>
+                      <span className="num">{fmtNum(r.earned)}{r.need !== null ? ` / ${fmtNum(r.need)}` : ''}</span>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
 
       <section className="t7-panel mf-tl" aria-label="Your four years">
         <div className="mf-hd">

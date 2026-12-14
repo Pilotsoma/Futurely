@@ -12,7 +12,7 @@ import { CHANGELOG, CURRENT_VERSION } from '../../../lib/changelog'
 import { setReducedMotionEnabled, usePerformanceMode } from '../../../lib/performanceMode'
 import { ChevIcon7 } from '../../../components/v7/icons'
 import { Section, Row, Switch } from './parts'
-import { useAiEnabled } from '../../../components/providers/SiteModeProvider'
+import { useAiEnabled, useIsSchoolSite } from '../../../components/providers/SiteModeProvider'
 import { applyTheme, readThemePref, THEME_KEY, type ThemePref } from '../../../lib/theme'
 
 type SystemType = 'HAC' | 'PowerSchool'
@@ -25,11 +25,12 @@ const FUTURE_PLANS = ['Four-year college', 'Community college', 'Trade or techni
 // Older stored values can be enum-style ("COLLEGE"); show them as words, keep the stored value.
 const planLabel = (v: string) => v === v.toUpperCase() ? v.charAt(0) + v.slice(1).toLowerCase().replace(/_/g, ' ') : v
 
-// `ai` sections are left out on the school site (myfuturely.app), which has no AI features.
-const SECTIONS: { id: string; label: string; dev?: boolean; ai?: boolean }[] = [
+// `ai` and `portal` sections are left out on the school site (myfuturely.app),
+// which has no AI features and no school portal connection.
+const SECTIONS: { id: string; label: string; dev?: boolean; ai?: boolean; portal?: boolean }[] = [
   { id: 'profile', label: 'Profile' },
   { id: 'academic', label: 'Academic info' },
-  { id: 'portal', label: 'School portal' },
+  { id: 'portal', label: 'School portal', portal: true },
   { id: 'canvas', label: 'Canvas' },
   { id: 'appearance', label: 'Appearance' },
   { id: 'checkins', label: 'AI check-ins', dev: true, ai: true },
@@ -200,7 +201,11 @@ export default function SettingsPage() {
 
   const isDev = data?.role === 'DEV' || data?.role === 'ADMIN'
   const aiEnabled = useAiEnabled()
-  const sections = useMemo(() => SECTIONS.filter(s => (!s.dev || isDev) && (!s.ai || aiEnabled)), [isDev, aiEnabled])
+  const schoolSite = useIsSchoolSite()
+  const sections = useMemo(
+    () => SECTIONS.filter(s => (!s.dev || isDev) && (!s.ai || aiEnabled) && (!s.portal || !schoolSite)),
+    [isDev, aiEnabled, schoolSite],
+  )
   const sectionKey = sections.map(s => s.id).join(',')
 
   async function handleSaveAvatar() {
@@ -279,7 +284,9 @@ export default function SettingsPage() {
 
   useEffect(() => {
     loadMeData()
-    api.portalStatus().then(status => {
+    // The school site has no school portal section, so it never asks for the portal's status.
+    if (schoolSite) setPortalLoading(false)
+    else api.portalStatus().then(status => {
       setPortalStatus(status)
       if (!status.connected) {
         const saved = localStorage.getItem('ns_hac_url')
@@ -288,7 +295,7 @@ export default function SettingsPage() {
       setPortalLoading(false)
     }).catch(() => setPortalLoading(false))
     api.canvasStatus().then(setCanvasStatus).catch(() => null).finally(() => setCanvasChecked(true))
-  }, [])
+  }, [schoolSite])
 
   useEffect(() => {
     function onClickOutside(e: MouseEvent) {
@@ -542,7 +549,7 @@ export default function SettingsPage() {
           </Section>
 
           {/* Academic info */}
-          <Section id="academic" title="Academic info" desc="College scores on My Future use these.">
+          <Section id="academic" title="Academic info" desc={schoolSite ? 'Your SAT is used for college chances on My Future.' : 'College scores on My Future use these.'}>
             <Row title="SAT" htmlFor="st-sat" desc={satError ?? 'Out of 1600'} descBad={!!satError}>
               <input
                 id="st-sat" className="t7-in n" type="number" inputMode="numeric" min={400} max={1600} placeholder="Add"
@@ -567,10 +574,13 @@ export default function SettingsPage() {
                 {FUTURE_PLANS.map(p => <option key={p} value={p}>{p}</option>)}
               </select>
             </Row>
-            <Row title="Counselor" desc={profile?.counselorName ? 'From your school portal' : undefined}>
-              <span className="st-val">{profile?.counselorName ?? 'Unassigned'}</span>
-            </Row>
-            <Row title="Graduation year" desc={profile?.graduationYear ? 'From your school portal' : undefined}>
+            {/* The counselor only ever comes from the school portal, which the school site does not have. */}
+            {!schoolSite && (
+              <Row title="Counselor" desc={profile?.counselorName ? 'From your school portal' : undefined}>
+                <span className="st-val">{profile?.counselorName ?? 'Unassigned'}</span>
+              </Row>
+            )}
+            <Row title="Graduation year" desc={profile?.graduationYear && !schoolSite ? 'From your school portal' : undefined}>
               <span className="st-val">{profile?.graduationYear?.toString() ?? 'Not set'}</span>
             </Row>
             <div className="st-foot">
@@ -581,142 +591,144 @@ export default function SettingsPage() {
             </div>
           </Section>
 
-          {/* School portal */}
-          <Section id="portal" title="School portal" desc="Grades, attendance, schedule and transcript come from your school portal.">
-            {portalLoading ? (
-              <div className="st-row"><div className="st-rl"><div className="st-sk" /><div className="st-sk s" /></div></div>
-            ) : portalStatus?.connected ? (
-              <>
-                <Row
-                  title={portalName}
-                  desc={<>{portalSynced ? `Grades updated ${portalSynced}` : 'Not synced yet'}{portalStatus.systemType === 'HAC' ? '. Re-sync also refreshes your counselor and graduation year.' : ''}</>}
-                >
-                  <span className="st-ok"><i />Connected</span>
-                  {portalStatus.systemType === 'HAC' && (
-                    <button type="button" className="t7-btn" onClick={handleSyncProfile} disabled={syncing}>{syncing ? 'Syncing' : 'Re-sync'}</button>
-                  )}
-                  <button type="button" className="t7-btn" onClick={handleDisconnect} disabled={portalConnecting}>{portalConnecting ? 'Disconnecting' : 'Disconnect'}</button>
-                </Row>
-                {portalStatus.districtUrl && <Row title="Portal address"><span className="st-val">{portalStatus.districtUrl}</span></Row>}
-                {syncMsg && <div className="st-foot" style={{ justifyContent: 'flex-start' }}><span className={`st-msg${/fail|error/i.test(syncMsg) ? ' bad' : ''}`} role="status">{syncMsg}</span></div>}
-                {data?.isDemoAccount && (
-                  <p className="st-note">This is sample data for the demo account. There is no real school portal behind it.</p>
-                )}
-              </>
-            ) : (
-              <form className="st-form" onSubmit={e => { e.preventDefault(); void handleConnect() }} noValidate>
-                {/* District picker */}
-                <div className="t7-fd">
-                  <span id="st-isd-l">School district</span>
-                  <div className="st-dd" ref={portalIsdRef}>
-                    <button
-                      type="button"
-                      className={`t7-in st-ddb${portalSelectedIsd || portalCustomUrl ? '' : ' ph'}`}
-                      aria-haspopup="listbox" aria-expanded={portalIsdOpen} aria-labelledby="st-isd-l"
-                      onClick={() => { setPortalIsdOpen(v => !v); setPortalIsdSearch('') }}
-                    >
-                      <span>
-                        {portalSelectedIsd
-                          ? `${portalSelectedIsd.name} (${portalSelectedIsd.state})`
-                          : portalCustomUrl ? 'Other / Not listed'
-                          : 'Search for your school district'}
-                      </span>
-                      <ChevDown />
-                    </button>
-                    {portalIsdOpen && (
-                      <div className="st-ddp" onKeyDown={e => { if (e.key === 'Escape') setPortalIsdOpen(false) }}>
-                        <div className="st-dds">
-                          <input
-                            autoFocus type="text" className="t7-in" value={portalIsdSearch}
-                            onChange={e => setPortalIsdSearch(e.target.value)}
-                            placeholder="Type to search" aria-label="Search school districts"
-                          />
-                        </div>
-                        <div className="st-ddl" role="listbox" aria-labelledby="st-isd-l">
-                          {SORTED_ISD_LIST
-                            .filter(isd => (isd.hacUrl || isd.classlinkId) && (
-                              isd.name.toLowerCase().includes(portalIsdSearch.toLowerCase()) ||
-                              isd.state.toLowerCase().includes(portalIsdSearch.toLowerCase())
-                            ))
-                            .map(isd => (
-                              <button
-                                key={isd.hacUrl ?? isd.classlinkId ?? isd.name} type="button" role="option"
-                                aria-selected={portalSelectedIsd === isd}
-                                className={`st-ddi${portalSelectedIsd === isd ? ' on' : ''}`}
-                                onClick={() => {
-                                  setPortalSelectedIsd(isd)
-                                  setPortalUrl(isd.hacUrl ?? '')
-                                  setPortalCustomUrl(false)
-                                  setPortalIsdOpen(false)
-                                  // Reset system toggle: ClassLink districts skip HAC/PS entirely
-                                  if (!isd.classlinkId) setPortalSystem('HAC')
-                                  setPortalError(null)
-                                }}
-                              >
-                                <span>{isd.name}</span>
-                                <small>{isd.state}{isd.classlinkId ? ', ClassLink' : ''}</small>
-                              </button>
-                            ))}
-                          <div className="st-ddsep" />
-                          <button
-                            type="button" role="option" aria-selected={portalCustomUrl}
-                            className={`st-ddi alt${portalCustomUrl ? ' on' : ''}`}
-                            onClick={() => { setPortalSelectedIsd(null); setPortalCustomUrl(true); setPortalUrl(''); setPortalIsdOpen(false); setPortalError(null) }}
-                          >
-                            Other. My district is not listed
-                          </button>
-                        </div>
-                      </div>
+          {/* School portal (not on the school site, myfuturely.app) */}
+          {!schoolSite && (
+            <Section id="portal" title="School portal" desc="Grades, attendance, schedule and transcript come from your school portal.">
+              {portalLoading ? (
+                <div className="st-row"><div className="st-rl"><div className="st-sk" /><div className="st-sk s" /></div></div>
+              ) : portalStatus?.connected ? (
+                <>
+                  <Row
+                    title={portalName}
+                    desc={<>{portalSynced ? `Grades updated ${portalSynced}` : 'Not synced yet'}{portalStatus.systemType === 'HAC' ? '. Re-sync also refreshes your counselor and graduation year.' : ''}</>}
+                  >
+                    <span className="st-ok"><i />Connected</span>
+                    {portalStatus.systemType === 'HAC' && (
+                      <button type="button" className="t7-btn" onClick={handleSyncProfile} disabled={syncing}>{syncing ? 'Syncing' : 'Re-sync'}</button>
                     )}
-                  </div>
-                </div>
-
-                {/* HAC / PowerSchool toggle, only for non-ClassLink districts */}
-                {!isPortalClasslink && (
-                  <div className="t7-vs" role="group" aria-label="Portal system">
-                    {(['HAC', 'PowerSchool'] as SystemType[]).map(s => (
+                    <button type="button" className="t7-btn" onClick={handleDisconnect} disabled={portalConnecting}>{portalConnecting ? 'Disconnecting' : 'Disconnect'}</button>
+                  </Row>
+                  {portalStatus.districtUrl && <Row title="Portal address"><span className="st-val">{portalStatus.districtUrl}</span></Row>}
+                  {syncMsg && <div className="st-foot" style={{ justifyContent: 'flex-start' }}><span className={`st-msg${/fail|error/i.test(syncMsg) ? ' bad' : ''}`} role="status">{syncMsg}</span></div>}
+                  {data?.isDemoAccount && (
+                    <p className="st-note">This is sample data for the demo account. There is no real school portal behind it.</p>
+                  )}
+                </>
+              ) : (
+                <form className="st-form" onSubmit={e => { e.preventDefault(); void handleConnect() }} noValidate>
+                  {/* District picker */}
+                  <div className="t7-fd">
+                    <span id="st-isd-l">School district</span>
+                    <div className="st-dd" ref={portalIsdRef}>
                       <button
-                        key={s} type="button" className={portalSystem === s ? 'on' : ''} aria-pressed={portalSystem === s}
-                        onClick={() => { setPortalSystem(s); setPortalError(null) }}
+                        type="button"
+                        className={`t7-in st-ddb${portalSelectedIsd || portalCustomUrl ? '' : ' ph'}`}
+                        aria-haspopup="listbox" aria-expanded={portalIsdOpen} aria-labelledby="st-isd-l"
+                        onClick={() => { setPortalIsdOpen(v => !v); setPortalIsdSearch('') }}
                       >
-                        {s}
+                        <span>
+                          {portalSelectedIsd
+                            ? `${portalSelectedIsd.name} (${portalSelectedIsd.state})`
+                            : portalCustomUrl ? 'Other / Not listed'
+                            : 'Search for your school district'}
+                        </span>
+                        <ChevDown />
                       </button>
-                    ))}
+                      {portalIsdOpen && (
+                        <div className="st-ddp" onKeyDown={e => { if (e.key === 'Escape') setPortalIsdOpen(false) }}>
+                          <div className="st-dds">
+                            <input
+                              autoFocus type="text" className="t7-in" value={portalIsdSearch}
+                              onChange={e => setPortalIsdSearch(e.target.value)}
+                              placeholder="Type to search" aria-label="Search school districts"
+                            />
+                          </div>
+                          <div className="st-ddl" role="listbox" aria-labelledby="st-isd-l">
+                            {SORTED_ISD_LIST
+                              .filter(isd => (isd.hacUrl || isd.classlinkId) && (
+                                isd.name.toLowerCase().includes(portalIsdSearch.toLowerCase()) ||
+                                isd.state.toLowerCase().includes(portalIsdSearch.toLowerCase())
+                              ))
+                              .map(isd => (
+                                <button
+                                  key={isd.hacUrl ?? isd.classlinkId ?? isd.name} type="button" role="option"
+                                  aria-selected={portalSelectedIsd === isd}
+                                  className={`st-ddi${portalSelectedIsd === isd ? ' on' : ''}`}
+                                  onClick={() => {
+                                    setPortalSelectedIsd(isd)
+                                    setPortalUrl(isd.hacUrl ?? '')
+                                    setPortalCustomUrl(false)
+                                    setPortalIsdOpen(false)
+                                    // Reset system toggle: ClassLink districts skip HAC/PS entirely
+                                    if (!isd.classlinkId) setPortalSystem('HAC')
+                                    setPortalError(null)
+                                  }}
+                                >
+                                  <span>{isd.name}</span>
+                                  <small>{isd.state}{isd.classlinkId ? ', ClassLink' : ''}</small>
+                                </button>
+                              ))}
+                            <div className="st-ddsep" />
+                            <button
+                              type="button" role="option" aria-selected={portalCustomUrl}
+                              className={`st-ddi alt${portalCustomUrl ? ' on' : ''}`}
+                              onClick={() => { setPortalSelectedIsd(null); setPortalCustomUrl(true); setPortalUrl(''); setPortalIsdOpen(false); setPortalError(null) }}
+                            >
+                              Other. My district is not listed
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   </div>
-                )}
 
-                {/* Custom portal URL, only when "Other" is selected */}
-                {portalCustomUrl && !isPortalClasslink && (
+                  {/* HAC / PowerSchool toggle, only for non-ClassLink districts */}
+                  {!isPortalClasslink && (
+                    <div className="t7-vs" role="group" aria-label="Portal system">
+                      {(['HAC', 'PowerSchool'] as SystemType[]).map(s => (
+                        <button
+                          key={s} type="button" className={portalSystem === s ? 'on' : ''} aria-pressed={portalSystem === s}
+                          onClick={() => { setPortalSystem(s); setPortalError(null) }}
+                        >
+                          {s}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Custom portal URL, only when "Other" is selected */}
+                  {portalCustomUrl && !isPortalClasslink && (
+                    <label className="t7-fd">
+                      <span>Portal URL</span>
+                      <input className="t7-in" type="url" value={portalUrl} onChange={e => setPortalUrl(e.target.value)} placeholder="https://homeaccess.yourdistrict.org/" disabled={portalConnecting} />
+                    </label>
+                  )}
+
                   <label className="t7-fd">
-                    <span>Portal URL</span>
-                    <input className="t7-in" type="url" value={portalUrl} onChange={e => setPortalUrl(e.target.value)} placeholder="https://homeaccess.yourdistrict.org/" disabled={portalConnecting} />
+                    <span>{isPortalClasslink ? 'ClassLink username' : 'Username'}</span>
+                    <input
+                      className="t7-in" type="text" value={portalUsername} onChange={e => setPortalUsername(e.target.value)}
+                      placeholder={isPortalClasslink ? 'Your ClassLink username' : 'Your school username'}
+                      disabled={portalConnecting} autoComplete="username"
+                    />
                   </label>
-                )}
+                  <label className="t7-fd">
+                    <span>{isPortalClasslink ? 'ClassLink password' : 'Password'}</span>
+                    <input
+                      className="t7-in" type="password" value={portalPassword} onChange={e => setPortalPassword(e.target.value)}
+                      placeholder={isPortalClasslink ? 'Your ClassLink password' : 'Your school password'}
+                      disabled={portalConnecting} autoComplete="current-password"
+                    />
+                  </label>
 
-                <label className="t7-fd">
-                  <span>{isPortalClasslink ? 'ClassLink username' : 'Username'}</span>
-                  <input
-                    className="t7-in" type="text" value={portalUsername} onChange={e => setPortalUsername(e.target.value)}
-                    placeholder={isPortalClasslink ? 'Your ClassLink username' : 'Your school username'}
-                    disabled={portalConnecting} autoComplete="username"
-                  />
-                </label>
-                <label className="t7-fd">
-                  <span>{isPortalClasslink ? 'ClassLink password' : 'Password'}</span>
-                  <input
-                    className="t7-in" type="password" value={portalPassword} onChange={e => setPortalPassword(e.target.value)}
-                    placeholder={isPortalClasslink ? 'Your ClassLink password' : 'Your school password'}
-                    disabled={portalConnecting} autoComplete="current-password"
-                  />
-                </label>
-
-                {portalError && <p className="st-bad" role="alert">{portalError}</p>}
-                <div className="st-btns">
-                  <button type="submit" className="t7-btn pri" disabled={portalConnecting}>{portalConnecting ? 'Connecting' : 'Connect portal'}</button>
-                </div>
-              </form>
-            )}
-          </Section>
+                  {portalError && <p className="st-bad" role="alert">{portalError}</p>}
+                  <div className="st-btns">
+                    <button type="submit" className="t7-btn pri" disabled={portalConnecting}>{portalConnecting ? 'Connecting' : 'Connect portal'}</button>
+                  </div>
+                </form>
+              )}
+            </Section>
+          )}
 
           {/* Canvas */}
           <Section id="canvas" title="Canvas" desc="Canvas assignments show in Plan beside your school deadlines.">

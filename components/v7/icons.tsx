@@ -38,6 +38,13 @@ export const ChatIcon7 = ({ className }: P) => (
   <Svg className={className}><path d="M4 4.5h12a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5H9l-4 3v-3H4A1.5 1.5 0 0 1 2.5 13V6A1.5 1.5 0 0 1 4 4.5z" /></Svg>
 )
 
+// School site (myfuturely.app) tabs: the grade calculators and the tools page.
+export const CalcIcon7 = ({ className }: P) => (
+  <Svg className={className}><rect x="4" y="2.5" width="12" height="15" rx="2" /><path d="M7 6h6M7 10h.01M10 10h.01M13 10h.01M7 13.5h.01M10 13.5h.01M13 13.5h.01" /></Svg>
+)
+export const ToolsIcon7 = ({ className }: P) => (
+  <Svg className={className}><rect x="3" y="3" width="5.5" height="5.5" rx="1.2" /><rect x="11.5" y="3" width="5.5" height="5.5" rx="1.2" /><rect x="3" y="11.5" width="5.5" height="5.5" rx="1.2" /><path d="M14.25 11.5v5.5M11.5 14.25H17" /></Svg>
+)
 export const StudentsIcon7 = ({ className }: P) => (
   <Svg className={className}><circle cx="8" cy="7" r="3" /><path d="M2.5 17c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5" /><path d="M13 4.2a3 3 0 0 1 0 5.6M15 12.8c1.4.5 2.3 1.9 2.6 4.2" /></Svg>
 )
