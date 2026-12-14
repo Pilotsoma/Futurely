@@ -2,7 +2,8 @@ import { Router, Response } from 'express'
 import { z } from 'zod'
 import { prisma } from '../lib/prisma'
 import { requireAuth, AuthRequest } from '../middleware/auth'
-import { ASSIGNMENT_SOURCE } from '../constants/assignmentSource'
+import { visibleSourceFilter } from '../constants/assignmentSource'
+import { siteModeFromHeaders } from '../lib/siteMode'
 import { writeAuditLog } from '../lib/auditLog'
 import { supabaseAdmin } from '../lib/supabaseAdmin'
 import { logger } from '../common/logger'
@@ -61,7 +62,7 @@ router.get('/me', requireAuth, async (req: AuthRequest, res: Response): Promise<
           orderBy: { period: 'asc' },
         },
         assignments: {
-          where: { source: { notIn: [ASSIGNMENT_SOURCE.SEED, ASSIGNMENT_SOURCE.HAC] } },
+          where: { source: visibleSourceFilter(siteModeFromHeaders(req.headers)) },
           orderBy: { dueDate: 'asc' },
         },
       },

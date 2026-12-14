@@ -25,13 +25,13 @@ const FUTURE_PLANS = ['Four-year college', 'Community college', 'Trade or techni
 // Older stored values can be enum-style ("COLLEGE"); show them as words, keep the stored value.
 const planLabel = (v: string) => v === v.toUpperCase() ? v.charAt(0) + v.slice(1).toLowerCase().replace(/_/g, ' ') : v
 
-// `ai` and `portal` sections are left out on the school site (myfuturely.app),
-// which has no AI features and no school portal connection.
-const SECTIONS: { id: string; label: string; dev?: boolean; ai?: boolean; portal?: boolean }[] = [
+// `ai` and `integration` sections are left out on the school site (myfuturely.app),
+// which has no AI features and connects to no school portal or Canvas.
+const SECTIONS: { id: string; label: string; dev?: boolean; ai?: boolean; integration?: boolean }[] = [
   { id: 'profile', label: 'Profile' },
   { id: 'academic', label: 'Academic info' },
-  { id: 'portal', label: 'School portal', portal: true },
-  { id: 'canvas', label: 'Canvas' },
+  { id: 'portal', label: 'School portal', integration: true },
+  { id: 'canvas', label: 'Canvas', integration: true },
   { id: 'appearance', label: 'Appearance' },
   { id: 'checkins', label: 'AI check-ins', dev: true, ai: true },
   { id: 'support', label: 'Support' },
@@ -203,7 +203,7 @@ export default function SettingsPage() {
   const aiEnabled = useAiEnabled()
   const schoolSite = useIsSchoolSite()
   const sections = useMemo(
-    () => SECTIONS.filter(s => (!s.dev || isDev) && (!s.ai || aiEnabled) && (!s.portal || !schoolSite)),
+    () => SECTIONS.filter(s => (!s.dev || isDev) && (!s.ai || aiEnabled) && (!s.integration || !schoolSite)),
     [isDev, aiEnabled, schoolSite],
   )
   const sectionKey = sections.map(s => s.id).join(',')
@@ -284,9 +284,12 @@ export default function SettingsPage() {
 
   useEffect(() => {
     loadMeData()
-    // The school site has no school portal section, so it never asks for the portal's status.
-    if (schoolSite) setPortalLoading(false)
-    else api.portalStatus().then(status => {
+    // The school site has no school portal or Canvas section, so it never asks for their status.
+    if (schoolSite) {
+      setPortalLoading(false)
+      return
+    }
+    api.portalStatus().then(status => {
       setPortalStatus(status)
       if (!status.connected) {
         const saved = localStorage.getItem('ns_hac_url')
@@ -730,104 +733,106 @@ export default function SettingsPage() {
             </Section>
           )}
 
-          {/* Canvas */}
-          <Section id="canvas" title="Canvas" desc="Canvas assignments show in Plan beside your school deadlines.">
-            {showCanvasForm ? (
-              <form className="st-form" onSubmit={e => void handleCanvasConnect(e)}>
-                <p className="st-hint">Get your token: Canvas → Profile → Settings → Approved Integrations → New Access Token</p>
-                <p className="st-hint">When you create the token, set the expiry to <strong>120 days</strong> (the longest we recommend). myFuturely will tell you when your token expires so you can renew it.</p>
-                <div className="t7-fd">
-                  <span id="st-cd-l">School district</span>
-                  <div className="st-dd" ref={districtRef}>
-                    <input
-                      type="text" className="t7-in" autoComplete="off" aria-labelledby="st-cd-l"
-                      placeholder="Search your school district"
-                      value={districtOpen ? districtSearch : (selectedDistrict ?? districtSearch)}
-                      onChange={e => { setDistrictSearch(e.target.value); setDistrictOpen(true); setSelectedDistrict(null) }}
-                      onFocus={() => { setDistrictOpen(true); setDistrictSearch('') }}
-                      onKeyDown={e => { if (e.key === 'Escape') setDistrictOpen(false) }}
-                    />
-                    {districtOpen && (
-                      <div className="st-ddp">
-                        <div className="st-ddl">
-                          {filteredDistricts.length === 0 ? (
-                            <div className="st-ddempty">No districts found. Enter your Canvas URL below.</div>
-                          ) : filteredDistricts.map(d => (
+          {/* Canvas (not on the school site, myfuturely.app) */}
+          {!schoolSite && (
+            <Section id="canvas" title="Canvas" desc="Canvas assignments show in Plan beside your school deadlines.">
+              {showCanvasForm ? (
+                <form className="st-form" onSubmit={e => void handleCanvasConnect(e)}>
+                  <p className="st-hint">Get your token: Canvas → Profile → Settings → Approved Integrations → New Access Token</p>
+                  <p className="st-hint">When you create the token, set the expiry to <strong>120 days</strong> (the longest we recommend). myFuturely will tell you when your token expires so you can renew it.</p>
+                  <div className="t7-fd">
+                    <span id="st-cd-l">School district</span>
+                    <div className="st-dd" ref={districtRef}>
+                      <input
+                        type="text" className="t7-in" autoComplete="off" aria-labelledby="st-cd-l"
+                        placeholder="Search your school district"
+                        value={districtOpen ? districtSearch : (selectedDistrict ?? districtSearch)}
+                        onChange={e => { setDistrictSearch(e.target.value); setDistrictOpen(true); setSelectedDistrict(null) }}
+                        onFocus={() => { setDistrictOpen(true); setDistrictSearch('') }}
+                        onKeyDown={e => { if (e.key === 'Escape') setDistrictOpen(false) }}
+                      />
+                      {districtOpen && (
+                        <div className="st-ddp">
+                          <div className="st-ddl">
+                            {filteredDistricts.length === 0 ? (
+                              <div className="st-ddempty">No districts found. Enter your Canvas URL below.</div>
+                            ) : filteredDistricts.map(d => (
+                              <button
+                                key={d.canvasUrl} type="button" className="st-ddi"
+                                onClick={() => { setSelectedDistrict(`${d.name} (${d.state})`); setCanvasUrl(d.canvasUrl!); setDistrictOpen(false); setDistrictSearch('') }}
+                              >
+                                <span>{d.name}</span><small>{d.state}</small>
+                              </button>
+                            ))}
+                            <div className="st-ddsep" />
                             <button
-                              key={d.canvasUrl} type="button" className="st-ddi"
-                              onClick={() => { setSelectedDistrict(`${d.name} (${d.state})`); setCanvasUrl(d.canvasUrl!); setDistrictOpen(false); setDistrictSearch('') }}
+                              type="button" className="st-ddi alt"
+                              onClick={() => { setSelectedDistrict('Other'); setCanvasUrl(''); setDistrictOpen(false) }}
                             >
-                              <span>{d.name}</span><small>{d.state}</small>
+                              Other. Enter the URL manually
                             </button>
-                          ))}
-                          <div className="st-ddsep" />
-                          <button
-                            type="button" className="st-ddi alt"
-                            onClick={() => { setSelectedDistrict('Other'); setCanvasUrl(''); setDistrictOpen(false) }}
-                          >
-                            Other. Enter the URL manually
-                          </button>
+                          </div>
                         </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-                <label className="t7-fd">
-                  <span>Canvas address</span>
-                  <input type="text" className="t7-in" placeholder="yourschool.instructure.com" value={canvasUrl} onChange={e => setCanvasUrl(e.target.value)} required />
-                </label>
-                <label className="t7-fd">
-                  <span>Access token</span>
-                  <input type="password" className="t7-in" placeholder="Canvas personal access token" value={canvasToken} onChange={e => setCanvasToken(e.target.value)} required autoComplete="off" />
-                </label>
-                {canvasError && <p className="st-bad" role="alert">{canvasError}</p>}
-                <div className="st-btns">
-                  <button type="submit" className="t7-btn pri" disabled={canvasLoading || !canvasUrl.trim() || !canvasToken.trim()}>
-                    {canvasLoading ? 'Connecting' : 'Connect Canvas'}
-                  </button>
-                  <button type="button" className="t7-btn" onClick={closeCanvasForm}>Cancel</button>
-                </div>
-              </form>
-            ) : !canvasChecked ? (
-              <div className="st-row"><div className="st-rl"><div className="st-sk" /><div className="st-sk s" /></div></div>
-            ) : canvasStatus?.connected ? (
-              <>
-                {canvasConnections.map(conn => {
-                  const isCollege = isCollegeIsd(conn.canvasInstanceUrl)
-                  const revoked = conn.syncError === 'TOKEN_REVOKED'
-                  return (
-                    <Row
-                      key={conn.canvasInstanceUrl}
-                      title={conn.canvasUserName ?? conn.canvasInstanceUrl}
-                      desc={`${isCollege ? 'College' : 'High school'}. ${revoked ? 'Your token expired. Disconnect and add a new one.' : conn.lastSynced ? `Synced ${formatRelativeTime(conn.lastSynced)}` : 'Not synced yet'}`}
-                    >
-                      {revoked ? <span className="st-ok warn"><i />Token expired</span> : <span className="st-ok"><i />Connected</span>}
-                      {canvasConnections.length === 1 && (
-                        <button type="button" className="t7-btn" onClick={() => void handleCanvasSync()} disabled={canvasLoading}>{canvasLoading ? 'Syncing' : 'Sync now'}</button>
                       )}
-                      <button type="button" className="t7-btn" onClick={() => void handleCanvasDisconnect(conn.canvasInstanceUrl)} disabled={canvasLoading}>Disconnect</button>
+                    </div>
+                  </div>
+                  <label className="t7-fd">
+                    <span>Canvas address</span>
+                    <input type="text" className="t7-in" placeholder="yourschool.instructure.com" value={canvasUrl} onChange={e => setCanvasUrl(e.target.value)} required />
+                  </label>
+                  <label className="t7-fd">
+                    <span>Access token</span>
+                    <input type="password" className="t7-in" placeholder="Canvas personal access token" value={canvasToken} onChange={e => setCanvasToken(e.target.value)} required autoComplete="off" />
+                  </label>
+                  {canvasError && <p className="st-bad" role="alert">{canvasError}</p>}
+                  <div className="st-btns">
+                    <button type="submit" className="t7-btn pri" disabled={canvasLoading || !canvasUrl.trim() || !canvasToken.trim()}>
+                      {canvasLoading ? 'Connecting' : 'Connect Canvas'}
+                    </button>
+                    <button type="button" className="t7-btn" onClick={closeCanvasForm}>Cancel</button>
+                  </div>
+                </form>
+              ) : !canvasChecked ? (
+                <div className="st-row"><div className="st-rl"><div className="st-sk" /><div className="st-sk s" /></div></div>
+              ) : canvasStatus?.connected ? (
+                <>
+                  {canvasConnections.map(conn => {
+                    const isCollege = isCollegeIsd(conn.canvasInstanceUrl)
+                    const revoked = conn.syncError === 'TOKEN_REVOKED'
+                    return (
+                      <Row
+                        key={conn.canvasInstanceUrl}
+                        title={conn.canvasUserName ?? conn.canvasInstanceUrl}
+                        desc={`${isCollege ? 'College' : 'High school'}. ${revoked ? 'Your token expired. Disconnect and add a new one.' : conn.lastSynced ? `Synced ${formatRelativeTime(conn.lastSynced)}` : 'Not synced yet'}`}
+                      >
+                        {revoked ? <span className="st-ok warn"><i />Token expired</span> : <span className="st-ok"><i />Connected</span>}
+                        {canvasConnections.length === 1 && (
+                          <button type="button" className="t7-btn" onClick={() => void handleCanvasSync()} disabled={canvasLoading}>{canvasLoading ? 'Syncing' : 'Sync now'}</button>
+                        )}
+                        <button type="button" className="t7-btn" onClick={() => void handleCanvasDisconnect(conn.canvasInstanceUrl)} disabled={canvasLoading}>Disconnect</button>
+                      </Row>
+                    )
+                  })}
+                  {canvasConnections.length > 1 && (
+                    <Row title="All Canvas accounts" desc="Pull the latest assignments from every connection.">
+                      <button type="button" className="t7-btn" onClick={() => void handleCanvasSync()} disabled={canvasLoading}>{canvasLoading ? 'Syncing' : 'Sync all'}</button>
                     </Row>
-                  )
-                })}
-                {canvasConnections.length > 1 && (
-                  <Row title="All Canvas accounts" desc="Pull the latest assignments from every connection.">
-                    <button type="button" className="t7-btn" onClick={() => void handleCanvasSync()} disabled={canvasLoading}>{canvasLoading ? 'Syncing' : 'Sync all'}</button>
-                  </Row>
-                )}
-                {canvasConnections.length < 2 && (
-                  <Row title="Add another Canvas account" desc="For example a college or a second school.">
-                    <button type="button" className="t7-btn" onClick={() => setShowCanvasForm(true)} disabled={canvasLoading}>Add Canvas</button>
-                  </Row>
-                )}
-                {canvasError && <div className="st-foot" style={{ justifyContent: 'flex-start' }}><p className="st-bad" role="alert">{canvasError}</p></div>}
-              </>
-            ) : (
-              <Row title="Canvas" desc="Link your Canvas account to bring assignments into Plan automatically.">
-                <span className="st-no">Not connected</span>
-                <button type="button" className="t7-btn" onClick={() => setShowCanvasForm(true)}>Connect</button>
-              </Row>
-            )}
-          </Section>
+                  )}
+                  {canvasConnections.length < 2 && (
+                    <Row title="Add another Canvas account" desc="For example a college or a second school.">
+                      <button type="button" className="t7-btn" onClick={() => setShowCanvasForm(true)} disabled={canvasLoading}>Add Canvas</button>
+                    </Row>
+                  )}
+                  {canvasError && <div className="st-foot" style={{ justifyContent: 'flex-start' }}><p className="st-bad" role="alert">{canvasError}</p></div>}
+                </>
+              ) : (
+                <Row title="Canvas" desc="Link your Canvas account to bring assignments into Plan automatically.">
+                  <span className="st-no">Not connected</span>
+                  <button type="button" className="t7-btn" onClick={() => setShowCanvasForm(true)}>Connect</button>
+                </Row>
+              )}
+            </Section>
+          )}
 
           {/* Appearance */}
           <Section id="appearance" title="Appearance">

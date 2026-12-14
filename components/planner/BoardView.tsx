@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react'
 import type { PlannerItem } from '../../lib/api'
+import { useIsSchoolSite } from '../providers/SiteModeProvider'
 import {
   addDays, classKeyOf, classLabel, fmtClock, fmtMonthDay, fmtShort, isOverdue, startOfDay,
 } from './planUtils'
@@ -39,6 +40,8 @@ function dueLine(item: PlannerItem, now: Date): { text: string; hot: boolean } {
 }
 
 export default function BoardView({ items, now, toggling, onToggle, onDelete, onAdd }: BoardViewProps) {
+  // The school site (myfuturely.app) has no Canvas to link.
+  const schoolSite = useIsSchoolSite()
   const [over, setOver] = useState<ColKey | null>(null)
   const [dragId, setDragId] = useState<number | null>(null)
   const [menuId, setMenuId] = useState<number | null>(null)
@@ -82,7 +85,7 @@ export default function BoardView({ items, now, toggling, onToggle, onDelete, on
     return (
       <section className="t7-panel pl-state" aria-live="polite">
         <h2>No tasks yet</h2>
-        <p>Add your first assignment, or link Canvas from the Canvas menu to bring them in.</p>
+        <p>{schoolSite ? 'Add your first assignment, test or project.' : 'Add your first assignment, or link Canvas from the Canvas menu to bring them in.'}</p>
         <button type="button" className="t7-btn pri" onClick={onAdd}>Add task</button>
       </section>
     )

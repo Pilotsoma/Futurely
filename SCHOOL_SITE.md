@@ -3,8 +3,8 @@
 One codebase and one Vercel project (`futurely-9tgy`) serve two sites. Each
 request's host picks the mode:
 
-| Host | Mode | AI features | School portal (HAC and others) |
-|------|------|-------------|--------------------------------|
+| Host | Mode | AI features | Integrations (school portal, Canvas) |
+|------|------|-------------|--------------------------------------|
 | `myfuturely.ai`, `www.myfuturely.ai` | full | all on | on |
 | `myfuturely.app`, `www.myfuturely.app` | school | none | none |
 
@@ -16,17 +16,18 @@ sign-in, because the auth cookies belong to one host.
 
 ## What the school site has
 
-The school site has no school portal (Home Access Center, PowerSchool,
-ClassLink, Infinite Campus). Students type in their own numbers instead.
+The school site connects to nothing outside myFuturely: no school portal
+(Home Access Center, PowerSchool, ClassLink, Infinite Campus) and no Canvas.
+Students type in their own numbers and tasks instead.
 
 | Page | Full site | School site |
 |------|-----------|-------------|
 | Today (`/dashboard`) | GPA and classes from the portal | GPA the student saved, and a Tools list |
 | Classes / Grades (`/grades`) | portal grades, Canvas, what-if | calculators: weighted average, GPA, final exam grade |
-| Plan (`/planner`) | portal and Canvas work, own tasks | Canvas work and own tasks. Class names come from the GPA calculator |
+| Plan (`/planner`) | Canvas work and own tasks | own tasks only. Class names come from the GPA calculator |
 | My Future (`/colleges`) | chances from the portal GPA | chances from a GPA and SAT the student types in |
 | Tools (`/tools`) | redirects to `/dashboard` | study timer, points to percent, SAT and ACT converter, days until |
-| Settings | School portal section | no portal section. Canvas stays |
+| Settings | School portal and Canvas sections | neither section |
 | Sign up | asks for portal login | email only |
 | Parent dashboard | can add a student by their portal login | adding a student is off, with a note pointing to `.ai` |
 
@@ -57,18 +58,19 @@ ClassLink, Infinite Campus). Students type in their own numbers instead.
   (Canvas, ClassLink, what-if and the rest) to `/grades`. On the full site it
   redirects `/tools` to `/dashboard`.
 - **API, client side:** in school mode `lib/api.ts` refuses `/api/ai/*`, college
-  insights, parent chat, `/api/integrations/grades/*` and
-  `/api/integrations/classlink/*` before any request goes out, so no URL from
-  the school site names an AI or portal path. Pages also skip those calls on
+  insights, parent chat and everything under `/api/integrations/` (school
+  portal, Canvas, auto-sync) before any request goes out, so no URL from the
+  school site names an AI or integration path. Pages also skip those calls on
   the school site (`useIsSchoolSite()`).
 - **API, server side:** `backend/src/middleware/blockInSchoolMode.ts` returns
   403 `NOT_AVAILABLE_ON_SCHOOL_SITE` on `/ai/**` (this covers the agent),
-  `/colleges/:id/insights`, `/parent/students/:id/chat`,
-  `/integrations/grades/**` (HAC, PowerSchool, Infinite Campus),
-  `/integrations/classlink/**` and `/parent/link-student`. It runs before
-  auth. `/roadmap/insights` serves the standard goals and makes no LLM call.
-- **Sync:** `/integrations/auto-sync` still runs on the school site, but only
-  syncs Canvas. It leaves the school portal alone.
+  `/colleges/:id/insights`, `/parent/students/:id/chat`, `/integrations/**`
+  (HAC, PowerSchool, Infinite Campus, ClassLink, Canvas and auto-sync) and
+  `/parent/link-student`. It runs before auth. `/roadmap/insights` serves the
+  standard goals and makes no LLM call.
+- **Assignments:** on the school site `GET /assignments` and `GET /students/me`
+  return only the tasks the student added (`visibleSourceFilter` in
+  `backend/src/constants/assignmentSource.ts`), never work synced from Canvas.
 - **Search:** on the school site, pages carry `noindex`, `robots.txt` disallows
   everything and the sitemap is empty. The manifest drops the AI shortcut and
   the AI wording.
@@ -138,15 +140,17 @@ it.
 - The JavaScript bundles are the same for both sites, so they still contain AI
   wording and `/api/ai` paths as code. That code never runs or renders on the
   school site, and no request to those paths is sent.
-- The privacy policy text (`lib/legalText.ts`) mentions "AI-assisted features"
-  and shows on the school site when the policy is opened. Changing legal text
-  per site is a decision for the owner.
+- The privacy policy text (`lib/legalText.ts`) mentions "AI-assisted features",
+  the school portal and Canvas, and shows on the school site when the policy is
+  opened. Changing legal text per site is a decision for the owner.
 - The support address shown in the app is `support@myfuturely.ai`.
 - Autonomous AI check-ins (dev/admin only) run from cron and do not depend on
   the host.
-- Portal data a student already synced on `.ai` stays in their account. The
-  school site does not show it, and does not delete it. It only refreshes when
-  the student opens `.ai`, because the school site never starts a portal sync.
+- Portal grades and Canvas work a student already synced on `.ai` stay in their
+  account. The school site does not show them, and does not delete them. They
+  only refresh when the student opens `.ai`, because the school site never
+  starts a sync. Canvas due-date reminders, which run from cron, keep coming
+  for a student who connected Canvas on `.ai`.
 - A parent's student detail pages are unchanged on the school site, so a
   parent who linked a student on `.ai` still sees that student's synced grades
   there.
@@ -158,4 +162,4 @@ Chrome resolves `*.localhost` to your machine, so no hosts-file edit is needed:
 - Run `npm run dev`, then open `http://school.localhost:3000` (school) and
   `http://localhost:3000` (full).
 - Or set `SITE_MODE_OVERRIDE=school`, which is ignored in production.
-- Backend tests: `cd backend; npx jest src/routes/__tests__/schoolMode.test.ts src/lib/__tests__/siteMode.test.ts src/integrations/autoSync src/services/__tests__/collegeScoringParity.test.ts`.
+- Backend tests: `cd backend; npx jest src/routes/__tests__/schoolMode.test.ts src/lib/__tests__/siteMode.test.ts src/constants src/services/__tests__/collegeScoringParity.test.ts`.
