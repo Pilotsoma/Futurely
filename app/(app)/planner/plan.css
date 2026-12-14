@@ -142,6 +142,14 @@ html[data-theme="dark"] .pl-menu { border-color: var(--border); box-shadow: var(
 .pl-nd-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; padding: 6px; max-height: 132px; overflow-y: auto; }
 .pl-nd .pl-dl { cursor: pointer; }
 .pl-nd .pl-dl b { -webkit-line-clamp: 1; line-clamp: 1; }
+/* In the month grid, after the last day: label on top, cards below, like a day square. */
+.pl-nd.in-month { grid-template-columns: minmax(0, 1fr); border-bottom: 0; border-top: 1px solid var(--border-2); min-width: 0; }
+.pl-nd.in-month.trail { border-left: 1px solid var(--border-2); height: 112px; overflow: hidden; align-content: start; }
+.pl-nd.in-month .pl-nd-l { padding: 9px 10px 0; font-weight: 600; color: var(--text); }
+.pl-nd.in-month .pl-nd-g { padding: 4px 10px 9px; }
+/* In the last week's leftover squares: one row of cards that scrolls sideways. */
+.pl-nd.in-month.trail .pl-nd-g { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(150px, 1fr); overflow-x: auto; overflow-y: hidden; padding-bottom: 6px; }
+.pl-md.x.fill { display: none; }
 
 /* ── Month ────────────────────────────────────────────────────────────────── */
 .pl-mg { min-width: 700px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
@@ -453,4 +461,9 @@ html[data-theme="dark"] { --gcal: var(--link); }
   .pl-md .pl-dl .t7-mk { display: block; width: 100%; height: 6px; min-height: 0; border-radius: 3px; }
   .pl-md .pl-dl.late .t7-mk { outline: 1.5px solid var(--attn); outline-offset: 1px; }
   .pl-more { justify-self: center; font-size: 10.5px; }
+  .pl-md.x.fill { display: block; }
+  .pl-nd.in-month, .pl-nd.in-month.trail { grid-column: 1 / -1 !important; height: auto; border-left: 0; }
+  .pl-nd.in-month .pl-nd-g, .pl-nd.in-month.trail .pl-nd-g {
+    max-height: 132px; grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); overflow-x: hidden; overflow-y: auto;
+  }
 }

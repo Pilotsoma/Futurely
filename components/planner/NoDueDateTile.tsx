@@ -9,17 +9,20 @@ import { calendarOrder, classKeyOf, classLabel } from './planUtils'
 interface NoDueDateTileProps {
   items: PlannerItem[]
   onOpen: (e: React.SyntheticEvent<HTMLElement>, id: string, target: PopTarget) => void
+  /** Extra class names, e.g. to place it as a cell in the month grid. */
+  className?: string
+  style?: React.CSSProperties
 }
 
 /**
  * Assignments with no due date (Canvas gave none). They belong to no day, so they sit on
- * this tile above the calendar, the same on every week and month.
+ * this tile: above the week grid, and right after the last day in the month grid.
  */
-export default function NoDueDateTile({ items, onOpen }: NoDueDateTileProps) {
+export default function NoDueDateTile({ items, onOpen, className, style }: NoDueDateTileProps) {
   if (items.length === 0) return null
   const sorted = [...items].sort(calendarOrder)
   return (
-    <div className="pl-nd" role="group" aria-label={`No due date, ${items.length}`}>
+    <div className={`pl-nd${className ? ` ${className}` : ''}`} style={style} role="group" aria-label={`No due date, ${items.length}`}>
       <div className="pl-nd-l">No due date</div>
       <div className="pl-nd-g">
         {sorted.map(item => (
