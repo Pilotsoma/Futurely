@@ -515,9 +515,6 @@ export default function GradesTab() {
     }
   }), [courses])
 
-  const avgs = rows.map(r => r.avg).filter(Number.isFinite)
-  const overall = avgs.length ? avgs.reduce((s, n) => s + n, 0) / avgs.length : null
-
   if (loading) return <ClSkeleton rows={7} label="Opening grades" />
 
   const control = availablePeriods.length > 0 ? (
@@ -647,7 +644,6 @@ export default function GradesTab() {
           <div className="cg-rail">
             <div className="cg-rail-h">
               <span>{rows.length} {rows.length === 1 ? 'class' : 'classes'}</span>
-              {overall !== null ? <span>Average <b className="cl-num">{round1(overall)}</b></span> : null}
             </div>
             <div className="cg-rail-l" role={wide ? 'tablist' : undefined} aria-orientation={wide ? 'vertical' : undefined} aria-label="Classes">
               {rows.map((r, i) => {
