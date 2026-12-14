@@ -199,9 +199,9 @@ Section heights below are scroll distances for pinned sections (`end: "+=X"`). T
 
 ### Scene 4: Rising (pinned, `+=200%`)
 - The camera tilts up off the path and climbs. There is no image sequence for this scene. It's built from layers (`RiseSea.tsx`):
-  - **Cut-out clouds** (`clouds/cloud-1.webp`, one image reused at different sizes, positions and opacities, some mirrored) start coming down from above during Scene 3's exit and drift down past the camera at different speeds: big near ones fast and lightly blurred, small far ones slow. Each fades out as it goes. They cross-fade to the cream version (`clouds/cloud-1-warm.webp`) as the sky turns peach.
+  - **Cut-out clouds** (`clouds/cloud-1.webp`, one image reused at different sizes, positions and opacities, some mirrored) start coming down from above during Scene 3's exit and drift down past the camera at different speeds: big near ones fast and lightly blurred, small far ones slow. Each fades out as it goes. They stay white all the way up (the cream `-warm` versions were dropped on 2026-12-13, when the sky stopped ending on peach), each with a soft oval fade and a faint halo so it sits in the sky.
   - **The cloud sea** (`clouds-above-back.webp`) rises from below the screen through the second half of the climb and lands exactly in its Scene 5 position.
-- **Sky color:** scrub from the desk's dark tone through deep dawn blues to the pale peach at the top of `clouds-above-back.webp` (`--dawn-0` → `--rise-1` … `--rise-5` → `--sky-peach`). No grey or slate tones.
+- **Sky color:** scrub from the desk's dark tone through deep dawn blues to the time-of-day light blue (`--dawn-0` → `--rise-1` … `--rise-4` → `--day-top`, see `daypart.css`). No grey or slate tones. (Until 2026-12-13 it ended on the photo's peach, `--sky-peach`.)
 - **One line of text, mid-climb, centered-left, `h2`, `--snow`:**
   > It gets clearer from up here.
   It reveals at 30% and fades out from 63% to 69% (was 35% and 57–65%; lengthened at your request, so it's fully shown for about 0.6 of a screen more scrolling). It's gone before the nav switches to ink at 69.5%. The clouds thin out around it while it's on screen (now 25–70%).
@@ -209,7 +209,7 @@ Section heights below are scroll distances for pinned sections (`end: "+=X"`). T
 
 ### Scene 5: Above the clouds (features, each pinned `+=85%`; was `+=120%`, shortened at your request)
 - **Background, built in layers for real depth** (the technique premium "floating on clouds" sites use):
-  1. `--sun-0` cream sky with a soft `--sun-1` horizon glow (CSS).
+  1. The time-of-day light-blue sky (`--day-top`), with a horizon glow (CSS, oklab): pale blue-white, a faint blush at the horizon, then the cloud sea's own tone. (Was `--sun-0` cream with a `--sun-1` gold glow until 2026-12-13.)
   2. `/assets/clouds-above-back.webp`: distant sea of clouds, moves slowly (`yPercent` about -10 across the scene).
   3. **The feature screenshot**, sitting *between* the cloud layers.
   4. `/assets/clouds-above-front.webp`: transparent cloud wisps in front, moving faster (`yPercent` about -35), that **overlap the bottom 15–25% of the screenshot**, so it looks like it's rising out of the clouds rather than sitting on a photo.
@@ -226,6 +226,14 @@ Section heights below are scroll distances for pinned sections (`end: "+=X"`). T
      > Every deadline and next move, in order, before it sneaks up on you.
 
 - **Screenshots to capture:** Classes page (feature 1), My Future → Colleges (feature 2), Plan (feature 3), using the demo account. Log in only once.
+- **Ambient sky motion (Scenes 5 and 7, added 2026-12-13, `skyAmbient.ts`):** slow and subtle, so the sky feels alive while the reader rests. Only while the sky scenes are on screen, paused while the tab is hidden, transform and opacity only, and off entirely with reduced motion.
+  - **Clouds:** the cloud sea sways sideways ±28px over 56s (about 1px/s); the front wisps sway the other way, ±40px over 40s (2px/s), for depth. Sine back-and-forth, so the loop never jumps. The photo is drawn 72px wider than the screen (`--sea-slack`) so no edge shows.
+  - **Floating:** the screenshot bobs ±4px over 6s (sine), as if resting on air.
+  - **Light:** the horizon glow breathes, a near-white band at the horizon between opacity 0.02 and 0.14 (±6% around 0.08) over 12s. A very faint, wide, skewed sunbeam (peak opacity 0.10) sweeps across once every 25s.
+  - **Paper airplane** (`PaperPlane.tsx`): an SVG plane in the cream paper of Scene 3's objects (light near wing, shaded far wing and keel, a centre crease, a soft drop shadow). It glides across the upper sky every 30–40s at random, in either direction, at about 130px/s, on a gentle sine rise and dip with a slight overall climb or descent. It pitches with the path and banks where the path turns, and fades in and out at the screen's edges. A faint trail of 14 short dashes on its recent path fades behind it. Only ever one plane.
+  - **Click the plane** (easter egg, your request): it does one loop-the-loop (34px radius, 1.1s) up and over from where it is, then speeds off the way it was heading with a small climb (0.9s), and the next flight keeps its usual 30–40s schedule. It has a slightly larger invisible hit area, since it's small and moving. The layer around it lets every other click through, and the plane is hidden when it isn't flying. It isn't keyboard-focusable: it's decorative (`aria-hidden`), and nothing depends on it.
+  - **The plane never crosses text or the screenshot.** At launch it picks a height in the clear band between the nav and the highest visible headline, body, screenshot or footer (22px clear of each). If there's no such band, it waits 6s and tries again. During the flight it checks for overlap every 8 frames, so if a scroll or a leaving feature moves something into its way, it fades out over 0.5s and the next flight is scheduled. The first flight comes 7–11s after entering the sky.
+  - **One clock for every copy.** The cloud photo exists three times (Scene 4's rising sea, Scene 5, Scene 7), and the page crossfades between them. Each motion drives all three copies with the same tween, so the handoffs stay seamless whenever the motion is paused.
 
 ### Scene 6: Proof
 - **Skipped.** No real testimonials or numbers exist. Do not build this section.
@@ -237,7 +245,7 @@ Section heights below are scroll distances for pinned sections (`end: "+=X"`). T
   > Different view.
   `display` size, `--ink`, line reveal.
 - **Below:** primary pill button "Start your plan →" linking to `/login?mode=signup`.
-- **Under the button:** one quiet line, `label` size, `--ink-soft`, built from the app's existing privacy promises, e.g. "We never sell your data. Delete your account anytime." No privacy section.
+- **Under the button:** nothing. (The privacy line, "We never sell your data. Delete your account anytime.", was removed on 2026-12-13 at your request.) No privacy section.
 - **Footer:** one minimal row, `label` size, `--ink-soft`: wordmark left; one "Contact" link right (`mailto:support@myfuturely.ai`). There are no Privacy or Terms pages, so leave them out. No four-column footer, no newsletter box, no social icon row.
 
 ---
@@ -257,7 +265,7 @@ All visuals share one look: **cinematic, photographic, natural light, shallow de
 | File | What it is |
 |---|---|
 | `desk-night.webp` | **Delivered.** The desk at night: lamp and laptop on the right (laptop about 66% across, 45% down), dark space on the left for the headline. 2560×1440. Scenes 1–2. |
-| `clouds/cloud-1.webp`, `clouds/cloud-1-warm.webp` | One transparent cut-out cloud, white and cream, reused for all of Scene 4's drifting clouds. |
+| `clouds/cloud-1.webp` (and `-2`, `-3`) | Transparent cut-out clouds, reused for all of Scene 4's drifting clouds. The cream `-warm` versions are no longer used (since 2026-12-13); the files are still in `public/`. |
 | `clouds-above-back.webp` | Wide sea of clouds at sunrise, seen from above, with no foreground wisps. 2560px wide. Scenes 4, 5 and 7, and the login page. |
 | `clouds-above-front.webp` | Transparent PNG/WebP of soft cloud wisps only (alpha background), to sit in front of the screenshots. 2560px wide. |
 | `ui/*.png` | Real app screenshots (you capture these, section 7, Scene 5). |
@@ -389,7 +397,7 @@ The `/login` page (log in and sign up modes) must match the new landing page. It
 
 ## Progress
 
-_Updated at every stop. Last update: 2026-12-12, after the real hero photo (desk push-in) and the sunrise ending. Phases 4 and 5 are done for desktop. Mobile is still on hold._
+_Updated at every stop. Last update: 2026-12-13, after the light-blue sky, the seamless sky pass and the ambient sky motion. Phases 4 and 5 are done for desktop. Mobile is still on hold._
 
 All work is on `landing-redesign` as uncommitted changes. Nothing is committed or pushed. The unrelated uncommitted changes already in the repo (`today.css`, `globals.css`, `v7.css`, `nextstep-mobile/`) are untouched.
 
@@ -547,6 +555,13 @@ All work is on `landing-redesign` as uncommitted changes. Nothing is committed o
     - Tab reaches "Start your plan" mid-page.
     - No console errors. Typecheck and lint clean.
 
+- **2026-12-13, light blue and the sky:**
+  - **Time-of-day blues** (`daypart.ts`, `daypart.css`): the light sections (Scenes 5–7) and the login page use the app's light blues, set by the hour on the same boundaries as the dashboard greeting (morning, afternoon, evening from 5 PM, night from 9 PM). Dark text keeps at least 4.5:1 on each.
+  - **Accent blue** `#A8C8FF` on the dark scenes: the logo, the Start your plan pill, one word per hero line, the latest GPA dot, and the transcript thread that becomes Scene 3's path. On the light sections the pill is the app's `#1D5BDC` with white text.
+  - **Seamless sky:** the photo's own warm sky and its hard horizon line are no longer used. Only its cloud sea shows, feathered in over 16% of its height (`--sea-mask`), over one oklab horizon gradient that rides with it. The earlier colour-blend tint and Scene 4's dawn-blue "bridge" are gone (they made the seam and the grey band). Checked at 1440, 1920, 2560×1080 and 390 wide, and in the static layout.
+  - **Hero:** "11:47 PM" removed; the desk photo is drawn at 1.3× and shifted left by 6% of its width (`PHOTO_ZOOM`, `PHOTO_SHIFT` in `laptop.ts`, matching `--photo-zoom`, `--photo-shift`), so the laptop sits nearer the middle. The laptop screen and the push-in follow it.
+  - **Ambient sky motion** (spec, Scene 5): checked at 1440×900. Measured over 16s: sea about 1.4px/s at mid-swing, wisps about 3px/s the other way, bob ±4px over 6s, breath 0.02–0.14 over 12s, one beam sweep. The plane flew at y 160–200 over the first feature and y 122–189 over the ending ("Same student." starts at 220). Everything froze with the tab hidden and when scrolled back into Scene 4 (the plane is removed there). With reduced motion the layers aren't displayed and nothing is transformed. No console errors. With the GPU on (Apple M1), frame times in the sky were the same running as paused (median 16.7ms, 95th percentile 18.7ms), and 30s in the sky with plane flights had no long tasks.
+
 ### Next
 - **Your review** of the whole page in the browser, with and without reduced motion.
 - **The demo account’s real-looking Canvas data** (see open issues), if you want it gone from the app as well as from the landing page.
@@ -554,6 +569,8 @@ All work is on `landing-redesign` as uncommitted changes. Nothing is committed o
 - **`clouds-above-front.webp`** when it arrives, then a timing pass for Scene 5's wisps.
 
 ### Open issues and deviations
+- **Ambient plane on short or narrow screens:** it only flies when there's a clear band of sky above the text, so on screens where the headline sits high (some mobile sizes), flights are often skipped. Mobile is on hold, so this wasn't tuned.
+- **Ambient motion inside Scene 4:** the rising sea's copy of the glow and beam is driven by the same tweens but frozen outside Scenes 5–7, so during the climb it shows whatever state the light was last in. Both are faint, so it doesn't show.
 - **Scrollbar dragging isn't speed-capped.** It's native, and capping it would mean fighting the pointer. The entrances that play at their own speed still complete when it's used, and snapping waits until the pointer is released.
 - **Home/End jump** straight to the top or bottom instead of travelling there at the capped speed.
 - **A very hard flick is partly dropped.** Anything beyond half a viewport over the cap is dropped rather than played back later, which would have kept the page moving after the reader stopped.

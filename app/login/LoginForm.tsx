@@ -10,6 +10,8 @@ import { api, ApiError } from '../../lib/api'
 import { setWebLogin } from '../../lib/authState'
 import { SORTED_ISD_LIST, type ISDEntry } from '../../lib/isds'
 import { generalSans } from '../_landing/font'
+import { applyDaypart } from '../_landing/daypart'
+import '../_landing/daypart.css'
 import './login.css'
 
 type Mode = 'login' | 'register-student' | 'register-parent' | 'register-teacher'
@@ -20,6 +22,8 @@ const BASE = process.env.NEXT_PUBLIC_API_URL ?? ''
 export default function LoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
+  // The panel's blue follows the time of day; page.tsx sets it before paint on a full load.
+  useEffect(() => { applyDaypart() }, [])
   // /login?mode=signup (the landing page's "Start your plan") opens straight into student sign-up.
   const [mode, setMode] = useState<Mode>(() => searchParams.get('mode') === 'signup' ? 'register-student' : 'login')
   const [registerStep, setRegisterStep] = useState<RegisterStep>('form')
@@ -386,7 +390,7 @@ export default function LoginForm() {
         <p className="lg-art__line lg-h3">{artLine}</p>
       </div>
 
-      {/* Right: the form on the cream panel. */}
+      {/* Right: the form on the blue panel. */}
       <main className="lg-panel">
         <div className="lg-form">
           <Link href="/" className="lg-wordmark">myFuturely</Link>

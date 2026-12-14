@@ -1,8 +1,9 @@
 /**
  * Where the laptop's display is in desk-night.webp, and the HTML browser window that sits on it.
  *
- * The photo is 16:9 and cover-fitted to the hero, so a point at (x, y) in it (fractions of the photo)
- * is at stage (w/2 + (x − 0.5)·imgW, h/2 + (y − 0.5)·imgH). The display was measured on the 3840×2160
+ * The photo is 16:9, cover-fitted to the hero, enlarged by PHOTO_ZOOM and shifted left by PHOTO_SHIFT of its
+ * width, so a point at (x, y) in it (fractions of the photo) is at stage
+ * (w/2 − PHOTO_SHIFT·imgW + (x − 0.5)·imgW, h/2 + (y − 0.5)·imgH). The display was measured on the 3840×2160
  * file: x 2252–2824, y 774–1132 (16:10, edges vertical within 1px, so no perspective is needed).
  *
  * The window is laid out at a "design" size (large enough that, zoomed to full size, it covers the whole
@@ -10,6 +11,13 @@
  * (640×492, same type and rules), so the push-in can land the page on the sheet pixel for pixel.
  */
 export const PHOTO_RATIO = 16 / 9
+/** The photo is drawn this much larger than a plain cover-fit, centred, so the laptop reads bigger.
+ *  Must match --photo-zoom in landing.css. */
+export const PHOTO_ZOOM = 1.3
+/** ...and shifted left by this share of its width, which brings the laptop (65% across the photo) towards
+ *  the middle of the screen. Must match --photo-shift in landing.css. At PHOTO_ZOOM ≥ 1.3 the photo still
+ *  covers the right edge on every screen shape (it needs imgW × (0.5 − shift) ≥ stageW / 2). */
+export const PHOTO_SHIFT = 0.06
 export const DISPLAY = { x0: 2252 / 3840, x1: 2824 / 3840, y0: 774 / 2160, y1: 1132 / 2160 }
 const DISPLAY_RATIO = (2824 - 2252) / (1132 - 774)
 
@@ -38,9 +46,9 @@ export interface ScreenGeometry {
 }
 
 export function screenGeometry(stageW: number, stageH: number): ScreenGeometry {
-  const imgW = Math.max(stageW, stageH * PHOTO_RATIO)
+  const imgW = Math.max(stageW, stageH * PHOTO_RATIO) * PHOTO_ZOOM
   const imgH = imgW / PHOTO_RATIO
-  const left = stageW / 2 + (DISPLAY.x0 - 0.5) * imgW
+  const left = stageW / 2 - PHOTO_SHIFT * imgW + (DISPLAY.x0 - 0.5) * imgW
   const top = stageH / 2 + (DISPLAY.y0 - 0.5) * imgH
   const width = (DISPLAY.x1 - DISPLAY.x0) * imgW
   const designW = Math.max(MIN_DESIGN_W, stageW * COVER_X, (stageH + COVER_Y_PX) * DISPLAY_RATIO)

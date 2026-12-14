@@ -1,0 +1,9 @@
+/* The app's light blues for the landing page's light sections and the login page, set by the time of
+   day (daypart.ts puts data-lp-daypart on <html>). --day-top is the sky, --day-low the pale panel and
+   haze, --day-glow the horizon glow (RGB). Text there is --ink-soft or darker, which keeps at least
+   4.5:1 on --day-top, and login's error, warning and success colours keep it on --day-low.
+   Afternoon is the default. */
+.lp, .lg { --day-top: #BDD6FF; --day-low: #E4EDFF; --day-glow: 200 219 255; }
+html[data-lp-daypart="morning"] :is(.lp, .lg) { --day-top: #D6E6FF; --day-low: #F2F6FF; --day-glow: 228 237 255; }
+html[data-lp-daypart="evening"] :is(.lp, .lg) { --day-top: #B6CCF6; --day-low: #DDE6FA; --day-glow: 190 207 244; }
+html[data-lp-daypart="night"] :is(.lp, .lg)   { --day-top: #B0C6F2; --day-low: #D6DFF4; --day-glow: 176 196 236; }

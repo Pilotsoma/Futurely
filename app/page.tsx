@@ -4,6 +4,8 @@ import { generalSans } from './_landing/font'
 import Landing from './_landing/Landing'
 import { LANDING_ASSETS, type AssetFlags } from './_landing/assets'
 import { STATIC_SCRIPT } from './_landing/staticMode'
+import { DAYPART_SCRIPT } from './_landing/daypart'
+import './_landing/daypart.css'
 import './_landing/landing.css'
 
 // Without JavaScript nothing would reveal the hidden starting states, so show them.
@@ -22,8 +24,8 @@ export default function LandingPage() {
     <>
       {/* The hero photo is the first thing on screen, so fetch it before anything else. */}
       <link rel="preload" as="image" href={LANDING_ASSETS.deskNight} fetchPriority="high" />
-      {/* Sets html.lp-static before the page paints, so the static layout never flashes the animated one. */}
-      <script dangerouslySetInnerHTML={{ __html: STATIC_SCRIPT }} />
+      {/* Sets html.lp-static and the time-of-day blue before the page paints, so neither flashes. */}
+      <script dangerouslySetInnerHTML={{ __html: STATIC_SCRIPT + DAYPART_SCRIPT }} />
       <noscript><style>{NOSCRIPT_CSS}</style></noscript>
       <Landing fontClass={generalSans.variable} assets={assets} />
     </>

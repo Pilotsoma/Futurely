@@ -43,9 +43,8 @@ export default function ScenePath() {
             <svg className="s-path__svg">
               <defs>
                 <linearGradient id="lp-path-color" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0" style={{ stopColor: 'var(--lamp)' }} />
-                  <stop offset="0.35" style={{ stopColor: 'var(--lamp)' }} />
-                  <stop offset="1" style={{ stopColor: 'var(--dawn-2)' }} />
+                  <stop offset="0" style={{ stopColor: 'var(--accent)' }} />
+                  <stop offset="1" style={{ stopColor: 'var(--accent)' }} />
                 </linearGradient>
               </defs>
               <path className="s-path__line" pathLength={1} stroke="url(#lp-path-color)" />

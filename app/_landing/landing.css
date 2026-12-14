@@ -27,11 +27,23 @@
   --rise-4: #B9D7EE;
   --rise-5: #F1ECE0;
   --sky-peach: #EDE1CB;
+  /* The light sections (Scenes 5–7) use --day-top, --day-low and --day-glow from daypart.css. */
   /* Ink */
   --ink: #12141A;
   --ink-soft: #4A4F5C;
   --snow: #F4F1EA;
   --snow-soft: #A7A9B0;
+  /* The app's light blue, for accents on the dark scenes (logo, Start your plan, a word per hero line,
+     the latest GPA dot, and the thread that becomes Scene 3's path).
+     A fixed shade, not the time-of-day one: the morning blue is too close to white to stand out at night. */
+  --accent: #A8C8FF;
+  /* The horizon (Scenes 4–7): a faint blush where the sky meets the cloud sea, and the cloud sea's own
+     tone sampled from clouds-above-back.webp just under its horizon, so the photo dissolves into it. */
+  --blush: #F3D6E1;
+  --sea-top: #E9E6E0;
+  /* The app's primary blue, for the same button on the light-blue sections (white text: 5.9:1). */
+  --accent-deep: #1D5BDC;
+  --accent-deeper: #143A9E;
 
   --sky: var(--night-0);
   --gutter: 8vw;
@@ -90,26 +102,27 @@ html:has(.lp) body { background: #0B0C10; }
 }
 /* Left and width are inline (RiseSea's CLOUDS); GSAP moves the wrapper, the art inside is mirrored or blurred. */
 .lp-rise__cloud { position: absolute; top: 0; will-change: transform, opacity; }
-.lp-rise__art { position: relative; }
-/* cloud-1's base is a straight soft band; the ellipse rounds off its ends so it never reads as a strip.
-   The upper silhouette sits well inside the opaque part. */
-.lp-rise__art--1 { mask-image: radial-gradient(60% 75% at 50% 32%, #000 62%, transparent 100%); }
-/* cloud-2's dense right side ends in a feathered oval that runs into the image edge (up to 20% alpha in the
-   last column). A long fade from just past the middle dissolves it into haze, so it never reads as a cut. */
-.lp-rise__art--2 { mask-image: linear-gradient(90deg, #000 55%, transparent 97%); }
-.lp-rise__art img { display: block; width: 100%; height: auto; }
-.lp-rise__art .lp-rise__warm { position: absolute; inset: 0; opacity: 0; }
-/* Dawn-blue glow that rises with the sea, just above and under the photo's faded top edge. Without it
-   the photo's peach sky fades straight into the deep blue and the mix reads grey; with it the edge goes
-   blue → light blue → peach. It ends under the opaque photo, so it has no lower edge of its own, and
-   RiseSea fades it out before the handoff, where the sky has turned peach. */
-.lp-rise__bridge {
-  --w: max(100vw, 125vh);
-  position: absolute; left: 0; right: 0;
-  top: calc(52% - 0.338 * var(--w) / 1.5 - 34vh);
-  height: calc(34vh + 0.26 * var(--w) / 1.5);
-  background: linear-gradient(180deg, transparent, var(--rise-3) 48%, var(--rise-4) 78%);
+/* A faint halo of the same light around each cloud, so it sits in the sky rather than on it.
+   A gradient, not a blur filter, so it costs nothing as the cloud moves. */
+.lp-rise__cloud::before {
+  content: ''; position: absolute; inset: -28% -14%; pointer-events: none;
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0.07) 45%, rgb(255 255 255 / 0.02) 75%, transparent);
 }
+.lp-rise__art { position: relative; }
+/* cloud-1's base is a straight soft band; a long, eased ellipse fades its ends and its base so it never
+   reads as a strip or a cut. The upper silhouette sits well inside the opaque part. */
+.lp-rise__art--1 {
+  -webkit-mask-image: radial-gradient(64% 70% at 50% 36%, #000 40%, rgb(0 0 0 / 0.8) 56%, rgb(0 0 0 / 0.5) 70%, rgb(0 0 0 / 0.22) 84%, rgb(0 0 0 / 0.06) 94%, transparent 100%);
+  mask-image: radial-gradient(64% 70% at 50% 36%, #000 40%, rgb(0 0 0 / 0.8) 56%, rgb(0 0 0 / 0.5) 70%, rgb(0 0 0 / 0.22) 84%, rgb(0 0 0 / 0.06) 94%, transparent 100%);
+}
+/* cloud-2's dense right side ends in a feathered oval that runs into the image edge (up to 20% alpha in the
+   last column). An eased oval fade dissolves it into haze on every side, so no edge reads as a straight cut. */
+.lp-rise__art--2 {
+  -webkit-mask-image: radial-gradient(58% 70% at 34% 54%, #000 26%, rgb(0 0 0 / 0.78) 46%, rgb(0 0 0 / 0.48) 62%, rgb(0 0 0 / 0.2) 78%, rgb(0 0 0 / 0.05) 90%, transparent 100%);
+  mask-image: radial-gradient(58% 70% at 34% 54%, #000 26%, rgb(0 0 0 / 0.78) 46%, rgb(0 0 0 / 0.48) 62%, rgb(0 0 0 / 0.2) 78%, rgb(0 0 0 / 0.05) 90%, transparent 100%);
+}
+.lp-rise__art--3 { -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent); mask-image: radial-gradient(closest-side, #000 72%, transparent); }
+.lp-rise__art img { display: block; width: 100%; height: auto; }
 .lp main { position: relative; z-index: 1; }
 .lp-grain {
   position: fixed; inset: -50%; z-index: 60; pointer-events: none; opacity: 0.04;
@@ -126,11 +139,12 @@ html:has(.lp) body { background: #0B0C10; }
 .lp-pill__arrow { display: inline-block; transition: transform 0.3s var(--ease-out); }
 .lp-pill:hover { transform: scale(1.02); }
 .lp-pill:hover .lp-pill__arrow { transform: translateX(4px); }
-.lp-pill--dark, .lp-nav[data-tone="dark"] .lp-pill--auto { background: var(--snow); color: var(--ink); }
-.lp-pill--light, .lp-nav[data-tone="light"] .lp-pill--auto { background: var(--ink); color: var(--snow); }
+.lp-pill--dark, .lp-nav[data-tone="dark"] .lp-pill--auto { background: var(--accent); color: var(--ink); }
+.lp-pill--light, .lp-nav[data-tone="light"] .lp-pill--auto { background: var(--accent-deep); color: #FFFFFF; }
+.lp-pill--light:hover, .lp-nav[data-tone="light"] .lp-pill--auto:hover { background: var(--accent-deeper); }
 /* The ring takes the pill's own fill, which is the colour that stands out from the scene behind it. */
-.lp-pill--dark:focus-visible, .lp-nav[data-tone="dark"] .lp-pill--auto:focus-visible { outline-color: var(--snow); }
-.lp-pill--light:focus-visible, .lp-nav[data-tone="light"] .lp-pill--auto:focus-visible { outline-color: var(--ink); }
+.lp-pill--dark:focus-visible, .lp-nav[data-tone="dark"] .lp-pill--auto:focus-visible { outline-color: var(--accent); }
+.lp-pill--light:focus-visible, .lp-nav[data-tone="light"] .lp-pill--auto:focus-visible { outline-color: var(--accent-deeper); }
 
 /* ── Nav (section 6) ────────────────────────────────────────────────────────── */
 .lp-nav {
@@ -141,7 +155,8 @@ html:has(.lp) body { background: #0B0C10; }
   transition: color 0.4s ease;
 }
 .lp-nav[data-tone="light"] { color: var(--ink); }
-.lp-nav__mark { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+.lp-nav__mark { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; transition: color 0.4s ease; }
+.lp-nav[data-tone="dark"] .lp-nav__mark { color: var(--accent); }
 .lp-nav__links { display: flex; align-items: center; gap: 32px; }
 .lp-nav__link { font-size: 15px; font-weight: 500; padding: 12px 0; }
 .lp-nav__link:hover { opacity: 0.72; }
@@ -167,19 +182,28 @@ html:not(.lp-debug) .lp :is(.lp-ph__file, .lp-ph__note, .s-feat__asset) { displa
 
 /* The night desk photo (desk-night.webp, 16:9), cover-fitted. --img-w/--img-h are its rendered size (set from
    the frame by laptop.ts; the fallbacks are the same formula), so a point at (x, y) in the photo sits at
-   50% + (x − 0.5) × --img-w across and 50% + (y − 0.5) × --img-h down. */
+   --img-cx + (x − 0.5) × --img-w across and 50% + (y − 0.5) × --img-h down. */
 .s-desk__media, .s-desk__frame, .s-desk__zoom, .s-desk__ui, .s-desk__photo { position: absolute; inset: 0; width: 100%; height: 100%; }
-.s-desk__frame { --img-w: max(100vw, 177.78vh); --img-h: max(56.25vw, 100vh); overflow: hidden; background: var(--night-0); }
+.s-desk__frame {
+  --photo-zoom: 1.3;    /* = PHOTO_ZOOM in laptop.ts: drawn larger than a plain cover-fit... */
+  --photo-shift: 0.06;  /* = PHOTO_SHIFT: ...and moved left by this share of its width, so the laptop sits nearer the middle */
+  --img-cx: calc(50% - var(--photo-shift) * var(--img-w)); /* the photo's centre, across */
+  --img-w: calc(max(100vw, 177.78vh) * var(--photo-zoom)); --img-h: calc(max(56.25vw, 100vh) * var(--photo-zoom));
+  overflow: hidden; background: var(--night-0);
+}
 /* Both layers get the same push-in transform (deskTimeline.ts), origin top-left. The photo layer is a
    composited bitmap; the screen layer is not, so its text re-rasterises sharp as it grows. */
 .s-desk__zoom, .s-desk__ui { transform-origin: 0 0; }
 .s-desk__zoom { will-change: transform; }
 .s-desk__ui { pointer-events: none; }
-.s-desk__photo { display: block; object-fit: cover; }
+.s-desk__photo {
+  display: block; object-fit: cover;
+  left: calc(var(--img-cx) - var(--img-w) / 2); top: calc(50% - var(--img-h) / 2); width: var(--img-w); height: var(--img-h);
+}
 /* The lamp's light on the wall behind the laptop, breathing very slightly (SceneDesk.tsx). */
 .s-desk__lamp {
   position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
-  background: radial-gradient(calc(0.2 * var(--img-w)) calc(0.3 * var(--img-h)) at calc(50% + 0.14 * var(--img-w)) calc(50% - 0.2 * var(--img-h)),
+  background: radial-gradient(calc(0.2 * var(--img-w)) calc(0.3 * var(--img-h)) at calc(var(--img-cx) + 0.14 * var(--img-w)) calc(50% - 0.2 * var(--img-h)),
     rgba(233, 168, 103, 0.14), rgba(233, 168, 103, 0.04) 55%, transparent 75%);
 }
 
@@ -237,14 +261,14 @@ html:not(.lp-debug) .lp :is(.lp-ph__file, .lp-ph__note, .s-feat__asset) { displa
 /* The screen's light on the bezel and the wall around it, very faint. */
 .scr-glow {
   position: absolute; pointer-events: none; mix-blend-mode: screen;
-  left: calc(50% + 0.0365 * var(--img-w)); top: calc(50% - 0.226 * var(--img-h));
+  left: calc(var(--img-cx) + 0.0365 * var(--img-w)); top: calc(50% - 0.226 * var(--img-h));
   width: calc(0.25 * var(--img-w)); height: calc(0.33 * var(--img-h));
   background: radial-gradient(closest-side, rgba(214, 204, 186, 0.09), rgba(214, 204, 186, 0.03) 60%, transparent);
 }
 /* One sticky note on the lower bezel (just below the display's edge, so it never shows in the zoomed-in
    frame), in the same lamp light: no brighter than the wall behind the laptop. */
 .scr-note {
-  position: absolute; left: calc(50% + 0.094 * var(--img-w)); top: calc(50% + 0.0248 * var(--img-h));
+  position: absolute; left: calc(var(--img-cx) + 0.094 * var(--img-w)); top: calc(50% + 0.0248 * var(--img-h));
   width: calc(0.0122 * var(--img-w)); height: calc(0.0122 * var(--img-w));
   display: flex; align-items: center; justify-content: center; text-align: center;
   padding: calc(0.001 * var(--img-w)); box-sizing: border-box;
@@ -258,8 +282,8 @@ html:not(.lp-debug) .lp :is(.lp-ph__file, .lp-ph__note, .s-feat__asset) { displa
   /* Never lower than the scroll cue's top (28px + cue ≈ 106px) plus breathing room. */
   position: absolute; left: var(--gutter); right: var(--gutter); bottom: max(12vh, 180px); z-index: 2;
 }
-.s-desk__time { color: var(--lamp); margin-bottom: 22px; font-variant-numeric: tabular-nums; }
 .lp-hero-line { display: block; white-space: nowrap; }
+.lp-hero-word { color: var(--accent); }
 
 .s-desk__cue {
   position: absolute; left: 50%; bottom: 28px; z-index: 2; transform: translateX(-50%);
@@ -321,7 +345,7 @@ html:not(.lp-debug) .lp :is(.lp-ph__file, .lp-ph__note, .s-feat__asset) { displa
 .tx__thread {
   position: absolute; left: var(--tx-pad-x); right: var(--tx-pad-x);
   top: calc(var(--tx-head) + var(--row-h) * var(--thread-row) - 2px);
-  height: 2px; background: var(--lamp); opacity: 0; transform-origin: 0 50%;
+  height: 2px; background: var(--accent); opacity: 0; transform-origin: 0 50%;
 }
 
 /* Scene 2 copy */
@@ -345,7 +369,7 @@ html:not(.lp-debug) .lp :is(.lp-ph__file, .lp-ph__note, .s-feat__asset) { displa
   stroke-dasharray: 1;
 }
 .insight__dot { fill: var(--night-0); stroke: var(--snow); stroke-width: 2; vector-effect: non-scaling-stroke; }
-.insight__dot:last-of-type { fill: var(--lamp); stroke: var(--lamp); }
+.insight__dot:last-of-type { fill: var(--accent); stroke: var(--accent); }
 .insight__value { position: absolute; width: 0; height: 0; }
 .insight__gpa {
   position: absolute; left: 0; bottom: 12px; transform: translateX(-50%);
@@ -568,7 +592,7 @@ html:not(.lp-static) .s-path__camera { mask-image: linear-gradient(180deg, trans
 /* Gold haze along the horizon, where the cloud sea meets the sky. */
 .s-feat__glow {
   position: absolute; inset: 0; pointer-events: none;
-  background: radial-gradient(130% 46% at 50% 60%, rgba(246, 221, 180, 0.9), rgba(246, 221, 180, 0.4) 50%, rgba(246, 221, 180, 0) 78%);
+  background: radial-gradient(130% 46% at 50% 60%, rgb(var(--day-glow) / 0.9), rgb(var(--day-glow) / 0.4) 50%, rgb(var(--day-glow) / 0) 78%);
 }
 /* Distant cloud sea: its tops sit just above the screenshots' lower edge. */
 .s-feat__back { position: absolute; left: -4vw; right: -4vw; top: 54%; height: 60%; will-change: transform; }
@@ -578,11 +602,47 @@ html:not(.lp-static) .s-path__camera { mask-image: linear-gradient(180deg, trans
    bottom edge through the scene's upward drift. */
 .s-feat__back--photo { inset: 0; height: auto; }
 .s-feat__back--photo img {
-  --w: max(100vw, 125vh);
+  --w: calc(max(100vw, 125vh) + var(--sea-slack));
   position: absolute; left: 50%; top: calc(52% - 0.338 * var(--w) / 1.5);
   width: var(--w); max-width: none; height: auto;
   transform: translateX(-50%);
-  mask-image: linear-gradient(180deg, transparent 0, #000 24%);
+  -webkit-mask-image: var(--sea-mask); mask-image: var(--sea-mask);
+}
+/* The sky is never the photo's own (warm, with a hard horizon line at 33.8–34.5% of its height): only its
+   cloud sea shows, feathered in over 16% of the image's height from just under that line, so the clouds
+   rise out of the glow below. Eased stops, so the fade has no visible start or end. Scales with the
+   image, so it holds at every aspect ratio. Shared by Scenes 4, 5 and 7 (.s-end__sky). */
+.lp {
+  /* The photo is this much wider than the screen, so its slow sideways drift (skyAmbient.ts, ±28px)
+     never shows an edge. */
+  --sea-slack: 72px;
+  --sea-mask: linear-gradient(180deg,
+    transparent 0, transparent 34.6%, rgb(0 0 0 / 0.04) 36.2%, rgb(0 0 0 / 0.12) 38%, rgb(0 0 0 / 0.26) 40.2%,
+    rgb(0 0 0 / 0.45) 42.6%, rgb(0 0 0 / 0.65) 45%, rgb(0 0 0 / 0.82) 47.4%, rgb(0 0 0 / 0.94) 49.6%, #000 52%);
+}
+/* The horizon glow, under the photo and moving with it (so Scene 4's rising sea carries it up).
+   Transparent at the top, so it dissolves into the --sky behind: then pale blue-white, a faint blush at the
+   horizon (52% of the screen, where the photo's horizon sits), then the cloud sea's tone for the photo to
+   feather into. Blended in oklab, with eased alpha, so it never bands or greys. */
+.s-feat__back--photo::before,
+.s-end__sky::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 100%; pointer-events: none;
+  background: linear-gradient(in oklab 180deg,
+    transparent 0%,
+    color-mix(in oklab, var(--day-low) 3%, transparent) 12%,
+    color-mix(in oklab, var(--day-low) 9%, transparent) 20%,
+    color-mix(in oklab, var(--day-low) 20%, transparent) 27%,
+    color-mix(in oklab, var(--day-low) 36%, transparent) 33%,
+    color-mix(in oklab, var(--day-low) 55%, transparent) 38.5%,
+    color-mix(in oklab, var(--day-low) 74%, transparent) 43%,
+    color-mix(in oklab, var(--day-low) 90%, transparent) 47%,
+    color-mix(in oklab, var(--day-low) 82%, var(--blush)) 49.5%,
+    color-mix(in oklab, var(--day-low) 58%, var(--blush)) 51.2%,
+    color-mix(in oklab, var(--day-low) 50%, var(--blush)) 52.2%,
+    color-mix(in oklab, var(--sea-top) 45%, var(--blush)) 54%,
+    color-mix(in oklab, var(--sea-top) 72%, var(--blush)) 57%,
+    color-mix(in oklab, var(--sea-top) 90%, var(--blush)) 61%,
+    var(--sea-top) 67%);
 }
 .s-feat__sea {
   position: absolute; inset: 0;
@@ -599,7 +659,7 @@ html:not(.lp-static) .s-path__camera { mask-image: linear-gradient(180deg, trans
     radial-gradient(14% 10% at 40% 19%, rgba(150, 140, 128, 0.16), transparent 72%),
     radial-gradient(14% 10% at 66% 18%, rgba(150, 140, 128, 0.16), transparent 72%),
     radial-gradient(14% 10% at 91% 20%, rgba(150, 140, 128, 0.16), transparent 72%),
-    linear-gradient(180deg, transparent 12%, rgba(255, 252, 246, 0.85) 24%, #FFFCF6 60%);
+    linear-gradient(180deg, transparent 12%, color-mix(in srgb, var(--day-low) 85%, transparent) 24%, var(--day-low) 60%);
 }
 
 /* All three features share the stage; the timeline brings one up at a time. */
@@ -649,6 +709,41 @@ html:not(.lp-static) .s-path__camera { mask-image: linear-gradient(180deg, trans
 }
 .s-feat__asset { position: absolute; z-index: 4; right: var(--gutter); bottom: 18px; margin: 0; font-size: 12px; color: rgba(18, 20, 26, 0.42); }
 
+/* ── Ambient sky motion (Scenes 5–7, skyAmbient.ts) ────────────────────────────
+   Everything here rests invisible; skyAmbient.ts animates only transform and opacity, and never runs
+   with reduced motion. */
+/* Inside every copy of the cloud photo, above the photo. */
+.lp-skylight { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+/* The horizon glow's breath: a soft near-white band where the sky meets the cloud sea (52% down). */
+.lp-skylight__breath {
+  position: absolute; inset: 0; opacity: 0; will-change: opacity;
+  background: radial-gradient(75% 15% at 50% 52%, rgb(255 255 255 / 0.95), rgb(255 246 249 / 0.45) 50%, transparent 85%);
+}
+/* A very faint, wide sunbeam, skewed, swept across by transform. Its soft edges never show. */
+.lp-skylight__beam {
+  position: absolute; top: -10%; bottom: -10%; left: 0; width: 36vw; opacity: 0; will-change: transform, opacity;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.22) 30%, rgb(255 255 255 / 0.55) 50%, rgb(255 255 255 / 0.22) 70%, transparent);
+}
+/* The paper airplane and its trail, on a fixed layer above the scenes and below the nav. */
+.lp-ambient { position: fixed; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
+.lp-plane {
+  position: absolute; left: 0; top: 0; width: 58px; height: 29px; opacity: 0; visibility: hidden;
+  will-change: transform, opacity;
+  /* A soft shadow on the air below it, as on Scene 3's paper. Small, and drawn once (the layer moves). */
+  filter: drop-shadow(0 6px 5px rgba(36, 48, 84, 0.16));
+}
+.lp-plane__art { display: block; width: 100%; height: 100%; overflow: visible; }
+/* It can be clicked (skyAmbient.ts: a loop-the-loop), though the layer around it lets every click through.
+   A larger invisible hit area, since it's small and moving. Hidden (visibility) when not flying, so it
+   never catches a click then. */
+.lp-plane { pointer-events: auto; cursor: pointer; }
+.lp-plane::before { content: ''; position: absolute; inset: -16px -12px; }
+.lp-trail {
+  position: absolute; left: 0; top: -0.75px; width: 7px; height: 1.5px; border-radius: 1px;
+  background: rgb(255 255 255 / 0.95); opacity: 0; transform-origin: 0 50%; will-change: transform, opacity;
+}
+@media (max-width: 767px) { .lp-plane { width: 42px; height: 21px; } }
+
 /* ═════════════════════════════════════════════════════════════════════════════
    Scene 7: the ending
    ═════════════════════════════════════════════════════════════════════════════ */
@@ -663,18 +758,17 @@ html:not(.lp-static) .s-path__camera { mask-image: linear-gradient(180deg, trans
    (horizon at 52% of the screen), lifted by Scene 5's full background drift (DRIFT_VH.back, -3vh). */
 .s-end__sky { position: absolute; inset: 0; transform: translateY(-3vh); }
 .s-end__sky img {
-  --w: max(100vw, 125vh);
+  --w: calc(max(100vw, 125vh) + var(--sea-slack));
   position: absolute; left: 50%; top: calc(52% - 0.338 * var(--w) / 1.5);
   width: var(--w); max-width: none; height: auto;
   transform: translateX(-50%);
-  mask-image: linear-gradient(180deg, transparent 0, #000 24%);
+  -webkit-mask-image: var(--sea-mask); mask-image: var(--sea-mask);
 }
 .s-end__content {
   position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
   padding: var(--safe-top) var(--gutter) 6vh; text-align: center;
 }
 .s-end__title { margin-bottom: 48px; }
-.s-end__privacy { color: var(--ink-soft); margin-top: 20px; }
 .s-end__footer {
   position: relative; display: flex; justify-content: space-between; align-items: center;
   padding: 20px var(--gutter) 24px; color: var(--ink-soft);
@@ -689,7 +783,9 @@ html:not(.lp-static) .s-path__camera { mask-image: linear-gradient(180deg, trans
    each scene is a full-bleed block with its own sky, its image and its text; text fades in (0.4s).
    ═════════════════════════════════════════════════════════════════════════════ */
 html.lp-static .lp-sky,
-html.lp-static .lp-rise-sea { display: none; }
+html.lp-static .lp-rise-sea,
+html.lp-static .lp-ambient,
+html.lp-static .lp-skylight { display: none; }
 /* The nav can't hide on scroll here (that is motion), so it stays at the top of the hero instead of sitting over the scenes. */
 html.lp-static .lp-nav { position: absolute; }
 
@@ -727,22 +823,29 @@ html.lp-static .lp .s-path__text { position: static; margin-top: 28px; }
 
 /* Scene 4: one frame of the climb on a dawn sky. The line sits where the sky is still dark. */
 html.lp-static .lp .s-rise__stage {
-  background: linear-gradient(180deg, var(--dawn-0), var(--rise-1) 22%, var(--rise-2) 52%, var(--rise-3) 70%, var(--rise-4) 84%, var(--rise-5) 92%, var(--sky-peach));
+  background: linear-gradient(180deg, var(--dawn-0), var(--rise-1) 22%, var(--rise-2) 52%, var(--rise-3) 70%, var(--rise-4) 84%, var(--day-top));
 }
 html.lp-static .lp .s-rise__title { top: 36%; }
 
 /* Scene 5: the three features one under another, above a sea of clouds. */
-html.lp-static .lp .s-feat { background: linear-gradient(180deg, var(--sun-1), var(--sun-0) 26%); }
+html.lp-static .lp .s-feat { background: linear-gradient(180deg, var(--day-top), var(--day-low) 26%); }
 html.lp-static .lp .s-feat__stage { height: auto; padding-bottom: 34vh; }
 html.lp-static .lp .s-feat__glow,
 html.lp-static .lp .s-feat__front { display: none; }
 html.lp-static .lp .s-feat__back { top: auto; bottom: 0; height: 44vh; }
 /* The photo sits behind the first feature, its horizon a little below the headline, and fades out below. */
 html.lp-static .lp .s-feat__back--photo { inset: 0; height: auto; }
-html.lp-static .lp .s-feat__back--photo img { top: calc(52vh - 0.338 * var(--w) / 1.5); mask-image: linear-gradient(180deg, transparent 0, #000 24%, #000 70%, transparent 100%); }
+html.lp-static .lp .s-feat__back--photo img {
+  top: calc(52vh - 0.338 * var(--w) / 1.5);
+  /* The same feather in, plus a long fade out at the bottom into the section's own sky. */
+  -webkit-mask-image: var(--sea-mask), linear-gradient(180deg, #000 70%, transparent);
+  mask-image: var(--sea-mask), linear-gradient(180deg, #000 70%, transparent);
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+}
+html.lp-static .lp .s-feat__back--photo::before { height: 100vh; height: 100svh; }
 html.lp-static .lp .s-feat__items { position: relative; inset: auto; }
 html.lp-static .lp .s-feat__item { position: relative; inset: auto; padding: 18vh var(--gutter) 0; }
 
 /* Scene 7: the sunrise clouds sit in the scene instead of fading in behind the page. */
-html.lp-static .lp .s-end { background: var(--sun-0); }
+html.lp-static .lp .s-end { background: var(--day-low); }
 html.lp-static .lp .s-end__media { position: absolute; z-index: 0; }

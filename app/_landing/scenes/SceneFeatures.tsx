@@ -6,6 +6,7 @@ import { gsap, ScrollTrigger, useGSAP } from '../gsap'
 import { LANDING_ASSETS, type AssetFlags, type AssetKey } from '../assets'
 import { EASE_CROSSFADE, EASE_ENTER, lineReveal, motionAllowed, registerSnaps, scrollAt } from '../motion'
 import Placeholder from '../Placeholder'
+import SkyLight from '../SkyLight'
 
 /** Screenshots: 1440 wide at 2×. Classes and Colleges are the full 900px screen; Roadmap stops above its
  * semester panel, which lists synced Canvas items with real school names on the demo account. */
@@ -197,6 +198,7 @@ export default function SceneFeatures({ assets }: { assets: AssetFlags }) {
         <div className={`s-feat__back${assets.cloudsBack ? ' s-feat__back--photo' : ''}`} aria-hidden="true">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {assets.cloudsBack ? <img src={LANDING_ASSETS.cloudsBack} alt="" width={2576} height={1718} loading="lazy" decoding="async" /> : <div className="s-feat__sea" />}
+          <SkyLight />
         </div>
 
         <div className="s-feat__items">

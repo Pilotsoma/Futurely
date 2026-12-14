@@ -5,6 +5,7 @@ import { gsap, useGSAP } from '../gsap'
 import { LANDING_ASSETS, type AssetFlags, type AssetKey } from '../assets'
 import { CLOUDS_LEAD_VH } from '../handoff'
 import { motionAllowed } from '../motion'
+import SkyLight from '../SkyLight'
 
 /**
  * Scene 4's clouds, fixed behind the scenes (there is no rise image sequence):
@@ -12,14 +13,14 @@ import { motionAllowed } from '../motion'
  *   mirrored) start coming down from above during Scene 3's exit and drift down past the camera as it
  *   climbs: big near ones fast and lightly blurred, small far ones slow. Each fades out as it goes.
  *   They keep passing at a steady density while "It gets clearer from up here." is on screen, routed above
- *   and to the right of it and fading only where they cross it, and cross-fade from the white cloud
- *   to the cream ones (cloud-N-warm.webp) as the sky turns peach. A slow sideways sway keeps them moving
+ *   and to the right of it and fading only where they cross it, and stay white, since the sky ends on
+ *   the time-of-day blue (landing.css --day-top). A slow sideways sway keeps them moving
  *   when the reader stops scrolling (IDLE_*).
  * - The real cloud sea (clouds-above-back.webp) rises from below the screen through the second half of
  *   the climb and lands exactly where Scene 5's background sits (same element classes, so the same
  *   geometry). At Scene 5's first frame this layer hides and Scene 5's identical background takes over.
- * - A dawn-blue glow travels on the sea's top edge, so the photo's peach sky never fades straight into
- *   the deep blue (that mix reads grey). It fades out before the handoff.
+ * - The photo shows only its cloud sea, feathered in; its horizon glow (.s-feat__back--photo::before,
+ *   landing.css) rises with it, transparent at the top so it dissolves into the sky.
  *
  * Timeline units are scroll viewports: 0 → LEAD is Scene 3's exit, LEAD → LEAD + 2 is Scene 4's pin.
  * Windows below are in Scene 4 progress; negative values fall in Scene 3's exit (down to -LEAD / 2).
@@ -28,9 +29,6 @@ import { motionAllowed } from '../motion'
 const RISE_VH = 2
 /** The line is on screen from 0.3 to 0.69 (SceneRise). */
 const SEA = { from: 0.45, to: 1 }
-const BRIDGE_OUT = { from: 0.82, to: 0.97 }
-/** White → cream, while the sky goes from light blue to peach (Landing's SKY: --rise-4 at 0.88, peach at 1). */
-const WARM = { from: 0.74, to: 0.9 }
 /** While the line is on screen, clouds fade in a soft ellipse around it only (the --thin mask, landing.css). */
 const THIN = { in: { from: 0.25, to: 0.3 }, out: { from: 0.65, to: 0.7 } }
 /** That ellipse's half-axes, as multiples of the title's width and height. */
@@ -49,10 +47,10 @@ const IDLE_SECONDS = { min: 24, spread: 14 }
 
 /** The three cut-outs. Heights follow from width / aspect (cloud-2 and -3 are much taller for their width). */
 const SHAPES = {
-  1: { white: 'cloud', warm: 'cloudWarm', width: 1674, height: 603 },
-  2: { white: 'cloud2', warm: 'cloud2Warm', width: 736, height: 437 },
-  3: { white: 'cloud3', warm: 'cloud3Warm', width: 403, height: 240 },
-} as const satisfies Record<number, { white: AssetKey; warm: AssetKey; width: number; height: number }>
+  1: { white: 'cloud', width: 1674, height: 603 },
+  2: { white: 'cloud2', width: 736, height: 437 },
+  3: { white: 'cloud3', width: 403, height: 240 },
+} as const satisfies Record<number, { white: AssetKey; width: number; height: number }>
 type Shape = keyof typeof SHAPES
 
 interface Cloud {
@@ -98,7 +96,7 @@ const CLOUDS = ([
   { shape: 1, w: 32, x: 18, sy: 0.9, opacity: 0.6, from: 0.4, to: 0.86, endVh: 30, driftVw: 2 },
   { shape: 2, w: 62, x: 60, flip: true, sy: 0.95, opacity: 0.85, blur: 4, from: 0.42, to: 0.66, endVh: 108, driftVw: 4 },
   { shape: 1, w: 44, x: 72, flip: true, sy: 0.95, opacity: 0.8, from: 0.5, to: 0.84, endVh: 92, driftVw: -2 },
-  // The last third, into the peach.
+  // The last third, into the light blue.
   { shape: 2, w: 50, x: -12, sy: 0.9, opacity: 0.9, from: 0.6, to: 0.94, endVh: 84, driftVw: 3 },
   { shape: 3, w: 36, x: 34, flip: true, sy: 1, opacity: 0.7, from: 0.62, to: 0.92, endVh: 66, driftVw: 3 },
   { shape: 2, w: 30, x: 44, sy: 1.05, opacity: 0.65, from: 0.66, to: 0.99, endVh: 40, driftVw: 2 },
@@ -117,7 +115,6 @@ export default function RiseSea({ assets }: { assets: AssetFlags }) {
     if (!rise || !features) return
     const sea = el.querySelector<HTMLElement>('.lp-rise__sea')
     const seaImg = sea?.querySelector('img')
-    const bridge = el.querySelector<HTMLElement>('.lp-rise__bridge')
     const drift = el.querySelector<HTMLElement>('.lp-rise__drift')
     const clouds = Array.from(el.querySelectorAll<HTMLElement>('.lp-rise__cloud'))
     const at = (p: number) => Math.max(0, CLOUDS_LEAD_VH + p * RISE_VH)
@@ -179,7 +176,6 @@ export default function RiseSea({ assets }: { assets: AssetFlags }) {
       // From just below the screen (its masked top edge out of sight) to its Scene 5 position.
       tl.fromTo(sea, { y: () => vh() - seaImg.offsetTop }, { y: 0, ease: 'sine.out', duration: span(SEA) }, at(SEA.from))
     }
-    if (bridge) tl.fromTo(bridge, { opacity: 1 }, { opacity: 0, duration: span(BRIDGE_OUT) }, at(BRIDGE_OUT.from))
 
     clouds.forEach((cloud, i) => {
       const c = CLOUDS[i]
@@ -198,13 +194,6 @@ export default function RiseSea({ assets }: { assets: AssetFlags }) {
       tl.fromTo(drift, { '--thin': 0 }, { '--thin': 1, duration: span(THIN.in) }, at(THIN.in.from))
       tl.to(drift, { '--thin': 0, duration: span(THIN.out) }, at(THIN.out.from))
     }
-    // Only clouds whose shape has a cream version cross-fade; the rest stay white.
-    const warm = Array.from(el.querySelectorAll('.lp-rise__warm'))
-    if (warm.length) {
-      const white = warm.map(w => w.previousElementSibling).filter((w): w is Element => !!w)
-      tl.fromTo(white, { opacity: 1 }, { opacity: 0, duration: span(WARM) }, at(WARM.from))
-      tl.fromTo(warm, { opacity: 0 }, { opacity: 1, duration: span(WARM) }, at(WARM.from))
-    }
     tl.set({}, {}, at(1))
     return () => reduced.removeEventListener('change', syncIdle)
   }, { scope: root })
@@ -215,9 +204,10 @@ export default function RiseSea({ assets }: { assets: AssetFlags }) {
       {assets.cloudsBack && (
         // Same classes as Scene 5's background, so the sea lands on exactly the same pixels.
         <div className="lp-rise__sea s-feat__back s-feat__back--photo">
-          <div className="lp-rise__bridge" />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={LANDING_ASSETS.cloudsBack} alt="" width={2576} height={1718} decoding="async" />
+          {/* Driven with Scene 5's and 7's copies (skyAmbient.ts), so the handoff into Scene 5 matches. */}
+          <SkyLight />
         </div>
       )}
       {assets.cloud && (
@@ -225,7 +215,7 @@ export default function RiseSea({ assets }: { assets: AssetFlags }) {
           {CLOUDS.map((c, i) => {
             // A shape whose file is missing falls back to cloud-1.
             const shape = assets[SHAPES[c.shape].white] ? c.shape : 1
-            const { white, warm, width, height } = SHAPES[shape]
+            const { white, width, height } = SHAPES[shape]
             return (
               <div key={i} className="lp-rise__cloud" style={{ left: `${c.x}vw`, width: `${c.w}vw` }}>
                 <div
@@ -234,10 +224,6 @@ export default function RiseSea({ assets }: { assets: AssetFlags }) {
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img className="lp-rise__white" src={LANDING_ASSETS[white]} alt="" width={width} height={height} decoding="async" />
-                  {assets[warm] && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img className="lp-rise__warm" src={LANDING_ASSETS[warm]} alt="" width={width} height={height} decoding="async" />
-                  )}
                 </div>
               </div>
             )

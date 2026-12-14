@@ -5,6 +5,7 @@ import { gsap, ScrollTrigger, useGSAP } from '../gsap'
 import { LANDING_ASSETS, type AssetFlags } from '../assets'
 import { EASE_ENTER, lineReveal, motionAllowed } from '../motion'
 import PillLink from '../PillLink'
+import SkyLight from '../SkyLight'
 
 const SUPPORT_EMAIL = 'support@myfuturely.ai'
 
@@ -54,6 +55,7 @@ export default function SceneEnding({ assets }: { assets: AssetFlags }) {
             {/* Same file as Scenes 4–5 (already loaded by then). */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={LANDING_ASSETS.cloudsBack} alt="" width={2576} height={1718} loading="lazy" decoding="async" />
+            <SkyLight />
           </div>
         )}
       </div>
@@ -65,7 +67,6 @@ export default function SceneEnding({ assets }: { assets: AssetFlags }) {
         <div className="s-end__follow">
           <PillLink href="/login?mode=signup" tone="light">Start your plan</PillLink>
         </div>
-        <p className="lp-label s-end__privacy s-end__follow">We never sell your data. Delete your account anytime.</p>
       </div>
       <footer className="s-end__footer lp-label">
         <span className="s-end__mark">myFuturely</span>

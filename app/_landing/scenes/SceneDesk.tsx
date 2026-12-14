@@ -12,7 +12,6 @@ import {
 } from './transcript'
 
 const CANVAS_FADE_IN = 1.6
-const LABEL_DELAY = 0.4
 const HEADLINE_DELAY = 0.55
 const CUE_FADE_PX = 40
 
@@ -102,11 +101,10 @@ export default function SceneDesk() {
     resize.observe(frame)
     // Static: the photo, still, under the headline (CSS).
     if (!motionAllowed()) return () => resize.disconnect()
-    const [time, h1, h2, sub] = q('[data-reveal]') as HTMLElement[]
+    const [h1, h2, sub] = q('[data-reveal]') as HTMLElement[]
 
-    // Load: the photo rises out of black, then the time, then the headline.
+    // Load: the photo rises out of black, then the headline.
     gsap.fromTo(q('.s-desk__media'), { opacity: 0 }, { opacity: 1, duration: CANVAS_FADE_IN, ease: 'power2.out' })
-    lineReveal(time, { delay: LABEL_DELAY }).play()
     lineReveal(h1, { delay: HEADLINE_DELAY }).play()
 
     flickerLamp(q('.s-desk__lamp')[0])
@@ -140,11 +138,10 @@ export default function SceneDesk() {
         </div>
 
         <div className="s-desk__hero">
-          <p className="lp-label s-desk__time" data-reveal>11:47 PM</p>
           <h1 id="lp-hero-title" className="lp-display" data-reveal>
-            <span className="lp-hero-line">A transcript,</span>{' '}
-            <span className="lp-hero-line">twelve tabs,</span>{' '}
-            <span className="lp-hero-line">and no idea what comes next.</span>
+            <span className="lp-hero-line">A <span className="lp-hero-word">transcript</span>,</span>{' '}
+            <span className="lp-hero-line">twelve <span className="lp-hero-word">tabs</span>,</span>{' '}
+            <span className="lp-hero-line">and no idea what comes <span className="lp-hero-word">next</span>.</span>
           </h1>
         </div>
 

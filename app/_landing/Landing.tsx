@@ -7,6 +7,7 @@ import { gsap, ScrollTrigger, useGSAP } from './gsap'
 import { lenisRef, motionAllowed, snapPoints } from './motion'
 import { createGovernor, LENIS_DURATION, lenisEasing } from './scrollGovernor'
 import { DEBUG_CLASS, debugWanted, STATIC_CLASS } from './staticMode'
+import { applyDaypart } from './daypart'
 import Nav from './Nav'
 import SceneDesk from './scenes/SceneDesk'
 import ScenePath from './scenes/ScenePath'
@@ -14,6 +15,8 @@ import SceneRise from './scenes/SceneRise'
 import RiseSea from './scenes/RiseSea'
 import SceneFeatures from './scenes/SceneFeatures'
 import SceneEnding from './scenes/SceneEnding'
+import PaperPlane from './PaperPlane'
+import { startSkyAmbient } from './skyAmbient'
 import type { AssetFlags } from './assets'
 
 const DEFAULT_LAG_THRESHOLD = 500
@@ -30,7 +33,7 @@ function token(root: HTMLElement, name: string): string {
  * The rise goes from Scene 3's dark navy through deep dawn blues to the pale peach at the top of
  * clouds-above-back.webp, keeping saturation up through the middle so it never passes through grey.
  * The deep blues hold while "It gets clearer from up here." is on screen (0.35–0.65).
- * It ends on --sky-peach, which Scene 5's photo fades into, so there is no Scene 5 leg.
+ * It ends on --day-top, the time-of-day blue of the light sections (landing.css), so there is no Scene 5 leg.
  */
 interface SkyLeg {
   scene: string
@@ -43,7 +46,7 @@ const SKY: SkyLeg[] = [
   { scene: 'path', start: 'top top', end: 'bottom bottom', stops: [['--night-0', 0], ['--dawn-0', 1]] },
   {
     scene: 'rise', start: 'top top', end: 'bottom bottom',
-    stops: [['--dawn-0', 0], ['--rise-1', 0.22], ['--rise-2', 0.6], ['--rise-3', 0.76], ['--rise-4', 0.88], ['--rise-5', 0.94], ['--sky-peach', 1]],
+    stops: [['--dawn-0', 0], ['--rise-1', 0.22], ['--rise-2', 0.6], ['--rise-3', 0.76], ['--rise-4', 0.88], ['--day-top', 1]],
   },
 ]
 
@@ -112,6 +115,7 @@ export default function Landing({ fontClass, assets }: { fontClass: string; asse
     // page.tsx sets these classes before paint on a full load; this covers client-side navigation.
     const html = document.documentElement
     html.classList.toggle(DEBUG_CLASS, debugWanted())
+    applyDaypart() // before buildSky reads --day-top
     if (!motionAllowed()) {
       html.classList.add(STATIC_CLASS)
       staticFades(el)
@@ -135,6 +139,7 @@ export default function Landing({ fontClass, assets }: { fontClass: string; asse
     gsap.ticker.lagSmoothing(0)
 
     const killSky = buildSky(el)
+    const stopAmbient = startSkyAmbient(el)
     ScrollTrigger.sort()
     ScrollTrigger.refresh()
     void document.fonts.ready.then(() => ScrollTrigger.refresh())
@@ -142,6 +147,7 @@ export default function Landing({ fontClass, assets }: { fontClass: string; asse
     return () => {
       stopGovernor()
       killSky()
+      stopAmbient()
       gsap.ticker.remove(raf)
       gsap.ticker.lagSmoothing(DEFAULT_LAG_THRESHOLD, DEFAULT_LAG_ADJUSTED)
       lenis.destroy()
@@ -161,6 +167,7 @@ export default function Landing({ fontClass, assets }: { fontClass: string; asse
         <SceneFeatures assets={assets} />
         <SceneEnding assets={assets} />
       </main>
+      <PaperPlane />
       <div className="lp-grain" aria-hidden="true" />
     </div>
   )
