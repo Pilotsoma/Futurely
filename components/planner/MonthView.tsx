@@ -182,12 +182,25 @@ export default function MonthView({ items, month, now, gcalEvents = [], onAddOn,
       </div>,
     )
   }
-  for (let i = 0; i < trail; i++) cells.push(<div key={`t${i}`} className="pl-md x" />)
+  // The "No due date" tile comes right after the last day: in the leftover squares of the
+  // last week when there are at least 3, else on its own row (and always its own row on phones).
+  const tileInTrail = undated.length > 0 && trail >= 3
+  for (let i = 0; i < trail; i++) cells.push(<div key={`t${i}`} className={`pl-md x${tileInTrail ? ' fill' : ''}`} />)
+  if (undated.length > 0) {
+    cells.push(
+      <NoDueDateTile
+        key="nd"
+        items={undated}
+        onOpen={open}
+        className={`in-month${tileInTrail ? ' trail' : ''}`}
+        style={{ gridColumn: tileInTrail ? `span ${trail}` : '1 / -1' }}
+      />,
+    )
+  }
 
   return (
     <div className="pl-calw" ref={wrapRef}>
       <div className="pl-cal t7-white">
-        <NoDueDateTile items={undated} onOpen={open} />
         <div className="pl-sc">
           <div className="pl-mg">
             {WEEKDAYS.map(w => <div key={w} className="pl-mdw">{w}</div>)}
