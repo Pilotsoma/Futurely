@@ -152,25 +152,62 @@ export const PRIVACY_SECTIONS: ReadonlyArray<LegalSection> = [
       'deletion permanently removes all your data from our systems within 30 days.',
   },
   {
-    heading: '8. Google and Microsoft Sign-In',
+    heading: '8. Google User Data',
     body:
-      'If you choose to sign in with Google or Microsoft, we request only basic sign-in ' +
-      'permissions (the "openid", "email", and "profile" scopes). From your Google or Microsoft ' +
-      'account we receive your account identifier, your email address, and your name. We do not ' +
-      'request or access your Gmail, Google Drive, Google Calendar, Google Classroom, contacts, ' +
-      'Outlook, OneDrive, or any other data in your Google or Microsoft account. ' +
-      'We use this information only to create your myFuturely account, sign you in, show your ' +
-      'name and email address in the app, and greet you by first name in AI-assisted answers ' +
-      '(your first name is the only part sent to an AI model provider, as described in section ' +
-      '3; your email address and account identifier are never sent). It is stored with your ' +
-      'account in our database, encrypted in transit and at rest, and is never sold or used for ' +
-      'advertising, and we do not use it to train artificial intelligence or machine learning ' +
-      'models. We keep it for as long as your account exists; deleting your account (Settings → ' +
-      'Account, or by emailing support@myfuturely.ai) permanently removes it within 30 days. You ' +
-      'can also revoke myFuturely’s access at any time from your Google Account ' +
-      '(myaccount.google.com/permissions) or Microsoft account settings. ' +
-      'myFuturely’s use and transfer of information received from Google APIs adheres to the ' +
-      'Google API Services User Data Policy, including the Limited Use requirements.',
+      'This section explains how myFuturely accesses, uses, stores, shares, and deletes Google ' +
+      'user data when you choose "Sign in with Google". It applies the same way to "Sign in with ' +
+      'Microsoft". Signing in with Google is optional; you can also create an account with an ' +
+      'email address and password.',
+  },
+  {
+    heading: '8.1 Data We Access',
+    body:
+      'We request only the basic Google sign-in scopes "openid", "email", and "profile". Through ' +
+      'them we receive your Google account identifier, your email address, and your name. We do ' +
+      'not request or access your Gmail, Google Drive, Google Calendar, Google Classroom, ' +
+      'contacts, files, or any other data in your Google account.',
+  },
+  {
+    heading: '8.2 How We Use Google User Data',
+    body:
+      'We use this data only to: (a) create your myFuturely account and link it to your Google ' +
+      'account; (b) sign you in; (c) show your name and email address in your account; (d) send ' +
+      'you account emails, such as password resets; and (e) greet you by first name in ' +
+      'AI-assisted answers. We do not use Google user data for advertising, to build user ' +
+      'profiles for any other purpose, or to train artificial intelligence or machine learning ' +
+      'models.',
+  },
+  {
+    heading: '8.3 How We Share Google User Data',
+    body:
+      'We do not sell, rent, or trade Google user data. It is not shared with advertisers or data ' +
+      'brokers. It is processed by our hosting and database providers only to run myFuturely. ' +
+      'Your first name may be included in requests to our AI model provider (see section 3) so ' +
+      'answers can address you; your email address and Google account identifier are never sent ' +
+      'to an AI provider. We may disclose data if required by law.',
+  },
+  {
+    heading: '8.4 How We Store and Protect Google User Data',
+    body:
+      'Google user data is stored with your account in our database. It is encrypted in transit (HTTPS/TLS) and at rest, and access is limited ' +
+      'to the systems that run myFuturely.',
+  },
+  {
+    heading: '8.5 Retention and Deletion',
+    body:
+      'We keep Google user data only for as long as your account exists. You can delete your ' +
+      'account at any time in Settings → Account, or ask us to delete your data by emailing ' +
+      'support@myfuturely.ai; your data, including all Google user data, is then permanently ' +
+      'deleted within 30 days. You can also revoke myFuturely’s access at any time at ' +
+      'https://myaccount.google.com/permissions.',
+  },
+  {
+    heading: '8.6 Limited Use',
+    body:
+      'myFuturely’s use and transfer of information received from Google APIs to any other app ' +
+      'will adhere to the Google API Services User Data Policy ' +
+      '(https://developers.google.com/terms/api-services-user-data-policy), including the ' +
+      'Limited Use requirements.',
   },
   {
     heading: '9. Changes to This Policy',
