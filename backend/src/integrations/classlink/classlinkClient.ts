@@ -20,6 +20,86 @@ const BROWSER_HEADERS = {
   'Accept-Language': 'en-US,en;q=0.9',
 };
 
+export type ClasslinkLoginPlan =
+  | { kind: 'google_sso' }
+  | { kind: 'unsupported'; reason: string }
+  | {
+      kind: 'form';
+      postUrl: string;
+      fields: URLSearchParams;
+      usernameField: string;
+      passwordField: string;
+    };
+
+/**
+ * Decide how to submit credentials from the HTML served at the ClassLink
+ * login URL. Pure (no network) so it can be unit-tested against fixtures.
+ *
+ * ClassLink's current login (login.classlink.com/my/<tenant>) is an Angular
+ * app: the server HTML has no <form>, and the real sign-in is a JSON call to
+ * auth.apis.classlink.com made by its JavaScript. That is reported as
+ * "unsupported" rather than guessed at.
+ */
+export function planClasslinkLogin(html: string, finalLandingUrl: string): ClasslinkLoginPlan {
+  const $ = cheerio.load(html);
+
+  const isGoogleSSO =
+    finalLandingUrl.includes('accounts.google.com') ||
+    $('a[href*="accounts.google.com"]').length > 0 ||
+    $('form[action*="accounts.google.com"]').length > 0;
+  if (isGoogleSSO) return { kind: 'google_sso' };
+
+  const $form = $('form').filter((_i, el) => $(el).find('input[type="password"]').length > 0).first();
+  if ($form.length === 0) {
+    return {
+      kind: 'unsupported',
+      reason: $('form').length === 0
+        ? 'no HTML login form (JavaScript-rendered login page)'
+        : 'no form with a password field',
+    };
+  }
+
+  const fieldName = (sel: string): string | undefined => {
+    const name = $form.find(sel).first().attr('name');
+    return name || undefined;
+  };
+
+  const usernameField =
+    fieldName('input[name="username"]') ??
+    fieldName('input[name="email"]') ??
+    fieldName('input[name="j_username"]') ??
+    fieldName('input[name="user"]') ??
+    fieldName('input[type="email"]') ??
+    fieldName('input[type="text"]');
+  const passwordField = fieldName('input[type="password"]');
+
+  // Inputs without a name attribute are driven by JavaScript, not a form post.
+  if (!usernameField || !passwordField) {
+    return { kind: 'unsupported', reason: 'login inputs have no name attributes (JavaScript-driven form)' };
+  }
+
+  const action = ($form.attr('action') ?? '').trim();
+  if (!action) {
+    return { kind: 'unsupported', reason: 'login form has no action URL' };
+  }
+
+  // Keep every other field (state, nonce, client_id, redirect_uri, csrf …):
+  // OAuth/OIDC flows need them echoed back.
+  const fields = new URLSearchParams();
+  $form.find('input').each((_i, el) => {
+    const name = $(el).attr('name');
+    if (name) fields.set(name, ($(el).val() as string | undefined) ?? '');
+  });
+
+  return {
+    kind: 'form',
+    postUrl: new URL(action, finalLandingUrl).toString(),
+    fields,
+    usernameField,
+    passwordField,
+  };
+}
+
 export async function loginClasslink(
   userId: number,
   username: string,
@@ -40,60 +120,32 @@ export async function loginClasslink(
   const launchpadUrl = `https://launchpad.classlink.com/${district.classlink.tenant}`;
   const loginPageResp = await http.get(launchpadUrl);
   const finalLandingUrl: string = (loginPageResp.request?.res?.responseUrl as string) || launchpadUrl;
-  const $ = cheerio.load(loginPageResp.data as string);
 
-  // Detect Google SSO redirect
-  const isGoogleSSO =
-    finalLandingUrl.includes('accounts.google.com') ||
-    $('a[href*="accounts.google.com"]').length > 0 ||
-    $('form[action*="accounts.google.com"]').length > 0;
+  const plan = planClasslinkLogin(loginPageResp.data as string, finalLandingUrl);
 
-  if (isGoogleSSO) {
+  if (plan.kind === 'google_sso') {
     throw new Error(
       `CLASSLINK_GOOGLE_SSO: District "${district.id}" uses Google SSO. ` +
       `ClassLink credential login is not available.`
     );
   }
 
-  // Determine the form action — resolve relative URLs against where we landed
-  const formAction = ($('form').attr('action') as string | undefined) || '';
-  const loginPostUrl = formAction.startsWith('http')
-    ? formAction
-    : formAction
-      ? new URL(formAction, finalLandingUrl).toString()
-      : `https://launchpad.classlink.com/idp/login`;
+  if (plan.kind === 'unsupported') {
+    // Never POST the student's password to a guessed endpoint, and never report
+    // this as a wrong password: the page simply has no form we know how to drive.
+    throw new Error(
+      `CLASSLINK_LOGIN_UNSUPPORTED: District "${district.id}" login page at ${finalLandingUrl} ` +
+      `cannot be scraped (${plan.reason}).`
+    );
+  }
 
-  // Step 2: Extract ALL hidden form fields (state, nonce, client_id, redirect_uri, etc.)
-  // ClassLink uses OAuth/OIDC — these tokens are required for the session to be established.
-  const formData = new URLSearchParams();
-  $('form input').each((_, el) => {
-    const name = $(el).attr('name');
-    const value = ($(el).val() as string) ?? '';
-    if (name) formData.set(name, value);
-  });
+  const loginPostUrl = plan.postUrl;
+  const formData = plan.fields;
 
-  // Detect the actual field names for username and password — ClassLink uses 'username',
-  // but some districts use 'email', 'j_username', or the first text/email input on the page.
-  const usernameFieldName =
-    $('form input[name="username"]').length ? 'username' :
-    $('form input[name="email"]').length ? 'email' :
-    $('form input[name="j_username"]').length ? 'j_username' :
-    $('form input[name="user"]').length ? 'user' :
-    ($('form input[type="email"]').attr('name') as string | undefined) ||
-    ($('form input[type="text"]').first().attr('name') as string | undefined) ||
-    'username';
+  console.log(`[ClassLink:${district.id}] loginUrl=${finalLandingUrl} postUrl=${loginPostUrl} userField=${plan.usernameField} passField=${plan.passwordField}`);
 
-  const passwordFieldName =
-    $('form input[name="password"]').length ? 'password' :
-    $('form input[name="j_password"]').length ? 'j_password' :
-    $('form input[name="pass"]').length ? 'pass' :
-    ($('form input[type="password"]').attr('name') as string | undefined) ||
-    'password';
-
-  console.log(`[ClassLink:${district.id}] loginUrl=${finalLandingUrl} postUrl=${loginPostUrl} userField=${usernameFieldName} passField=${passwordFieldName}`);
-
-  formData.set(usernameFieldName, username);
-  formData.set(passwordFieldName, password);
+  formData.set(plan.usernameField, username);
+  formData.set(plan.passwordField, password);
 
   // Step 3: POST credentials — follow redirects back to the launchpad
   const postResp = await http.post(loginPostUrl, formData.toString(), {

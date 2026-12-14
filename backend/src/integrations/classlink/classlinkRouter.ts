@@ -10,6 +10,23 @@ import { encryptPassword, decryptPassword } from '../grades/credentialCrypto';
 
 const router = Router();
 
+/**
+ * Response body when ClassLink's login page can't be driven server-side.
+ * Says plainly that the student's password is not the problem, so they don't
+ * keep retrying (or lock their account) over an error on our side.
+ */
+export function classlinkUnsupportedBody(districtName: string) {
+  return {
+    error: {
+      code: 'CLASSLINK_LOGIN_UNSUPPORTED',
+      message:
+        `myFuturely can't sign in to ClassLink for ${districtName} yet. ` +
+        `This isn't a problem with your username or password — please don't keep retrying. ` +
+        `We're working on support for your district.`,
+    },
+  };
+}
+
 const asyncHandler = (fn: (req: AuthRequest, res: Response) => Promise<void>) =>
   (req: AuthRequest, res: Response, next: (err?: unknown) => void) => {
     Promise.resolve(fn(req, res)).catch(next);
@@ -47,6 +64,11 @@ router.post('/connect', blockDemoAccount, asyncHandler(async (req, res) => {
     const msg = err instanceof Error ? err.message : '';
     if (msg.startsWith('CLASSLINK_GOOGLE_SSO')) {
       res.status(400).json({ error: { code: 'GOOGLE_SSO', message: 'This district uses Google SSO — username/password login is not supported. Contact your school for direct ClassLink credentials.' } });
+      return;
+    }
+    if (msg.startsWith('CLASSLINK_LOGIN_UNSUPPORTED')) {
+      console.warn(`[ClassLink:${district.id}] ${msg}`);
+      res.status(501).json(classlinkUnsupportedBody(district.name));
       return;
     }
     if (msg.startsWith('CLASSLINK_INVALID_CREDENTIALS')) {
@@ -123,6 +145,10 @@ router.get('/schoology/gradebook', asyncHandler(async (req, res) => {
       res.status(502).json({ error: { code: 'SCHOOLOGY_SSO_FAILED', message: 'Could not establish Schoology session via ClassLink. Try reconnecting.' } });
       return;
     }
+    if (msg.startsWith('CLASSLINK_LOGIN_UNSUPPORTED')) {
+      res.status(501).json(classlinkUnsupportedBody(district.name));
+      return;
+    }
     if (msg.startsWith('CLASSLINK_INVALID_CREDENTIALS')) {
       res.status(401).json({ error: { code: 'INVALID_CREDENTIALS', message: 'ClassLink credentials are no longer valid. Please reconnect.' } });
       return;
@@ -166,6 +192,10 @@ router.get('/infinitecampus', asyncHandler(async (req, res) => {
     const msg = err instanceof Error ? err.message : String(err);
     if (msg.startsWith('IC_SSO_FAILED')) {
       res.status(502).json({ error: { code: 'IC_SSO_FAILED', message: 'Could not establish Infinite Campus session via ClassLink. Try reconnecting.' } });
+      return;
+    }
+    if (msg.startsWith('CLASSLINK_LOGIN_UNSUPPORTED')) {
+      res.status(501).json(classlinkUnsupportedBody(district.name));
       return;
     }
     if (msg.startsWith('CLASSLINK_INVALID_CREDENTIALS')) {

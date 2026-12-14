@@ -14,6 +14,7 @@ import {
   restoreSessionFromCache,
   wrapCachedSession,
   unwrapCachedSession,
+  reloginSystemFor,
   type SchoolSystemType,
 } from '../integrations/grades/sessionStore'
 import {
@@ -56,6 +57,11 @@ export async function autoReloginDetailed(userId: number): Promise<ReloginOutcom
   const connection = await prisma.schoolConnection.findUnique({ where: { userId } }).catch(() => null)
   if (!connection) return { entry: null, reason: 'no_credentials' }
 
+  // Non-HAC/PowerSchool rows (e.g. ClassLink) have no login here: report them like
+  // missing credentials so background sync stops instead of retrying a wrong login.
+  const system = reloginSystemFor(connection.systemType)
+  if (!system) return { entry: null, reason: 'no_credentials' }
+
   const username = connection.hacUsername
   const encryptedPassword = connection.encryptedPassword
   if (!username || !encryptedPassword) return { entry: null, reason: 'no_credentials' }
@@ -74,7 +80,7 @@ export async function autoReloginDetailed(userId: number): Promise<ReloginOutcom
   try {
     const origin = toOrigin(connection.districtUrl)
     let sessionToken: string
-    if (connection.systemType === 'HAC') {
+    if (system === 'HAC') {
       sessionToken = await loginHAC(origin, username, password, userId)
     } else {
       sessionToken = await loginPowerSchool(origin, username, password, userId)

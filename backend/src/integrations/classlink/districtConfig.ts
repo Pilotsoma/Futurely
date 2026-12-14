@@ -24,7 +24,12 @@ export const DISTRICTS: Record<string, DistrictConfig> = {
     state: 'CA',
     classlink: { loginUrl: 'https://launchpad.classlink.com/pausd', tenant: 'pausd' },
     schoology: { domain: 'pausd.schoology.com', enabled: true },
-    infiniteCampus: { baseUrl: 'https://pausd.infinitecampus.org', appName: 'campus', enabled: true },
+    // Verified 2026-12-14 via Infinite Campus district search
+    // (mobile.infinitecampus.com/api/district/searchDistrict?query=Palo Alto&state=CA):
+    // host pausdca.infinitecampus.org, district app name "paloalto". The old
+    // pausd.infinitecampus.org host does not resolve. Student login is SSO-only
+    // (SAML, ClassLink as IdP): /campus/SSO/paloalto/portal/students?configID=10
+    infiniteCampus: { baseUrl: 'https://pausdca.infinitecampus.org', appName: 'campus', enabled: true },
   },
   srvusd: {
     id: 'srvusd',

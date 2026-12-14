@@ -6,6 +6,18 @@ const TTL_MS = 50 * 60 * 1000 // 50 minutes
 
 export type SchoolSystemType = 'HAC' | 'PowerSchool'
 
+/**
+ * Which grades-router login to use when re-logging in from a stored
+ * SchoolConnection, or null when the connection belongs to another integration
+ * (e.g. 'CLASSLINK', whose districtUrl is a slug like "pausd", not a URL).
+ * Without this, any non-HAC row fell through to loginPowerSchool and sent the
+ * student's ClassLink password to a PowerSchool login at a bogus origin.
+ */
+export function reloginSystemFor(systemType: string | null | undefined): SchoolSystemType | null {
+  if (systemType === 'HAC' || systemType === 'PowerSchool') return systemType
+  return null
+}
+
 export interface StoredSession {
   sessionData: string // Serialized cookie jar JSON
   systemType: SchoolSystemType

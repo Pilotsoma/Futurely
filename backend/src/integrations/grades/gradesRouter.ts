@@ -18,7 +18,7 @@ import {
   getTranscript as psTranscript,
 } from './powerSchoolClient'
 import { buildSessionWithCLCookie } from './classLinkHelper'
-import { getSessionByUserId, getSessionByToken, deleteSessionByUserId, restoreSessionFromCache, touchSession, wrapCachedSession, unwrapCachedSession, type SchoolSystemType } from './sessionStore'
+import { getSessionByUserId, getSessionByToken, deleteSessionByUserId, restoreSessionFromCache, touchSession, wrapCachedSession, unwrapCachedSession, reloginSystemFor, type SchoolSystemType } from './sessionStore'
 import { prisma } from '../../lib/prisma'
 import { writeAuditLog } from '../../lib/auditLog'
 import { APIError, AuthenticationError } from './errors'
@@ -327,8 +327,13 @@ async function autoRelogin(userId: number): Promise<{ token: string; session: Re
   const connection = await prisma.schoolConnection.findUnique({ where: { userId } }).catch(() => null)
   if (!connection) return null
 
-  // Determine which credentials to use
-  const isHAC = connection.systemType === 'HAC'
+  // Only HAC and PowerSchool connections can be re-logged in here. Other
+  // integrations (ClassLink) share the SchoolConnection table but not this login.
+  const system = reloginSystemFor(connection.systemType)
+  if (!system) {
+    console.log('[GRADES ROUTER] Auto-relogin skipped: systemType', connection.systemType, 'is not handled by the grades router, userId:', userId)
+    return null
+  }
   const username = connection.hacUsername
   const encryptedPassword = connection.encryptedPassword
 
@@ -351,7 +356,7 @@ async function autoRelogin(userId: number): Promise<{ token: string; session: Re
     const origin = toOrigin(connection.districtUrl)
     let sessionToken: string
 
-    if (isHAC) {
+    if (system === 'HAC') {
       sessionToken = await loginHAC(origin, username, password, userId)
     } else {
       sessionToken = await loginPowerSchool(origin, username, password, userId)
