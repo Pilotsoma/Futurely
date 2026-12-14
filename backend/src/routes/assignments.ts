@@ -4,7 +4,8 @@ import { Prisma } from '@prisma/client'
 import { prisma } from '../lib/prisma'
 import { requireAuth, AuthRequest } from '../middleware/auth'
 import { logger } from '../common/logger'
-import { ASSIGNMENT_SOURCE } from '../constants/assignmentSource'
+import { ASSIGNMENT_SOURCE, visibleSourceFilter } from '../constants/assignmentSource'
+import { siteModeFromHeaders } from '../lib/siteMode'
 import { createAndSendNotification } from '../lib/notifications'
 import { scoreSingleAssignmentPriority } from '../services/assignmentPriorityScorer'
 import { formatDueDateForPreview } from '../lib/dateFormat'
@@ -70,7 +71,7 @@ router.get('/', requireAuth, async (req: AuthRequest, res: Response): Promise<vo
   try {
     const where = {
       userId: req.userId,
-      source: { notIn: [ASSIGNMENT_SOURCE.SEED, ASSIGNMENT_SOURCE.HAC] }, // HAC kept here to filter any legacy rows
+      source: visibleSourceFilter(siteModeFromHeaders(req.headers)),
       ...(status === 'incomplete' && { completed: false }),
       ...(status === 'complete' && { completed: true }),
     }

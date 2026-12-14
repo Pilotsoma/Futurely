@@ -87,12 +87,12 @@ export function isAiApiPath(path: string): boolean {
 }
 
 /**
- * School portal API paths (Home Access Center, PowerSchool, ClassLink). The
- * school site has no school portal connection, so it never calls these, and
- * the backend refuses them there too.
+ * Integration API paths: the school portal (Home Access Center, PowerSchool,
+ * ClassLink), Canvas and auto-sync. The school site connects to none of them,
+ * so it never calls these, and the backend refuses them there too.
  */
-export function isPortalApiPath(path: string): boolean {
-  return /^\/api\/integrations\/(grades|classlink)(\/|\?|$)/.test(path)
+export function isIntegrationApiPath(path: string): boolean {
+  return /^\/api\/integrations(\/|\?|$)/.test(path)
 }
 
 /**

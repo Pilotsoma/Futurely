@@ -164,7 +164,8 @@ export default function PlannerPage() {
 
   const fetchData = useCallback(async () => {
     try {
-      const [assignments, status] = await Promise.all([api.plannerList(), api.canvasStatus()])
+      // The school site has no Canvas connection, so it never asks for Canvas's status.
+      const [assignments, status] = await Promise.all([api.plannerList(), schoolSite ? null : api.canvasStatus()])
       setItems(assignments)
       setCanvasStatus(status)
       setError(null)
@@ -173,7 +174,7 @@ export default function PlannerPage() {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [schoolSite])
 
   useEffect(() => {
     void fetchData()
@@ -368,7 +369,9 @@ export default function PlannerPage() {
 
   // A background sync (AppShell) may have brought in new Canvas assignments: reload them.
   // Items with an in-flight toggle keep their local state, as in handleCanvasSync.
+  // The school site never syncs (no school portal or Canvas there).
   useEffect(() => {
+    if (schoolSite) return
     const onSynced = () => {
       Promise.all([api.plannerList(), api.canvasStatus()])
         .then(([assignments, status]) => {
@@ -382,7 +385,7 @@ export default function PlannerPage() {
     }
     window.addEventListener(AUTO_SYNC_DONE_EVENT, onSynced)
     return () => window.removeEventListener(AUTO_SYNC_DONE_EVENT, onSynced)
-  }, [])
+  }, [schoolSite])
 
   async function handleCanvasSync() {
     setCanvasBusy(true)
@@ -533,23 +536,26 @@ export default function PlannerPage() {
           <b className="pl-range" aria-live="polite">{rangeText}</b>
         </div>
         <div className="pl-head-r">
-          <span className="pl-cvw" ref={cvRef}>
-            <button type="button" className="pl-cv" aria-haspopup="menu" aria-expanded={cvMenu} onClick={() => setCvMenu(o => !o)}>
-              <i className={canvasTone} />
-              {canvasLabel}
-              <DownIcon />
-            </button>
-            {cvMenu && (
-              <div className="pl-menu" role="menu">
-                {canvasConnected && (
-                  <button type="button" role="menuitem" disabled={canvasBusy} onClick={() => { setCvMenu(false); void handleCanvasSync() }}>Sync now</button>
-                )}
-                <button type="button" role="menuitem" onClick={() => { setCvMenu(false); setSheet('canvas') }}>
-                  {canvasConnected ? 'Canvas settings' : 'Connect Canvas'}
-                </button>
-              </div>
-            )}
-          </span>
+          {/* Canvas menu (not on the school site, myfuturely.app) */}
+          {!schoolSite && (
+            <span className="pl-cvw" ref={cvRef}>
+              <button type="button" className="pl-cv" aria-haspopup="menu" aria-expanded={cvMenu} onClick={() => setCvMenu(o => !o)}>
+                <i className={canvasTone} />
+                {canvasLabel}
+                <DownIcon />
+              </button>
+              {cvMenu && (
+                <div className="pl-menu" role="menu">
+                  {canvasConnected && (
+                    <button type="button" role="menuitem" disabled={canvasBusy} onClick={() => { setCvMenu(false); void handleCanvasSync() }}>Sync now</button>
+                  )}
+                  <button type="button" role="menuitem" onClick={() => { setCvMenu(false); setSheet('canvas') }}>
+                    {canvasConnected ? 'Canvas settings' : 'Connect Canvas'}
+                  </button>
+                </div>
+              )}
+            </span>
+          )}
           <button
             type="button"
             role="switch"

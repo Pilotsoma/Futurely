@@ -1,6 +1,6 @@
 // The school site (myfuturely.app) is served by the same Express app as
-// myfuturely.ai. These tests check the AI and school portal endpoints refuse
-// requests on the school host, before any auth, AI or portal code runs, and
+// myfuturely.ai. These tests check the AI and integration endpoints refuse
+// requests on the school host, before any auth, AI or integration code runs, and
 // are unchanged on the full site. See lib/siteMode.ts and middleware/blockInSchoolMode.ts.
 
 jest.mock('../../lib/prisma', () => ({
@@ -87,10 +87,10 @@ const AI_ENDPOINTS: Array<[method: 'get' | 'post' | 'put', path: string]> = [
   ['post', '/parent/students/7/chat'],
 ]
 
-// School portal (Home Access Center, PowerSchool, ClassLink) endpoints. The
-// school site has no school portal connection; students type in their own
-// GPA and SAT there instead.
-const PORTAL_ENDPOINTS: Array<[method: 'get' | 'post' | 'delete', path: string]> = [
+// Integration endpoints: the school portal (Home Access Center, PowerSchool,
+// ClassLink), Canvas and auto-sync. The school site connects to none of them;
+// students type in their own GPA, SAT and tasks there instead.
+const INTEGRATION_ENDPOINTS: Array<[method: 'get' | 'post' | 'delete', path: string]> = [
   ['get', '/integrations/grades/status'],
   ['get', '/integrations/grades/current'],
   ['get', '/integrations/grades/gpa'],
@@ -100,11 +100,17 @@ const PORTAL_ENDPOINTS: Array<[method: 'get' | 'post' | 'delete', path: string]>
   ['delete', '/integrations/grades/session'],
   ['get', '/integrations/classlink/districts'],
   ['post', '/integrations/classlink/connect'],
+  ['get', '/integrations/canvas/status'],
+  ['post', '/integrations/canvas/connect'],
+  ['post', '/integrations/canvas/sync'],
+  ['get', '/integrations/canvas/dashboard'],
+  ['delete', '/integrations/canvas/disconnect'],
+  ['post', '/integrations/auto-sync'],
   ['post', '/parent/link-student'],
 ]
 
 describe('school site (myfuturely.app)', () => {
-  it.each(PORTAL_ENDPOINTS)('refuses school portal endpoint %s %s with 403, even when signed in', async (method, path) => {
+  it.each(INTEGRATION_ENDPOINTS)('refuses integration endpoint %s %s with 403, even when signed in', async (method, path) => {
     const res = await request(app)[method](path)
       .set('Host', 'myfuturely.app')
       .set('Authorization', authHeader())
@@ -153,7 +159,7 @@ describe('school site (myfuturely.app)', () => {
 })
 
 describe('full site (myfuturely.ai) is unchanged', () => {
-  it.each(PORTAL_ENDPOINTS)('does not school-block portal endpoint %s %s (unauthenticated → 401)', async (method, path) => {
+  it.each(INTEGRATION_ENDPOINTS)('does not school-block integration endpoint %s %s (unauthenticated → 401)', async (method, path) => {
     const res = await request(app)[method](path).set('Host', 'myfuturely.ai').send({})
     expect(res.status).toBe(401)
   })

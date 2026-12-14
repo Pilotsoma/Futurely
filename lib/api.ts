@@ -1,4 +1,4 @@
-import { isAiApiPath, isPortalApiPath } from './siteMode'
+import { isAiApiPath, isIntegrationApiPath } from './siteMode'
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? ''
 
@@ -92,7 +92,7 @@ function markAiFallbackSeen(): void {
 // The root layout sets data-site on <html> from the request's host.
 function refuseOnSchoolSite(path: string): void {
   if (typeof document === 'undefined') return
-  if (document.documentElement.dataset.site === 'school' && (isAiApiPath(path) || isPortalApiPath(path))) {
+  if (document.documentElement.dataset.site === 'school' && (isAiApiPath(path) || isIntegrationApiPath(path))) {
     throw new ApiError('This feature is not available on the school version of myFuturely.', 'NOT_AVAILABLE_ON_SCHOOL_SITE', undefined, 403)
   }
 }

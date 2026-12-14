@@ -4,6 +4,7 @@ import React, { useMemo } from 'react'
 import type { PlannerItem } from '../../lib/api'
 import { DownIcon, FlagIcon, TrashIcon7 } from './icons'
 import { ChevIcon7 } from '../v7/icons'
+import { useIsSchoolSite } from '../providers/SiteModeProvider'
 import {
   addDays, classKeyOf, classLabel, fmtClock, fmtMonthDay, fmtShort, isHigh, priorityRank, startOfDay,
 } from './planUtils'
@@ -111,6 +112,8 @@ function AgendaRow({ item, group, toggling, onToggle, onDelete }: RowProps) {
 export default function AgendaView({
   items, now, prioritySort, showCompleted, toggling, onToggleCompleted, onToggle, onDelete, onAdd,
 }: AgendaViewProps) {
+  // The school site (myfuturely.app) has no Canvas to link.
+  const schoolSite = useIsSchoolSite()
   const { groups, completed } = useMemo(() => buildGroups(items, now, prioritySort), [items, now, prioritySort])
   const activeCount = groups.reduce((n, g) => n + g.items.length, 0)
 
@@ -118,7 +121,7 @@ export default function AgendaView({
     return (
       <section className="t7-panel pl-state" aria-live="polite">
         <h2>No tasks yet</h2>
-        <p>Add your first assignment, or link Canvas from the Canvas menu to bring them in.</p>
+        <p>{schoolSite ? 'Add your first assignment, test or project.' : 'Add your first assignment, or link Canvas from the Canvas menu to bring them in.'}</p>
         <button type="button" className="t7-btn pri" onClick={onAdd}>Add task</button>
       </section>
     )

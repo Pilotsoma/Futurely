@@ -183,8 +183,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }, [checked, accountStatus, schoolSite, refreshStatus])
 
   // Background sync: when the app opens (after login too) and when the tab comes back after a while,
-  // refresh the school portal and Canvas with the saved credentials (on the school site the server
-  // syncs Canvas only). Nothing waits on it: when it
+  // refresh the school portal and Canvas with the saved credentials. The school site connects to
+  // neither, so it never syncs. Nothing waits on it: when it
   // finishes, the status line updates and open pages reload their data (AUTO_SYNC_DONE_EVENT).
   const lastAutoSync = useRef(0)
   const runAutoSync = useCallback(async (isCancelled: () => boolean, trigger: 'app_open' | 'tab_return') => {
@@ -212,7 +212,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }, [refreshStatus, router])
 
   useEffect(() => {
-    if (!checked || accountStatus) return
+    if (!checked || accountStatus || schoolSite) return
     let cancelled = false
     const isCancelled = () => cancelled
     void runAutoSync(isCancelled, 'app_open')
@@ -224,7 +224,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       cancelled = true
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [checked, accountStatus, runAutoSync])
+  }, [checked, accountStatus, schoolSite, runAutoSync])
 
   const handleResync = useCallback(async (): Promise<boolean> => {
     try {
@@ -370,7 +370,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <ForcedLogoutWatcher />
       <InactivityWatcher />
       <ExternalLinkGuard />
-      <CanvasTokenExpiredBanner />
+      {!schoolSite && <CanvasTokenExpiredBanner />}
       <LagDetector />
 
       <main className="t7-main">
