@@ -435,6 +435,17 @@ html[data-theme="dark"] .cl-pb button.on { border-color: #8AB6FF; box-shadow: 0 
 .cw-pt.up b { color: var(--good); }
 .cw-pt.dn b { color: var(--attn); }
 
+/* Grading periods of the semester, under the class row. */
+.cw-gp { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: -6px; }
+.cw-gp-i { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-secondary); }
+.cw-gp-i em { font-style: normal; font-weight: 600; color: var(--link); }
+.cw-gp-i .t7-in.n {
+  width: 58px; height: 30px; padding: 0 6px; font: 600 13.5px/1 var(--font-n); text-align: center;
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--gb, transparent) 70%, transparent);
+}
+.cw-gp-i.ed .t7-in.n { border-color: var(--link); }
+.cw-gp-i .t7-in.n:disabled { opacity: .6; }
+
 .cw-add {
   display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 14px; padding: 11px 14px;
   border: 1.5px dashed var(--b200); border-radius: 12px; background: none; cursor: pointer;
