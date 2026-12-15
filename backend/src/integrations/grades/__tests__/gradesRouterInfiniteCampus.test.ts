@@ -14,7 +14,7 @@ jest.mock('../../../lib/hacCache', () => ({
   readHacCache: (...a: [number, string, number]) => readHacCache(...a),
   writeHacCache: (...a: unknown[]) => writeHacCache(...(a as [])),
   HAC_CACHE_TTL_MS: { transcript: 1, schedule: 1, contactTeachers: 1 },
-  CLASSWORK_TTL_MS: 1, REPORT_CARD_TTL_MS: 1, ATTENDANCE_TTL_MS: 1, PROGRESS_TTL_MS: 1,
+  CLASSWORK_TTL_MS: 1, PAST_PERIOD_TTL_MS: 1, REPORT_CARD_TTL_MS: 1, ATTENDANCE_TTL_MS: 1, PROGRESS_TTL_MS: 1,
 }))
 const psGrades = jest.fn()
 const psTranscript = jest.fn()
@@ -86,6 +86,31 @@ describe('Infinite Campus session on the grades routes', () => {
 
     expect(res.status).toBe(200)
     expect(getIcClasswork).not.toHaveBeenCalled()
+  })
+
+  it('GET /classwork answers a finished period from its saved copy without signing in to the portal', async () => {
+    deleteSessionByUserId(USER)
+    const q1 = { ...CLASSWORK, currentPeriod: 'Q1' }
+    readHacCache.mockImplementation(async (_u, key) => (key === 'classwork:__default__' ? CLASSWORK : key === 'classwork:Q1' ? q1 : null))
+
+    const res = await request(app).get('/grades/classwork?period=Q1')
+
+    expect(res.status).toBe(200)
+    expect(res.body.data).toEqual(q1)
+    expect(getIcClasswork).not.toHaveBeenCalled()
+    expect(reloginInfiniteCampus).not.toHaveBeenCalled()
+    expect(schoolConnection.findUnique).not.toHaveBeenCalled()
+  })
+
+  it('GET /classwork does not answer the current period from the long-lived saved copy', async () => {
+    deleteSessionByUserId(USER)
+    schoolConnection.findUnique.mockResolvedValue(null)
+    readHacCache.mockImplementation(async (_u, key) => (key.startsWith('classwork:') ? CLASSWORK : null))
+
+    const res = await request(app).get('/grades/classwork?period=Q2')
+
+    expect(schoolConnection.findUnique).toHaveBeenCalled()
+    expect(res.body.data).not.toEqual(CLASSWORK)
   })
 
   it('signs in again once when Infinite Campus has expired the session', async () => {

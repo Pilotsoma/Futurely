@@ -12,6 +12,8 @@ export const HAC_CACHE_TTL_MS: Record<string, number> = {
   contactTeachers: 24 * 60 * 60 * 1000, // 24h
 }
 export const CLASSWORK_TTL_MS   = 2 * 60 * 60 * 1000  // 2h
+/** A finished grading period's classwork: its grades no longer change. */
+export const PAST_PERIOD_TTL_MS = 24 * 60 * 60 * 1000 // 24h
 export const REPORT_CARD_TTL_MS = 6 * 60 * 60 * 1000  // 6h
 export const ATTENDANCE_TTL_MS  = 4 * 60 * 60 * 1000  // 4h
 export const PROGRESS_TTL_MS    = 4 * 60 * 60 * 1000  // 4h

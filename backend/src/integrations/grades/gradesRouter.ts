@@ -61,10 +61,12 @@ import {
   writeHacCache,
   HAC_CACHE_TTL_MS,
   CLASSWORK_TTL_MS,
+  PAST_PERIOD_TTL_MS,
   REPORT_CARD_TTL_MS,
   ATTENDANCE_TTL_MS,
   PROGRESS_TTL_MS,
 } from '../../lib/hacCache'
+import { earlierSemesterPeriods, isPastPeriod } from './semesterPeriods'
 
 const router = Router()
 
@@ -575,6 +577,22 @@ export interface BackgroundSyncOptions {
   deadline?: number
 }
 
+/**
+ * Save the classwork of this semester's finished grading periods, for the GPA
+ * what-if's semester averages. One period at a time: each is a postback on the
+ * same portal page. A period saved within PAST_PERIOD_TTL_MS is not fetched again.
+ */
+async function cacheEarlierPeriods(userId: number, token: string, periods: string[]): Promise<void> {
+  for (const period of periods) {
+    const key = `classwork:${period}`
+    if (await readHacCache(userId, key, PAST_PERIOD_TTL_MS)) continue
+    const data = await hacGrades(token, period)
+    // A portal that ignores the period sends the current one back: don't save it as this one.
+    if (data.currentPeriod !== period) continue
+    await writeHacCache(userId, key, { classes: data.classes, availablePeriods: data.availablePeriods, currentPeriod: data.currentPeriod })
+  }
+}
+
 export async function runBackgroundSync(userId: number, sessionToken: string, opts: BackgroundSyncOptions = {}): Promise<void> {
   const startedAt = opts.startedAt ?? Date.now()
   const deadline = opts.deadline ?? Date.now() + SYNC_BUDGET_MS
@@ -633,9 +651,12 @@ export async function runBackgroundSync(userId: number, sessionToken: string, op
       // other endpoints (transcript, schedule, etc.) still populate so the sync is not a total
       // failure). The on-demand /classwork route will surface a clear error to the client.
       // The cache is written as soon as the grades arrive, even if that is after the deadline.
+      let earlier: string[] = []
       try {
-        await step(hacGrades(entry.token).then(({ classes, availablePeriods, currentPeriod }) =>
-          writeHacCache(userId, 'classwork:__default__', { classes, availablePeriods, currentPeriod })))
+        await step(hacGrades(entry.token).then(({ classes, availablePeriods, currentPeriod }) => {
+          earlier = earlierSemesterPeriods(availablePeriods, currentPeriod)
+          return writeHacCache(userId, 'classwork:__default__', { classes, availablePeriods, currentPeriod })
+        }))
       } catch (cwErr) {
         if (cwErr instanceof SyncDeadlineError) throw cwErr
         outcome = 'partial'
@@ -651,6 +672,7 @@ export async function runBackgroundSync(userId: number, sessionToken: string, op
         getSchedule(entry.token).then(s => writeHacCache(userId, 'schedule', s)),
         getAttendance(entry.token, 0).then(a => writeHacCache(userId, 'attendance:0', a)),
         getContactTeachers(entry.token).then(c => writeHacCache(userId, 'contactTeachers', c)),
+        cacheEarlierPeriods(userId, entry.token, earlier),
       ]).then(results => {
         const ok = results.filter(r => r.status === 'fulfilled').length
         console.log(`[GRADES ROUTER] Cache pre-warm: ${ok}/${results.length} endpoints cached for userId:`, userId)
@@ -1298,6 +1320,23 @@ router.get('/sync-status', asyncHandler(async (req: AuthRequest, res: Response):
 }))
 
 router.get('/classwork', asyncHandler(async (req: AuthRequest, res: Response): Promise<void> => {
+  // A finished grading period no longer changes: answer from its saved copy
+  // without signing in to the portal, which can take several seconds.
+  const asked = typeof req.query.period === 'string' ? req.query.period : undefined
+  if (asked) {
+    const [now, saved] = await Promise.all([
+      readHacCache(req.userId!, 'classwork:__default__', PAST_PERIOD_TTL_MS) as Promise<{ availablePeriods?: string[]; currentPeriod?: string } | null>,
+      readHacCache(req.userId!, `classwork:${asked}`, PAST_PERIOD_TTL_MS) as Promise<{ classes?: unknown; currentPeriod?: string } | null>,
+    ])
+    if (
+      Array.isArray(saved?.classes) && saved?.currentPeriod === asked
+      && isPastPeriod(now?.availablePeriods ?? [], now?.currentPeriod ?? '', asked)
+    ) {
+      res.json({ data: saved })
+      return
+    }
+  }
+
   const entry = await resolveSession(req.userId!, res)
   if (!entry) return
 
