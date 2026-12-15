@@ -1,8 +1,9 @@
 'use client'
 
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '@/lib/api'
-import { ClEmpty, ClError, ClSkeleton, MailIcon, Mk, stripCode, teacherName } from '../cl-shared'
+import { CheckIcon7 } from '@/components/v7/icons'
+import { ClEmpty, ClError, ClSkeleton, CopyIcon, displayClass, teacherName } from '../cl-shared'
 
 interface TeacherCourse { courseName: string; period: string }
 
@@ -15,6 +16,29 @@ interface Teacher {
 }
 
 const roomLabel = (r: string) => (!r ? '' : /^\d/.test(r) ? `Rm ${r}` : r)
+
+/** Copies an address; the icon shows a check and "Copied" for 1.5s. */
+function CopyEmail({ email, who }: { email: string; who: string }) {
+  const [done, setDone] = useState(false)
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current) }, [])
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(email)
+    } catch {
+      return // Clipboard blocked: the address is still there to select.
+    }
+    setDone(true)
+    if (timer.current) clearTimeout(timer.current)
+    timer.current = setTimeout(() => setDone(false), 1500)
+  }
+  return (
+    <button type="button" className={`cl-copy${done ? ' done' : ''}`} onClick={copy} aria-label={done ? 'Copied' : `Copy ${who}'s email address`}>
+      {done ? <><CheckIcon7 /><span>Copied</span></> : <CopyIcon />}
+      <span className="cl-sr" aria-live="polite">{done ? 'Copied' : ''}</span>
+    </button>
+  )
+}
 
 export default function ContactTeachersPage() {
   const [teachers, setTeachers] = useState<Teacher[]>([])
@@ -49,7 +73,6 @@ export default function ContactTeachersPage() {
               <th>Period</th>
               <th>Room</th>
               <th>Email</th>
-              <th><span className="cl-sr">Send email</span></th>
             </tr>
           </thead>
           <tbody>
@@ -59,18 +82,20 @@ export default function ContactTeachersPage() {
               const building = t.building && t.building !== 'Seven Lakes HS' ? t.building : ''
               const room = [roomLabel(t.room), building].filter(Boolean).join(', ')
               return courses.map((c, j) => {
-                const cname = stripCode(c.courseName)
+                const cname = displayClass(c.courseName)
                 return (
                   <tr key={`${i}-${j}`}>
                     <td><b className="cl-tn">{teacherName(t.name)}</b></td>
-                    <td>{cname ? <div className="cl-cn cl-cn-s"><Mk name={cname} /><span>{cname}</span></div> : '-'}</td>
+                    <td>{cname ? <span className="cl-cname">{cname}</span> : '-'}</td>
                     <td className="cl-num">{c.period || '-'}</td>
                     <td>{room || '-'}</td>
-                    <td className="cl-mut">{t.email || 'Not listed'}</td>
-                    <td className="r">
+                    <td>
                       {t.email ? (
-                        <a className="t7-btn cl-mailbtn" href={`mailto:${t.email}`} aria-label={`Email ${teacherName(t.name)}`}><MailIcon />Email</a>
-                      ) : null}
+                        <span className="cl-em">
+                          <a href={`mailto:${t.email}`}>{t.email}</a>
+                          <CopyEmail email={t.email} who={teacherName(t.name)} />
+                        </span>
+                      ) : <span className="cl-mut">Not listed</span>}
                     </td>
                   </tr>
                 )

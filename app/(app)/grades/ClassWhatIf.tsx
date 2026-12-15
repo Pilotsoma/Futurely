@@ -206,7 +206,7 @@ export default function ClassWhatIf({ courseName, average, assignments, category
           id={`${uid}-s`} className="t7-in n" inputMode="decimal" value={score}
           onChange={e => setScore(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter') add() }}
-          placeholder="0"
+          placeholder="e.g. 92"
         />
         <span>out of</span>
         {isNew ? (

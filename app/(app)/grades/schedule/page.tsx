@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { api } from '@/lib/api'
 import { getSemester } from '@/components/v7/Throughline'
 import { TabControl } from '../classes-context'
-import { ClEmpty, ClError, ClSkeleton, classKey, stripCode, teacherName } from '../cl-shared'
+import { ClEmpty, ClError, ClSkeleton, displayClass, teacherName } from '../cl-shared'
 
 type ScheduleRow = Record<string, string>
 
@@ -85,7 +85,7 @@ interface Block { period: string; name: string; teacher: string; room: string; b
 function toBlock(r: ScheduleRow): Block {
   return {
     period: get(r, 'Periods', 'Period', 'period'),
-    name: stripCode(get(r, 'Description', 'courseName', 'Course')),
+    name: displayClass(get(r, 'Description', 'courseName', 'Course')),
     teacher: get(r, 'Teacher', 'teacher'),
     room: get(r, 'Room', 'room'),
     building: get(r, 'Building'),
@@ -131,7 +131,7 @@ export default function SchedulePage() {
 
   const control = schedule.length > 0 ? (
     <TabControl>
-      <div className="t7-vs" role="group" aria-label="Semester">
+      <div className="cl-seg" role="group" aria-label="Semester">
         {(['1', '2'] as const).map(s => (
           <button key={s} type="button" className={sem === s ? 'on' : undefined} aria-pressed={sem === s} onClick={() => setActiveSem(s)}>
             Semester {s}
@@ -170,7 +170,7 @@ export default function SchedulePage() {
                   <li className="cl-sp" key={i}>
                     <i />
                     <span className="tm">{b.period ? `Period ${b.period}` : 'Class'}</span>
-                    <div className="cl-sb" style={{ ['--mc' as string]: `var(--c-${classKey(b.name)})` }}>
+                    <div className="cl-sb">
                       <b>{b.name || 'Class'}</b>
                       {b.teacher ? <span>{teacherName(b.teacher)}</span> : null}
                       {room ? <span>{room}</span> : null}

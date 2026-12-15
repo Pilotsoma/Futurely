@@ -36,7 +36,7 @@ export const writeInfoCache = (i: ClassesInfo): void => { infoCache = i }
 
 interface Ctx {
   info: ClassesInfo
-  /** The GPA was hidden on Today; blur it here too. */
+  /** The GPA is hidden (ns_hide_gpa, shared with Today). */
   hideGpa: boolean
   /** Element in the tab row where a page puts its own control (grading period, semester, ...). */
   slot: HTMLElement | null

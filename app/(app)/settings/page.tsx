@@ -19,7 +19,8 @@ type SystemType = 'HAC' | 'PowerSchool'
 interface PortalStatus { connected: boolean; systemType: string | null; districtUrl: string | null; sessionExpiresIn: number; lastSynced: string | null }
 type Isd = (typeof SORTED_ISD_LIST)[0]
 
-const DEFAULT_GRADE_COLORS = { A: '#22C55E', B: '#10B981', C: '#F59E0B', D: '#F97316', F: '#EF4444' }
+// Ink for A and B, muted amber below a B: the same as --gc-* in globals.css (light theme).
+const DEFAULT_GRADE_COLORS = { A: '#12141A', B: '#12141A', C: '#7A4E0E', D: '#7A4E0E', F: '#7A4E0E' }
 const SUPPORT_EMAIL = 'support@myfuturely.ai'
 const FUTURE_PLANS = ['Four-year college', 'Community college', 'Trade or technical school', 'Work', 'Military', 'Not sure yet']
 // Older stored values can be enum-style ("COLLEGE"); show them as words, keep the stored value.
@@ -278,7 +279,9 @@ export default function SettingsPage() {
   function handleResetGradeColors() {
     setGradeColors(DEFAULT_GRADE_COLORS)
     localStorage.removeItem('ns_grade_colors_v2')
-    applyGradeColors(DEFAULT_GRADE_COLORS)
+    // Drop the inline colours so globals.css's defaults apply, which differ by theme (light and Navy).
+    const root = document.documentElement
+    for (const g of ['a', 'b', 'c', 'd', 'f']) root.style.removeProperty(`--gc-${g}`)
   }
 
   function chooseTheme(next: ThemePref) {

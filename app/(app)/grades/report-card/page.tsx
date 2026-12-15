@@ -2,8 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react'
 import { api } from '@/lib/api'
-import { ClEmpty, ClError, ClSkeleton, Mk, letterFromAvg, stripCode, teacherName } from '../cl-shared'
-import GradeLetter from '@/components/ui/GradeLetter'
+import { ClEmpty, ClError, ClSkeleton, GradeText, letterFromAvg, displayClass, teacherName } from '../cl-shared'
 
 interface RCCourse {
   name: string
@@ -131,21 +130,19 @@ export default function ReportCardPage() {
                   <th>Class</th>
                   <th>Teacher</th>
                   <th>Period</th>
-                  <th className="r">Average</th>
-                  <th>Grade</th>
+                  <th className="r">Grade</th>
                   <th>Credits</th>
                 </tr>
               </thead>
               <tbody>
                 {courses.map((c, i) => {
-                  const name = stripCode(c.name)
+                  const name = displayClass(c.name)
                   return (
                     <tr key={i}>
-                      <td><div className="cl-cn cl-cn-s"><Mk name={name} /><span>{name}</span></div></td>
+                      <td><span className="cl-cname">{name}</span></td>
                       <td>{teacherName(c.teacher) || '-'}</td>
                       <td className="cl-num">{c.period || '-'}</td>
-                      <td className="r"><span className="cl-avg cl-num">{c.numericGrade || '-'}</span></td>
-                      <td><GradeLetter grade={c.letterGrade} avg={c.numericGrade} /></td>
+                      <td className="r"><GradeText avg={c.numericGrade} letter={c.letterGrade} /></td>
                       <td className="cl-mut cl-num">{c.credits || '-'}</td>
                     </tr>
                   )

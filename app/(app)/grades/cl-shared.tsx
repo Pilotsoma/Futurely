@@ -3,28 +3,33 @@
 import React from 'react'
 import Link from 'next/link'
 import { WarnIcon7, ChevIcon7 } from '@/components/v7/icons'
+import { cleanClass } from '../dashboard/helpers'
 
-// ── Class marker colour ──────────────────────────────────────────────────────
-// ponytail: the portal has no subject field, so the six marker hues are picked
-// from the course title. Anything unrecognised gets the neutral grey.
-export type ClassKey = 'eng' | 'calc' | 'hist' | 'span' | 'chem' | 'pe'
-
-export function classKey(name: string): ClassKey {
-  const n = (name ?? '').toUpperCase()
-  if (/SPANISH|FRENCH|GERMAN|LATIN|CHINESE|MANDARIN|JAPANESE|ITALIAN|ARABIC|RUSSIAN|KOREAN|\bASL\b|WORLD LANG/.test(n)) return 'span'
-  if (/PHYSICAL ED|\bP\.?E\.?\b|HEALTH|ATHLET|FITNESS|WEIGHT TRAIN|BAND\b|ORCHESTRA|CHOIR|MUSIC|THEATER|THEATRE|DRAMA|\bART\b|DANCE|SPORT/.test(n)) return 'pe'
-  if (/\bENG\b|ENGLISH|LANG\b|LANGUAGE|LITERATURE|COMPOSITION|READING|WRITING|RHETORIC|JOURNALISM|SPEECH|DEBATE|\bELA\b/.test(n)) return 'eng'
-  if (/HISTORY|GOVERNMENT|GOVT|ECONOMIC|GEOGRAPHY|SOCIAL|CIVICS|PSYCH|SOCIOLOGY|POLITICAL/.test(n)) return 'hist'
-  if (/CHEM|PHYSICS|BIOLOGY|\bBIO\b|SCIENCE|ANATOMY|ENVIRON|ASTRONOMY|GEOLOGY|FORENSIC/.test(n)) return 'chem'
-  if (/MATH|CALC|ALGEBRA|GEOMETRY|TRIG|STAT|FINANCIAL|COMPUTER|CODING|PROGRAMMING|ENGINEERING/.test(n)) return 'calc'
-  return 'pe'
-}
-
-export function Mk({ name }: { name: string }) {
-  return <span className={`t7-mk ${classKey(name)}`} aria-hidden="true" />
-}
+/** A portal class name as people read it: "0277A - 13 APCALCAB A" to "AP Calculus AB". Same as Today. */
+export const displayClass = (raw: string | null | undefined): string => cleanClass(raw).name || (raw ?? '')
 
 // ── Grades ───────────────────────────────────────────────────────────────────
+/** Below a B: shown in amber, the same rule as Today. Reads the average when there is one, else the letter. */
+export function isLowGrade(avg: string | number | null | undefined, letter?: string | null): boolean {
+  const n = typeof avg === 'number' ? avg : parseFloat(String(avg ?? ''))
+  if (Number.isFinite(n) && n > 0) return n < 80
+  return /^[CDF]/i.test((letter ?? '').trim())
+}
+
+/** An average and its letter as Today shows them: "92 A", the letter small and grey; both amber below a B. */
+export function GradeText({ avg, letter }: { avg?: string | number | null; letter?: string | null }) {
+  const n = typeof avg === 'number' ? avg : parseFloat(String(avg ?? ''))
+  const shown = avg === null || avg === undefined || avg === '' ? '' : fmtAvg(avg)
+  const l = (letter ?? '').trim() || (Number.isFinite(n) ? letterFromAvg(n) : '')
+  if (!shown && !l) return <span className="cl-mut">-</span>
+  return (
+    <span className={`cl-gt${isLowGrade(avg, l) ? ' low' : ''}`}>
+      {shown ? <b className="cl-num">{shown}</b> : null}
+      {l ? <i>{l}</i> : null}
+    </span>
+  )
+}
+
 export function letterFromAvg(avg: string | number | null | undefined): string {
   if (avg === null || avg === undefined || avg === '') return ''
   const n = typeof avg === 'number' ? avg : parseFloat(avg)
@@ -110,14 +115,6 @@ export function ClSkeleton({ rows = 6, label = 'Loading' }: { rows?: number; lab
   )
 }
 
-export function ClKpiSkeleton({ n = 4 }: { n?: number }) {
-  return (
-    <div className="t7-kpis" style={{ ['--cols' as string]: n }} aria-hidden="true">
-      {Array.from({ length: n }, (_, i) => <div className="t7-k cl-skel-k" key={i} />)}
-    </div>
-  )
-}
-
 /** Error with a way out: retry, or resync when the portal session has expired. */
 export function ClError({
   message, onRetry, onResync, resyncing,
@@ -157,6 +154,11 @@ export const MailIcon = () => (
 export const ChatIcon = () => (
   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z" />
+  </svg>
+)
+export const CopyIcon = () => (
+  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" aria-hidden="true">
+    <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" /><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5" />
   </svg>
 )
 export const DownIcon = () => (

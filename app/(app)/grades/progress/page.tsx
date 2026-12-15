@@ -4,8 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { api } from '@/lib/api'
 import { getSemester } from '@/components/v7/Throughline'
-import { ClEmpty, ClError, ClSkeleton, Mk, stripCode, teacherName } from '../cl-shared'
-import GradeLetter from '@/components/ui/GradeLetter'
+import { ClEmpty, ClError, ClSkeleton, GradeText, displayClass, teacherName } from '../cl-shared'
 
 interface IPRCourse {
   name: string
@@ -115,20 +114,18 @@ export default function ProgressReportPage() {
                   <th>Class</th>
                   <th>Teacher</th>
                   <th>Period</th>
-                  <th className="r">Interim average</th>
-                  <th>Grade</th>
+                  <th className="r">Interim grade</th>
                 </tr>
               </thead>
               <tbody>
                 {courses.map((c, i) => {
-                  const name = stripCode(c.name)
+                  const name = displayClass(c.name)
                   return (
                     <tr key={i}>
-                      <td><div className="cl-cn cl-cn-s"><Mk name={name} /><span>{name}</span></div></td>
+                      <td><span className="cl-cname">{name}</span></td>
                       <td>{teacherName(c.teacher) || '-'}</td>
                       <td className="cl-num">{c.period || '-'}</td>
-                      <td className="r"><span className="cl-avg cl-num">{c.average || '-'}</span></td>
-                      <td><GradeLetter grade={c.letterGrade} avg={c.average} /></td>
+                      <td className="r"><GradeText avg={c.average} letter={c.letterGrade} /></td>
                     </tr>
                   )
                 })}

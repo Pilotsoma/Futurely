@@ -3,8 +3,6 @@ import path from 'node:path'
 import { generalSans } from './_landing/font'
 import Landing from './_landing/Landing'
 import { LANDING_ASSETS, type AssetFlags } from './_landing/assets'
-import { STATIC_SCRIPT } from './_landing/staticMode'
-import { DAYPART_SCRIPT } from './_landing/daypart'
 import './_landing/daypart.css'
 import './_landing/landing.css'
 
@@ -24,8 +22,7 @@ export default function LandingPage() {
     <>
       {/* The hero photo is the first thing on screen, so fetch it before anything else. */}
       <link rel="preload" as="image" href={LANDING_ASSETS.deskNight} fetchPriority="high" />
-      {/* Sets html.lp-static and the time-of-day blue before the page paints, so neither flashes. */}
-      <script dangerouslySetInnerHTML={{ __html: STATIC_SCRIPT + DAYPART_SCRIPT }} />
+      {/* html.lp-static and the time-of-day blue are set before paint by the boot script in app/layout.tsx. */}
       <noscript><style>{NOSCRIPT_CSS}</style></noscript>
       <Landing fontClass={generalSans.variable} assets={assets} />
     </>

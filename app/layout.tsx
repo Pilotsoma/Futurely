@@ -5,6 +5,8 @@ import './v7.css'
 import UpdateBanner from '../components/ui/UpdateBanner'
 import ThemeClock from '../components/ThemeClock'
 import { THEME_BOOT_SCRIPT } from '../lib/theme'
+import { DAYPART_SCRIPT } from './_landing/daypart'
+import { STATIC_SCRIPT } from './_landing/staticMode'
 import { SITE_COPY } from '../lib/siteMode'
 import { getSiteMode, getSiteOrigin } from '../lib/siteMode.server'
 import { SiteModeProvider } from '../components/providers/SiteModeProvider'
@@ -44,7 +46,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="theme-color" content="#0D1829" />
-        <script dangerouslySetInnerHTML={{ __html: `(function(){try{${THEME_BOOT_SCRIPT}if(localStorage.getItem('ns_grade_colors')==='false')document.documentElement.setAttribute('data-grade-colors','off');var gc=JSON.parse(localStorage.getItem('ns_grade_colors_v2')||'null');if(gc)['A','B','C','D','F'].forEach(function(g){if(/^#[0-9a-fA-F]{3,8}$/.test(gc[g]||''))document.documentElement.style.setProperty('--gc-'+g.toLowerCase(),gc[g]);});if(localStorage.getItem('rm')==='1')document.documentElement.classList.add('reduce-motion');}catch(e){}})();` }} />
+        <script dangerouslySetInnerHTML={{ __html: `${DAYPART_SCRIPT};${STATIC_SCRIPT};(function(){try{${THEME_BOOT_SCRIPT}if(localStorage.getItem('ns_grade_colors')==='false')document.documentElement.setAttribute('data-grade-colors','off');var gc=JSON.parse(localStorage.getItem('ns_grade_colors_v2')||'null');if(gc)['A','B','C','D','F'].forEach(function(g){if(/^#[0-9a-fA-F]{3,8}$/.test(gc[g]||''))document.documentElement.style.setProperty('--gc-'+g.toLowerCase(),gc[g]);});if(localStorage.getItem('rm')==='1')document.documentElement.classList.add('reduce-motion');}catch(e){}})();` }} />
       </head>
       <body>
         <SiteModeProvider mode={mode}>

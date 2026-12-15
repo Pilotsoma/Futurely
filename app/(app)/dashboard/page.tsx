@@ -13,6 +13,7 @@ import Throughline, { getSemester } from '@/components/v7/Throughline'
 import {
   CheckIcon7, CloseIcon7, EyeIcon7, EyeOffIcon7, PlugIcon7, WarnIcon7,
 } from '@/components/v7/icons'
+import '../ink-tokens.css'
 import './today.css'
 import SkyHeader from './SkyHeader'
 import { teacherName } from '../grades/cl-shared'

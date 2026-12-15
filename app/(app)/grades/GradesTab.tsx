@@ -8,13 +8,12 @@ import { CloseIcon7 } from '@/components/v7/icons'
 import { TabControl } from './classes-context'
 import { DEFAULT_WEIGHTS, catKey, normalizeCat, type CourseLevel } from './gpa-math'
 import {
-  ClEmpty, ClError, ClSkeleton, DownIcon, MailIcon, Mk, dayDiff, fmtAvg, fmtDue,
+  ChevIcon7, ClEmpty, ClError, ClSkeleton, MailIcon, dayDiff, displayClass, fmtAvg, fmtDue,
   letterFromAvg, monthDay, parsePortalDate, shortDow, startOfToday, teacherName,
 } from './cl-shared'
 
 const AgentPanel = dynamic(() => import('@/components/agent/AgentPanel'))
 import { AiOnly } from '@/components/providers/SiteModeProvider'
-import GradeLetter from '@/components/ui/GradeLetter'
 
 interface Assignment {
   name: string
@@ -150,6 +149,9 @@ function bandOf(n: number | null | undefined): Band | undefined {
 
 const round1 = (n: number) => Math.round(n * 10) / 10
 
+/** Below a B: amber, the same rule as Today. */
+const isLow = (avg: number, letter: string): boolean => (Number.isFinite(avg) ? avg < 80 : /^[CDF]/i.test(letter))
+
 /** An assignment's percent, or null when it has no grade. */
 function assignmentScore(a: Assignment): number | null {
   if (a.score !== null && a.totalPoints !== null && a.totalPoints > 0) return (a.score / a.totalPoints) * 100
@@ -216,16 +218,6 @@ function makeup(c: Course): { cats: CatStat[]; assumed: boolean } {
 
 const grow = (cats: CatStat[], c: CatStat) => (cats.every(x => x.weight !== null) ? Math.max(1, (c.weight as number) * 100) : 1)
 
-/** The class rail's thin version: one sliver per category, coloured by how it is going. */
-function MakeupStrip({ cats }: { cats: CatStat[] }) {
-  if (!cats.length) return null
-  return (
-    <span className="cg-strip" aria-hidden="true">
-      {cats.map(c => <i key={c.key} data-b={bandOf(c.avg)} style={{ flexGrow: grow(cats, c) }} />)}
-    </span>
-  )
-}
-
 function Makeup({ cats, assumed }: { cats: CatStat[]; assumed: boolean }) {
   if (!cats.length) return null
   const allWeighted = cats.every(c => c.weight !== null)
@@ -241,7 +233,7 @@ function Makeup({ cats, assumed }: { cats: CatStat[]; assumed: boolean }) {
             key={c.key}
             className={`cg-seg${c.avg === null ? ' empty' : ''}`}
             data-b={bandOf(c.avg)}
-            style={{ flexGrow: grow(cats, c), ['--fill' as string]: `${c.avg === null ? 0 : Math.max(0, Math.min(100, c.avg))}%` }}
+            style={{ flexGrow: grow(cats, c), ['--fill-n' as string]: c.avg === null ? 0 : Math.max(0, Math.min(100, c.avg)) / 100 }}
           >
             <span className="cg-seg-t"><b>{c.key}</b>{c.weight !== null ? <em className="cl-num">{Math.round(c.weight * 100)}%</em> : null}</span>
             <span className="cg-seg-n cl-num">{c.avg === null ? '–' : round1(c.avg)}</span>
@@ -270,7 +262,7 @@ function nextDueText(c: Course): string | null {
 
 /** Ungraded work due today or later, soonest first; everything else, newest first. */
 type Indexed = { a: Assignment; idx: number }
-function splitAssignments(c: Course): { upcoming: Indexed[]; done: Indexed[] } {
+function splitAssignments(c: Course): { upcoming: Indexed[]; done: Indexed[]; ungraded: Indexed[] } {
   const today = startOfToday()
   const items = c.scores.map((a, i) => ({ a, i, d: parsePortalDate(a.dateDue) }))
   const isUp = (x: { a: Assignment; d: Date | null }) => assignmentScore(x.a) === null && !!x.d && dayDiff(x.d, today) >= 0
@@ -286,7 +278,10 @@ function splitAssignments(c: Course): { upcoming: Indexed[]; done: Indexed[] } {
       return qt - pt
     })
     .map(x => ({ a: x.a, idx: x.i }))
-  return { upcoming, done }
+  // Past (or undated) work with no score yet gets its own group, so "Graded" counts only graded work.
+  const graded = done.filter(x => assignmentScore(x.a) !== null)
+  const ungraded = done.filter(x => assignmentScore(x.a) === null)
+  return { upcoming, done: graded, ungraded }
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100
@@ -319,7 +314,7 @@ function AssignmentItem({ a, c, upcoming, idx, hyp, setHyps }: ItemProps) {
   if (pct !== null) {
     const pts = a.score !== null && a.totalPoints !== null && a.totalPoints > 0 && a.totalPoints !== 100
     right = (
-      <span className="cg-sc" data-b={bandOf(pct)}>
+      <span className={`cg-sc${pct < 80 ? ' low' : ''}`}>
         <b className="cl-num">{round1(pct)}</b>
         {pts ? <small className="cl-num">{round1(a.score as number)}/{round1(a.totalPoints as number)}</small> : null}
       </span>
@@ -385,7 +380,7 @@ function AssignmentItem({ a, c, upcoming, idx, hyp, setHyps }: ItemProps) {
       <span className="cg-try-v">
         {tryable.kind === 'edit' ? <s className="cl-num" aria-label={`was ${round1(tryable.pct)}`}>{round1(tryable.pct)}</s> : null}
         <button type="button" className="cg-try-b" onClick={e => { e.stopPropagation(); open() }} aria-label={`What if ${round1(hyp.grade)} on ${a.name}. Change it`}>
-          <span className="cg-sc" data-b={bandOf(hyp.grade)}><b className="cl-num">{round1(hyp.grade)}</b></span>
+          <span className={`cg-sc${hyp.grade < 80 ? ' low' : ''}`}><b className="cl-num">{round1(hyp.grade)}</b></span>
         </button>
         <button type="button" className="t7-x" aria-label={`Undo the what-if score for ${a.name}`} onClick={e => { e.stopPropagation(); clear() }}><CloseIcon7 /></button>
       </span>
@@ -443,6 +438,7 @@ interface Row {
   assumed: boolean
   upcoming: Indexed[]
   done: Indexed[]
+  ungraded: Indexed[]
 }
 
 export default function GradesTab() {
@@ -575,7 +571,8 @@ export default function GradesTab() {
   }
 
   const rows: Row[] = useMemo(() => courses.map(c => {
-    const { code, title } = splitName(c.name)
+    const { code } = splitName(c.name)
+    const title = displayClass(c.name)
     const { cats, assumed } = makeup(c)
     return {
       c, code, title, cats, assumed,
@@ -612,7 +609,7 @@ export default function GradesTab() {
     <TabControl>
       <span className="cl-lb" id="cl-gp-l">Grading period</span>
       {availablePeriods.length <= 4 ? (
-        <div className="t7-vs" role="group" aria-labelledby="cl-gp-l">
+        <div className="cl-seg" role="group" aria-labelledby="cl-gp-l">
           {availablePeriods.map(p => (
             <button key={p} type="button" className={p === selectedPeriod ? 'on' : undefined} aria-pressed={p === selectedPeriod} disabled={periodLoading} onClick={() => handlePeriodChange(p)}>
               {periodLabel(p)}
@@ -663,7 +660,6 @@ export default function GradesTab() {
       >
         <header className="cg-dh">
           <div className="cg-dh-t">
-            {r.code ? <small className="cl-num">{r.code}</small> : null}
             <h2>{r.title}</h2>
             <p>
               {teacher ? (
@@ -673,7 +669,7 @@ export default function GradesTab() {
               {c.period ? <span>{periodText(c.period)}</span> : null}
             </p>
           </div>
-          <div className="cg-big" data-b={bandOf(r.avg)}>
+          <div className={`cg-big${isLow(r.avg, letter) ? ' low' : ''}`}>
             <b className="cl-num">{fmtAvg(c.average)}</b>
             {letter ? <span>{letter}</span> : null}
           </div>
@@ -695,6 +691,12 @@ export default function GradesTab() {
             ) : (
               <ul>{r.done.map(({ a, idx }) => <AssignmentItem key={`g${idx}`} a={a} c={c} idx={idx} hyp={hypFor(idx)} setHyps={setHyps} />)}</ul>
             )}
+            {r.ungraded.length > 0 ? (
+              <>
+                <h3>Not graded yet <span className="cl-num">{r.ungraded.length}</span></h3>
+                <ul>{r.ungraded.map(({ a, idx }) => <AssignmentItem key={`n${idx}`} a={a} c={c} idx={idx} hyp={hypFor(idx)} setHyps={setHyps} />)}</ul>
+              </>
+            ) : null}
           </div>
           <aside className="cg-side">
             <ClassWhatIf
@@ -740,9 +742,6 @@ export default function GradesTab() {
       {!periodLoading && rows.length > 0 ? (
         <div className={`cg${wide ? '' : ' narrow'}`}>
           <div className="cg-rail">
-            <div className="cg-rail-h">
-              <span>{rows.length} {rows.length === 1 ? 'class' : 'classes'}</span>
-            </div>
             <div className="cg-rail-l" role={wide ? 'tablist' : undefined} aria-orientation={wide ? 'vertical' : undefined} aria-label="Classes">
               {rows.map((r, i) => {
                 const on = i === current
@@ -765,17 +764,15 @@ export default function GradesTab() {
                       onClick={() => setActive(wide ? i : on ? -1 : i)}
                       onKeyDown={e => onRailKey(e, i)}
                     >
-                      <Mk name={r.c.name} />
                       <span className="cg-ri-n">
                         <b>{r.title}</b>
                         <small>{sub}</small>
                       </span>
-                      <span className="cg-ri-g" data-b={bandOf(r.avg)}>
+                      <span className={`cg-ri-g${isLow(r.avg, letter) ? ' low' : ''}`}>
                         <b className="cl-num">{fmtAvg(r.c.average)}</b>
-                        {letter ? <GradeLetter grade={letter} /> : null}
+                        {letter ? <i>{letter}</i> : null}
                       </span>
-                      <MakeupStrip cats={r.cats} />
-                      {!wide ? <DownIcon /> : null}
+                      {!wide ? <ChevIcon7 /> : null}
                     </button>
                     {!wide && on ? detail(r, i) : null}
                   </React.Fragment>

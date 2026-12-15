@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { api } from '@/lib/api'
-import { ChevIcon7, ClEmpty, ClError, ClKpiSkeleton, ClSkeleton, monthDay } from '../cl-shared'
+import { ChevIcon7, ClEmpty, ClError, ClSkeleton, monthDay } from '../cl-shared'
 
 interface AttendancePeriod { period: string; status: string }
 
@@ -53,10 +53,15 @@ function detail(d: AttendanceDay, cat: Cat): string {
   return parts.length ? parts.join(', ') : 'All day'
 }
 
-function datesLine(marks: Array<{ d: AttendanceDay }>, data: AttendanceData): string {
-  if (!marks.length) return 'None this month.'
-  const labels = marks.map(({ d }) => monthDay(new Date(data.year, data.monthIndex, d.dayNum)))
-  return labels.length <= 3 ? `${labels.join(', ')}.` : `${labels.slice(0, 3).join(', ')} and ${labels.length - 3} more.`
+/** Unexcused and tardy marks are amber; excused and the rest are grey. */
+const tone = (c: Cat): 'amber' | 'grey' => (c === 'un' || c === 'ta' ? 'amber' : 'grey')
+
+/** The pill on a calendar day: "Tardy · P1", "Excused · P3, P4". All-day marks show the kind alone. */
+function pillText(d: AttendanceDay, cat: Cat): string {
+  const ps = (d.periods ?? []).map(p => p.period).filter(p => p && p.toLowerCase() !== 'all')
+  if (!ps.length) return CAT_LABEL[cat]
+  const when = ps.length > 2 ? `${ps.length} periods` : ps.map(p => (/^\d+$/.test(p) ? `P${p}` : p)).join(', ')
+  return `${CAT_LABEL[cat]} · ${when}`
 }
 
 export default function AttendancePage() {
@@ -97,7 +102,7 @@ export default function AttendancePage() {
   }, [data])
 
   if (loading && !data) {
-    return <><ClKpiSkeleton n={4} /><ClSkeleton rows={6} label="Opening attendance" /></>
+    return <ClSkeleton rows={6} label="Opening attendance" />
   }
   if (!data) {
     return error
@@ -112,12 +117,10 @@ export default function AttendancePage() {
   const todayNum = now.getFullYear() === year && now.getMonth() === monthIndex ? now.getDate() : -1
   const trailing = (7 - ((offset + dim) % 7)) % 7
 
-  const kpis: Array<{ cat: Cat; count: number }> = [
-    { cat: 'un', count: data.summary.absences },
-    { cat: 'ta', count: data.summary.tardies },
-    { cat: 'ex', count: data.summary.excused },
-    { cat: 'ot', count: byCat('ot').length },
-  ]
+  // Counted from the same days, with the same rules, as the calendar and the list below,
+  // so the three always agree. The portal answers one month at a time.
+  const thisMonth = monthOffset === 0
+  const counts = (['un', 'ta', 'ex', 'ot'] as const).map(c => ({ c, n: byCat(c).length }))
 
   const cells: React.ReactNode[] = []
   for (let i = 0; i < offset; i++) cells.push(<div className="cl-md" key={`b${i}`} />)
@@ -134,10 +137,7 @@ export default function AttendancePage() {
       >
         <b>{d}</b>
         {mark ? (
-          <>
-            <span className="cl-ae"><i className={`cl-ad a-${mark.cat}`} />{CAT_LABEL[mark.cat]}</span>
-            <small>{detail(mark.day, mark.cat)}</small>
-          </>
+          <span className={`cl-mk ${tone(mark.cat)}`}><span className="cl-mk-t">{pillText(mark.day, mark.cat)}</span></span>
         ) : isClosed ? <span className="cl-off">No school</span> : null}
       </div>,
     )
@@ -148,24 +148,26 @@ export default function AttendancePage() {
     <>
       {error ? <ClError message={error} onRetry={() => fetchAttendance(monthOffset)} /> : null}
 
-      <div className="t7-kpis" style={{ ['--cols' as string]: 4 }}>
-        {kpis.map(k => (
-          <div className="t7-k cl-k" key={k.cat}>
-            <div className="t7-k-l"><span className="cl-k-t"><i className={`cl-ad a-${k.cat}`} />{CAT_LABEL[k.cat]}</span></div>
-            <div className="t7-k-r"><div className="t7-k-n">{k.count}</div><span className="t7-cap">{data.month}</span></div>
-            <p>{datesLine(byCat(k.cat), data)}</p>
+      <section className="cl-stats" aria-label={`Attendance, ${data.month} ${year}`} aria-live="polite">
+        {counts.map(({ c, n }) => (
+          <div className={`cl-st${n === 0 ? ' zero' : ''}`} key={c}>
+            <span className="cl-st-l"><i className={`cl-ad ${tone(c)}`} />{CAT_LABEL[c]}</span>
+            <span className="cl-st-v cl-num">{n}</span>
+            <span className="cl-st-c">{thisMonth ? 'This month' : `In ${data.month}`}</span>
           </div>
         ))}
-      </div>
+      </section>
 
       <div className="cl-planw">
         <div className="t7-panel t7-white cl-cal">
           <div className="cl-mh">
-            <button type="button" className="t7-btn cl-flip" aria-label="Previous month" onClick={() => navigate(-1)}><ChevIcon7 /></button>
-            <button type="button" className="t7-btn" aria-label="Next month" disabled={monthOffset >= 0} onClick={() => navigate(1)}><ChevIcon7 /></button>
             <b>{data.month} {year}</b>
+            <div className="cl-navs">
+              <button type="button" className="cl-nav cl-flip" aria-label="Previous month" onClick={() => navigate(-1)}><ChevIcon7 /></button>
+              <button type="button" className="cl-nav" aria-label="Next month" disabled={monthOffset >= 0} onClick={() => navigate(1)}><ChevIcon7 /></button>
+            </div>
             <div className="cl-lg">
-              {(['un', 'ta', 'ex', 'ot'] as const).map(c => <span key={c}><i className={`cl-ad a-${c}`} />{CAT_LABEL[c]}</span>)}
+              {(['un', 'ta', 'ex', 'ot'] as const).map(c => <span key={c}><i className={`cl-ad ${tone(c)}`} />{CAT_LABEL[c]}</span>)}
             </div>
           </div>
           {loading ? (
@@ -179,12 +181,11 @@ export default function AttendancePage() {
         </div>
 
         <aside className="t7-panel cl-marks">
-          <h2>This month</h2>
-          <p>{marks.length ? `${marks.length} ${marks.length === 1 ? 'mark' : 'marks'} in ${data.month}.` : `No marks in ${data.month}.`}</p>
-          {marks.length === 0 ? <div className="cl-clean">Nothing to report. Keep it up.</div> : null}
+          <h2>Details</h2>
+          <p>{marks.length ? `Days with a mark in ${data.month}.` : thisMonth ? 'No marks this month.' : `No marks in ${data.month}.`}</p>
           {[...marks].reverse().map(({ d, cat }) => (
             <div className="cl-ar" key={d.dayNum}>
-              <i className={`cl-ad a-${cat}`} />
+              <i className={`cl-ad ${tone(cat)}`} />
               <div><b>{CAT_LABEL[cat]}</b><span>{detail(d, cat)}</span></div>
               <time>{monthDay(new Date(year, monthIndex, d.dayNum))}</time>
             </div>

@@ -3,8 +3,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { api } from '@/lib/api'
 import { useClasses } from '../classes-context'
-import { ClEmpty, ClError, ClKpiSkeleton, ClSkeleton, stripCode } from '../cl-shared'
-import { detectLevel, fmt2 } from '../gpa-math'
+import { ClEmpty, ClError, ClSkeleton, displayClass, letterFromAvg } from '../cl-shared'
+import { detectLevel } from '../gpa-math'
 
 type TranscriptCourse = { name: string; grade: string; credits: string }
 type Semester = { year: string; semester: string; courses: TranscriptCourse[] }
@@ -24,10 +24,6 @@ const num = (v: string | null | undefined): number | null => {
   if (v === null || v === undefined || v === '') return null
   const n = parseFloat(v)
   return Number.isFinite(n) ? n : null
-}
-const gpaText = (v: string | null | undefined): string => {
-  const n = num(v)
-  return n === null ? (v ? v : '-') : fmt2(n)
 }
 const ordinal = (n: number): string => (n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : `${n}th`)
 const creditText = (n: number): string => String(Math.round(n * 100) / 100)
@@ -73,7 +69,7 @@ export default function TranscriptPage() {
     return [...map.entries()]
   }, [data])
 
-  if (loading) return <><ClKpiSkeleton n={4} /><ClSkeleton rows={6} label="Opening transcript" /></>
+  if (loading) return <ClSkeleton rows={6} label="Opening transcript" />
   if (error) return <ClError message={error} onRetry={load} />
 
   const noGpa = !data || (!data.weightedGPA && !data.unweightedGPA && !data.cumulativeGPA)
@@ -83,9 +79,14 @@ export default function TranscriptPage() {
 
   const allCourses = data.semesters.flatMap(s => s.courses)
   const totalCredits = allCourses.reduce((s, c) => s + (num(c.credits) ?? 0), 0)
-  const letters = allCourses.map(c => (c.grade ?? '').trim().toUpperCase())
-  const aCount = letters.filter(l => l.startsWith('A')).length
-  const bCount = letters.filter(l => l.startsWith('B')).length
+  const perYear = groups.length ? totalCredits / groups.length : 0
+  // "A-" and "93" both count as an A; pass/fail and blanks are left out of the tally.
+  const tally = new Map<string, number>()
+  allCourses.forEach(c => {
+    const l = letterFromAvg((c.grade ?? '').trim())
+    if (/^[A-F]$/.test(l) && l !== 'E') tally.set(l, (tally.get(l) ?? 0) + 1)
+  })
+  const gradeLine = ['A', 'B', 'C', 'D', 'F'].filter(l => tally.get(l)).map(l => `${tally.get(l)} ${l}`).join(', ')
 
   const rankM = data.classRank ? /(\d+)\D+(\d+)/.exec(data.classRank) : null
   const rank = rankM ? Number(rankM[1]) : null
@@ -94,59 +95,38 @@ export default function TranscriptPage() {
   const q = data.quartile ? parseInt(data.quartile, 10) : NaN
   const qOk = Number.isFinite(q) && q >= 1 && q <= 4
 
-  const tiles = 2 + (data.classRank ? 1 : 0) + (qOk ? 1 : 0)
 
   return (
     <>
-      <div className="t7-kpis" style={{ ['--cols' as string]: tiles }}>
-        <div className="t7-k cl-k">
-          <div className="t7-k-l"><span>Weighted GPA</span></div>
-          <div className="t7-k-r">
-            <div className="t7-k-n cl-gv">{gpaText(data.weightedGPA ?? data.cumulativeGPA)}</div>
-            <span className="t7-cap">{totalCredits > 0 ? `Cumulative, ${creditText(totalCredits)} credits` : 'Cumulative'}</span>
-          </div>
-          <p>Adjusted for course level.</p>
-        </div>
-
-        <div className="t7-k cl-k">
-          <div className="t7-k-l"><span>Unweighted GPA</span></div>
-          <div className="t7-k-r">
-            <div className="t7-k-n cl-gv">{gpaText(data.unweightedGPA)}</div>
-            <span className="t7-cap">On a 4.0 scale</span>
-          </div>
-          <p>{allCourses.length ? `${aCount} A ${aCount === 1 ? 'grade' : 'grades'} and ${bCount} B ${bCount === 1 ? 'grade' : 'grades'} so far.` : 'Every course counts on the same scale.'}</p>
-        </div>
-
+      <section className="cl-stats" aria-label="Rank and credits">
         {data.classRank ? (
-          <div className="t7-k cl-k">
-            <div className="t7-k-l"><span>Class rank</span></div>
-            <div className="t7-k-r">
-              <div className="t7-k-n">{rank ?? data.classRank}{total ? <small>of {total}</small> : null}</div>
-              {ahead !== null ? (
-                <div className="cl-rk" aria-hidden="true">
-                  <div><i style={{ width: `${ahead}%` }} /></div>
-                  <span className="t7-cap">Ahead of {Math.round(ahead)}%</span>
-                </div>
-              ) : null}
-            </div>
-            <p>{info.graduationYear ? `Class of ${info.graduationYear}.` : 'Ranked against your class.'}</p>
+          <div className="cl-st">
+            <span className="cl-st-l">Class rank</span>
+            <span className="cl-st-v cl-num">{rank ?? data.classRank}{total ? <span className="cl-st-of">of {total}</span> : null}</span>
+            <span className="cl-st-c">{ahead !== null ? `Ahead of ${Math.round(ahead)}% of your class` : 'Ranked against your class'}</span>
           </div>
         ) : null}
-
         {qOk ? (
-          <div className="t7-k cl-k">
-            <div className="t7-k-l"><span>Quartile</span></div>
-            <div className="t7-k-r">
-              <div className="t7-k-n">{ordinal(q)}</div>
-              <div className="cl-q4" aria-hidden="true">
-                <div className="cl-q4b">{[1, 2, 3, 4].map(n => <i key={n} className={n === q ? 'f' : undefined} />)}</div>
-                <span className="t7-cap">{q === 1 ? 'Top 25%' : `${(q - 1) * 25} to ${q * 25}%`}{total ? ` of ${total}` : ''}</span>
-              </div>
-            </div>
-            <p>{total ? `Ranks ${Math.floor(((q - 1) * total) / 4) + 1} to ${Math.floor((q * total) / 4)} are the ${QWORD[q]} quartile.` : `You are in the ${QWORD[q]} quartile of your class.`}</p>
+          <div className="cl-st">
+            <span className="cl-st-l">Quartile</span>
+            <span className="cl-st-v cl-num">{ordinal(q)}</span>
+            <span className="cl-st-c">
+              {q === 1 ? 'Top 25%' : `${(q - 1) * 25} to ${q * 25}%`}
+              {total ? `, ranks ${Math.floor(((q - 1) * total) / 4) + 1} to ${Math.floor((q * total) / 4)}` : `, the ${QWORD[q]} quartile`}
+            </span>
           </div>
         ) : null}
-      </div>
+        <div className="cl-st">
+          <span className="cl-st-l">Credits earned</span>
+          <span className="cl-st-v cl-num">{creditText(totalCredits)}</span>
+          <span className="cl-st-c">{groups.length ? `${creditText(perYear)} per year so far` : 'None yet'}</span>
+        </div>
+        <div className="cl-st">
+          <span className="cl-st-l">Grades</span>
+          <span className="cl-st-v cl-num">{gradeLine || '-'}</span>
+          <span className="cl-st-c">{`Across ${allCourses.length} ${allCourses.length === 1 ? 'course' : 'courses'}`}</span>
+        </div>
+      </section>
 
       {groups.length === 0 ? (
         <ClEmpty title="No courses on your transcript yet" body="Completed semesters will show up here." cta={false} />
@@ -159,8 +139,8 @@ export default function TranscriptPage() {
             const credits = sems.reduce((s, x) => s + x.sem.courses.reduce((t, c) => t + (num(c.credits) ?? 0), 0), 0)
             const sub = `${yr && grade && ORD[grade] ? `${yr[0]} to ${yr[1]}, ` : ''}${creditText(credits)} credits`
             return (
-              <section className="t7-panel pad cl-yp" key={year} aria-label={title}>
-                <div className="t7-sec-h"><h2>{title}</h2><span>{sub}</span></div>
+              <section className="cl-yp" key={year} aria-label={title}>
+                <div className="cl-yp-h"><h2>{title}</h2><span>{sub}</span></div>
                 <div className="cl-scroll">
                   <table className="cl-tt">
                     <thead>
@@ -171,7 +151,7 @@ export default function TranscriptPage() {
                         const lvl = detectLevel(c.name)
                         return (
                           <tr key={`${idx}-${j}`}>
-                            <td>{stripCode(c.name)}</td>
+                            <td>{displayClass(c.name)}</td>
                             <td className="cl-mut">{lvl === 'Dual Credit' ? 'Dual' : lvl}</td>
                             <td className="cl-mut">{termLabel(sem.semester, idx)}</td>
                             <td className="r">{c.grade || '-'}</td>

@@ -5,10 +5,12 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { api } from '@/lib/api'
 import { useIsSchoolSite } from '@/components/providers/SiteModeProvider'
-import Throughline, { getSemester } from '@/components/v7/Throughline'
+import { getSemester } from '@/components/v7/Throughline'
+import { EyeIcon7, EyeOffIcon7 } from '@/components/v7/icons'
 import {
   ClassesProvider, EMPTY_INFO, readInfoCache, writeInfoCache, type ClassesInfo,
 } from './classes-context'
+import '../ink-tokens.css'
 import './classes.css'
 
 type TabKey = 'grades' | 'whatif' | 'reports' | 'schedule' | 'attendance' | 'transcript' | 'teachers'
@@ -87,39 +89,58 @@ function ClassesFrame({ tab, pathname, children }: { tab: TabKey; pathname: stri
     return () => { alive = false }
   }, [])
 
-  const term = getSemester().term
+  const sem = getSemester()
   const grade = info.gradeLevel
   const synced = syncedLabel(info.syncedAt)
   const count = info.classCount
   const parts: string[] = []
   if (count != null && count > 0) parts.push(`${count < WORDS.length ? WORDS[count] : count} ${count === 1 ? 'class' : 'classes'}`)
   if (synced) parts.push(`synced ${synced}`)
-  const subline = `${term} semester${grade && ORD[grade] ? `, ${ORD[grade]} grade` : ''}.${parts.length ? ` ${parts.join(', ')}.` : ''}`
+  const subline = parts.length ? `${parts.join(', ')}.` : ''
+  const lower = sem.term.toLowerCase()
+  const crumb = `${grade && ORD[grade] ? `${ORD[grade]} grade, ${lower}` : `${sem.term} semester`} · week ${sem.current} of ${sem.weeks}`
 
   const gpaText = (n: number | null) => (n == null ? '-' : n.toFixed(2))
+  const hasGpa = info.weightedGpa != null || info.unweightedGpa != null
   const hasControl = HAS_CONTROL.includes(tab)
   const onReports = tab === 'reports'
 
+  function toggleGpa() {
+    const next = !hideGpa
+    setHideGpa(next)
+    try { localStorage.setItem('ns_hide_gpa', next ? '1' : '0') } catch { /* storage blocked */ }
+  }
+
   return (
     <div className={`cl-page${hideGpa ? ' cl-hid' : ''}`}>
-      <Throughline slim gradeLevel={info.gradeLevel} graduationYear={info.graduationYear} />
-
-      <div className="t7-ph">
-        <div>
+      <div className="cl-ph">
+        <div className="cl-ph-t">
           <h1>Classes</h1>
-          <p>{subline}</p>
+          {subline ? <p>{subline}</p> : null}
+          <p className="cl-crumb">{crumb}</p>
         </div>
         <div className="cl-gpa">
-          <div><small>Cumulative weighted</small><b className="cl-gv">{gpaText(info.weightedGpa)}</b></div>
-          <div><small>Cumulative unweighted</small><b className="cl-gv">{gpaText(info.unweightedGpa)}</b></div>
+          <div><small>Cumulative weighted</small><b className="cl-gv" aria-hidden={hideGpa}>{gpaText(info.weightedGpa)}</b></div>
+          <div><small>Cumulative unweighted</small><b className="cl-gv" aria-hidden={hideGpa}>{gpaText(info.unweightedGpa)}</b></div>
+          {hasGpa ? (
+            <button
+              type="button"
+              className="cl-eye"
+              onClick={toggleGpa}
+              aria-pressed={hideGpa}
+              aria-label={hideGpa ? 'Show GPA' : 'Hide GPA'}
+            >
+              {hideGpa ? <EyeOffIcon7 /> : <EyeIcon7 />}
+            </button>
+          ) : null}
           {tab !== 'whatif' ? (
-            <button type="button" className="t7-btn pri" onClick={() => router.push('/grades/what-if')}>Open what-if</button>
+            <button type="button" className="cl-pill" onClick={() => router.push('/grades/what-if')}>Open what-if</button>
           ) : null}
         </div>
       </div>
 
       <div className="cl-tabr">
-        <nav className="t7-tabs" aria-label="Classes sections">
+        <nav className="cl-tabs" aria-label="Classes sections">
           {TABS.map(t => (
             <Link key={t.key} href={t.href} className={t.key === tab ? 'on' : undefined} aria-current={t.key === tab ? 'page' : undefined}>
               {t.label}
@@ -129,7 +150,7 @@ function ClassesFrame({ tab, pathname, children }: { tab: TabKey; pathname: stri
         {hasControl ? (
           <div className="cl-ctl" ref={setSlot}>
             {onReports ? (
-              <div className="t7-vs" role="group" aria-label="Report type">
+              <div className="cl-seg" role="group" aria-label="Report type">
                 <button type="button" className={pathname.startsWith('/grades/progress') ? 'on' : undefined} aria-pressed={pathname.startsWith('/grades/progress')} onClick={() => router.push('/grades/progress')}>Progress</button>
                 <button type="button" className={pathname.startsWith('/grades/progress') ? undefined : 'on'} aria-pressed={!pathname.startsWith('/grades/progress')} onClick={() => router.push('/grades/report-card')}>Report card</button>
               </div>

@@ -280,11 +280,17 @@ export function cleanClass(raw: string | null | undefined): CleanClass {
   for (const [re, name] of KNOWN_CLASSES) if (re.test(upper)) return { name, period }
 
   const isMarker = hadCode && / [AB]$/.test(upper) && !KEEPS_LAST_LETTER.some(re => re.test(upper))
-  const base = isMarker ? s.slice(0, -2) : s
-  const name = base
+  let base = isMarker ? s.slice(0, -2) : s
+  // "ENGLISH I PRE-AP", "PRE AP BIOLOGY", "PREAP CHEM": the level leads, as "AP Chemistry" does.
+  const PRE_AP = /(^| )PRE[ -]?AP(?= |$)/
+  const preAp = PRE_AP.test(base)
+  if (preAp) base = base.replace(PRE_AP, ' ').replace(/\s+/g, ' ').trim()
+  const titled = base
     .split(' ')
+    .filter(Boolean)
     .map(w => (KEEP_UPPER.test(w) ? w : w.toLowerCase().replace(/(^|[(\-/])([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase())))
     .join(' ')
+  const name = preAp ? (titled ? `Pre-AP ${titled}` : 'Pre-AP') : titled
   return { name, period }
 }
 

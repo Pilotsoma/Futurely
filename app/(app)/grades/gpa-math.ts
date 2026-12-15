@@ -48,7 +48,9 @@ export function detectLevel(courseName: string): CourseLevel {
   // "APPLIED" or "MAP" don't false-match.
   const hasToken = (token: string) => new RegExp(`(?:^|[^A-Z])${token}(?:[^A-Z]|$)`).test(desc)
 
-  if (hasToken('KAP')) return 'Pre-AP'
+  // "PRE-AP", "PRE AP" and "PREAP" before plain AP: the AP in "PRE-AP" is a token of its own.
+  // "AP PRE CALC" stays AP: there PRE is followed by CALC, not AP.
+  if (hasToken('KAP') || /(?:^|[^A-Z])PRE[\s-]?AP(?:[^A-Z]|$)/.test(desc)) return 'Pre-AP'
   if (hasToken('AP')) return 'AP'
   if (hasToken('DUAL') || hasToken('DC')) return 'Dual Credit'
   return 'Regular'

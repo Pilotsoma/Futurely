@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '@/lib/api'
 import { TabControl } from '../classes-context'
-import { ClEmpty, ClError, ClSkeleton, Mk, fmtAvg, letterFromAvg } from '../cl-shared'
+import { ClEmpty, ClError, ClSkeleton, displayClass, fmtAvg, isLowGrade, letterFromAvg } from '../cl-shared'
 import { CloseIcon7, PlusIcon7 } from '@/components/v7/icons'
 import {
   LEVELS, detectLevel, fmt2, gpaWithSemester, gradePoints, portalGpaHasSemester,
@@ -318,7 +318,7 @@ export default function WhatIfGpaPage() {
 
   const control = (
     <TabControl>
-      <div className="t7-vs" role="group" aria-label="GPA type">
+      <div className="cl-seg" role="group" aria-label="GPA type">
         <button type="button" className={gpaType === 'weighted' ? 'on' : undefined} aria-pressed={gpaType === 'weighted'} onClick={() => setGpaType('weighted')}>Weighted</button>
         <button type="button" className={gpaType === 'unweighted' ? 'on' : undefined} aria-pressed={gpaType === 'unweighted'} onClick={() => setGpaType('unweighted')}>Unweighted</button>
       </div>
@@ -334,7 +334,7 @@ export default function WhatIfGpaPage() {
   const changes = edits.length
     ? `${edits.length} ${edits.length > 1 ? 'changes' : 'change'}: ${edits.map(c => c.added
       ? `${c.name.trim() || 'a new class'} added at ${fmtAvg(effectiveAverage(c))}`
-      : `${c.name} ${fmtAvg(round2(originalAverage(c)))} to ${fmtAvg(round2(effectiveAverage(c)))}`).join(', ')}.`
+      : `${displayClass(c.name)} ${fmtAvg(round2(originalAverage(c)))} to ${fmtAvg(round2(effectiveAverage(c)))}`).join(', ')}.`
     : 'Drag a class, or change a grading period, to see what it does to your GPA.'
   const note = hasSemester
     ? changes
@@ -385,7 +385,7 @@ export default function WhatIfGpaPage() {
               const orig = originalAverage(c)
               const p0 = orig > 0 ? gradePoints(orig, c.level, gpaType) : 0
               const p1 = eff > 0 ? gradePoints(eff, c.level, gpaType) : 0
-              const label = c.name.trim() || 'new class'
+              const label = (c.added ? c.name.trim() : displayClass(c.name)) || 'new class'
               const edited = isEdited(c)
               const counts = eff > 0
               // The slider would solve against periods still on their way in.
@@ -399,7 +399,7 @@ export default function WhatIfGpaPage() {
                         <button type="button" className="t7-x" aria-label={`Remove ${label}`} onClick={() => removeClass(c.id)}><CloseIcon7 /></button>
                       </div>
                     ) : (
-                      <b><Mk name={c.name} /><span>{c.name}</span></b>
+                      <b><span>{displayClass(c.name)}</span></b>
                     )}
                     <select
                       className="t7-in cw-lv"
@@ -458,7 +458,7 @@ export default function WhatIfGpaPage() {
                         onKeyDown={e => { if (e.key === 'Enter') commitDraft(c.id); else if (e.key === 'Escape') dropDraft(c.id) }}
                       />
                     )}
-                    <span className="cw-lt" data-b={bandOf(eff)}>{counts ? letterFromAvg(eff) : ''}</span>
+                    <span className={`cw-lt${counts && isLowGrade(eff) ? ' low' : ''}`}>{counts ? letterFromAvg(eff) : ''}</span>
                     {edited && !c.added ? (
                       <button type="button" className="cw-undo" onClick={() => resetOne(c.id)} aria-label={`Put ${label} back to ${fmtAvg(round2(orig))}`}>
                         was {fmtAvg(round2(orig))}

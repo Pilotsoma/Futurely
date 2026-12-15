@@ -6,28 +6,7 @@
    The Throughline band's look on this page is set at the end (.td-headed).
    ───────────────────────────────────────────────────────────────────────────── */
 
-:root {
-  --td-bg: #FBF6EE;          /* landing --sun-0 */
-  --td-card: #FFFFFF;
-  --td-ink: #12141A;         /* 17.1:1 on --td-bg */
-  --td-ink-soft: #4A4F5C;    /* 7.6:1 on --td-bg */
-  --td-grey: #5F6370;        /* small grey text: 6.0:1 on white, 5.6:1 on --td-bg */
-  --td-line: rgba(18, 20, 26, 0.10);
-  --td-line-strong: rgba(18, 20, 26, 0.22);
-  --td-tint: rgba(18, 20, 26, 0.04);
-  --td-tint-2: rgba(18, 20, 26, 0.07);
-  --td-box: #8A8E99;         /* checkbox border: 3.3:1 on white */
-  --td-amber: #7A4E0E;       /* 7.2:1 on white */
-  --td-error: #A3372B;
-  --td-peri: #4A5BA8;        /* links, focus rings, today label: 6.3:1 on white */
-  --td-peri-soft: #A8C8FF;   /* the sky's periwinkle: the today dot only */
-  --td-on-ink: #F4F1EA;      /* text and ticks on ink fills (the pill, a checked box) */
-  --td-radius: 12px;         /* landing inputs */
-  --td-ease: cubic-bezier(0.25, 0.46, 0.45, 0.94);   /* landing power2.out */
-  --td-ease-in: cubic-bezier(0.16, 1, 0.3, 1);       /* landing entrances */
-  --td-ease-out3: cubic-bezier(0.215, 0.61, 0.355, 1); /* landing power3.out: the sections' fade-up */
-  --td-font: var(--font-gs), ui-sans-serif, system-ui, sans-serif;
-}
+/* Tokens (--td-*) live in ../ink-tokens.css, shared with Classes. */
 
 /* The page behind Today, and the nav's scrolled backdrop, take the cream. */
 .t7-app:has(.td-page) { background: var(--td-bg); --t7-page-bg: var(--td-bg); }
@@ -121,22 +100,6 @@ html:is([data-lp-daypart="evening"], [data-lp-daypart="night"]) .td-sky-light {
 .td-sky[data-paused] *, .td-sky[data-paused] { animation-play-state: paused; }
 
 /* ── Navy theme: same layout, the night palette ───────────────────────────── */
-html[data-theme="dark"] {
-  --td-bg: #0D1829;
-  --td-card: #152238;
-  --td-ink: #F1EEE6;          /* 13.7:1 on the card */
-  --td-ink-soft: #BAC2D3;     /* 8.9:1 */
-  --td-grey: #9AA4B8;         /* 6.4:1 */
-  --td-line: rgba(232, 238, 255, 0.10);
-  --td-line-strong: rgba(232, 238, 255, 0.26);
-  --td-tint: rgba(232, 238, 255, 0.05);
-  --td-tint-2: rgba(232, 238, 255, 0.09);
-  --td-box: #7A86A3;          /* 4.4:1 */
-  --td-amber: #E2B66C;        /* 8.5:1 */
-  --td-error: #F0937F;
-  --td-peri: #AEBBF2;         /* 8.5:1 */
-  --td-on-ink: #12141A;       /* the ink pill turns cream with dark text */
-}
 html[data-theme="dark"] .td-card { box-shadow: none; }
 /* Night: the same photo under a deep blue, a dim mauve afterglow on the horizon. */
 html[data-theme="dark"] .td-sky-light {

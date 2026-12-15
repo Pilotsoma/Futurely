@@ -1,12 +1,11 @@
 import { Suspense } from 'react'
 import LoginForm from './LoginForm'
-import { DAYPART_SCRIPT } from '../_landing/daypart'
 
 export default function LoginPage() {
   return (
     <>
-      {/* Sets the time-of-day blue before the page paints, so the panel never flashes. */}
-      <script dangerouslySetInnerHTML={{ __html: DAYPART_SCRIPT }} />
+      {/* The time-of-day blue is set before paint by the boot script in app/layout.tsx.
+          No <script> here: React can't run one rendered on a client navigation, and warns. */}
       <Suspense>
         <LoginForm />
       </Suspense>

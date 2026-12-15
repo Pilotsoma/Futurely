@@ -5,6 +5,7 @@
  */
 import { test, expect } from '@playwright/test'
 import { briefing, cleanClass, type Assignment } from './helpers'
+import { detectLevel } from '../grades/gpa-math'
 
 test.describe('cleanClass', () => {
   const cases: Array<[string, string, string | null]> = [
@@ -37,6 +38,16 @@ test.describe('cleanClass', () => {
     ['0702 - 6 CALCULUS AB', 'Calculus AB', '6'],
     ['0703 - 7 CHEMISTRY A', 'Chemistry A', '7'],
     ['0704 - 8 CHEMISTRY B', 'Chemistry B', '8'],
+    // Pre-AP leads the name and keeps its capitals, wherever the portal put it
+    ['ENGLISH I PRE-AP', 'Pre-AP English I', null],
+    ['0410 - 2 BIOLOGY PRE-AP', 'Pre-AP Biology', '2'],
+    ['PRE-AP ENGLISH', 'Pre-AP English', null],
+    ['PRE AP CHEMISTRY', 'Pre-AP Chemistry', null],
+    ['PREAP ALGEBRA II', 'Pre-AP Algebra II', null],
+    ['0230A - 4 PRECALCULUS PRE-AP A', 'Pre-AP Precalculus', '4'],
+    // Only the whole token: PRE in another word, or AP PRE CALC, is not Pre-AP
+    ['PRECALCULUS', 'Precalculus', null],
+    ['AP PRE CALC', 'AP Pre Calc', null],
     // Names a person typed are left alone
     ['AP Biology', 'AP Biology', null],
     ['Spanish III', 'Spanish III', null],
@@ -45,6 +56,26 @@ test.describe('cleanClass', () => {
   for (const [raw, name, period] of cases) {
     test(`${JSON.stringify(raw)} → ${JSON.stringify(name)}`, () => {
       expect(cleanClass(raw)).toEqual({ name, period })
+    })
+  }
+})
+
+test.describe('detectLevel', () => {
+  const cases: Array<[string, string]> = [
+    ['ENGLISH I PRE-AP', 'Pre-AP'],
+    ['BIOLOGY PRE AP', 'Pre-AP'],
+    ['PREAP CHEMISTRY', 'Pre-AP'],
+    ['0230A - 4 PRECALCULUS PRE-AP A', 'Pre-AP'],
+    ['SS RESEARCH METHODS KAP', 'Pre-AP'],
+    ['AP CHEMISTRY', 'AP'],
+    ['0231B - 10 AP PRE CALC GT B', 'AP'],
+    ['PRECALCULUS', 'Regular'],
+    ['APPLIED MATH', 'Regular'],
+    ['ENG 4 (DUAL CR)', 'Dual Credit'],
+  ]
+  for (const [raw, level] of cases) {
+    test(`${JSON.stringify(raw)} → ${level}`, () => {
+      expect(detectLevel(raw)).toBe(level)
     })
   }
 })
