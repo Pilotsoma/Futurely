@@ -161,3 +161,132 @@ export function streakBar(streak: number, target?: { days: number; tag: string }
     target: t,
   }
 }
+
+export interface BriefingInput {
+  /** Open tasks due today, in "do this first" order (the first one leads the sentence). */
+  dueToday: Assignment[]
+  /** Open tasks past due. */
+  overdue: Assignment[]
+  /** Open tasks due in the next six days, not counting today. */
+  restOfWeek: number
+  /** Days until the semester ends (getSemester().daysLeft). */
+  semesterDaysLeft: number
+  now: Date
+}
+
+/** Within this many days the briefing mentions the end of the semester. */
+export const SEMESTER_END_NOTICE_DAYS = 14
+
+const things = (n: number) => `${n} ${n === 1 ? 'thing' : 'things'}`
+
+/**
+ * Today's one-line briefing, from simple rules (no AI). A short lead, then at most two clauses:
+ *   "3 things due today, starting with Essay 3 outline."
+ *   "Essay 3 outline is due today at 3:30 PM."
+ *   "Nothing due today. 2 things from yesterday are still open, and the semester ends in 5 days."
+ *   "Nothing due today. 3 things are due later this week."
+ *   "All clear this week. The semester ends in 5 days."
+ */
+export function briefing({ dueToday, overdue, restOfWeek, semesterDaysLeft, now }: BriefingInput): string {
+  const d = semesterDaysLeft
+  const semEnd = d > 0 && d <= SEMESTER_END_NOTICE_DAYS
+    ? `the semester ends ${d === 1 ? 'tomorrow' : `in ${d} days`}`
+    : ''
+
+  if (dueToday.length === 1) {
+    const t = timeLabel(new Date(dueToday[0].dueDate))
+    return `${dueToday[0].title} is due today${t ? ` at ${t}` : ''}.`
+  }
+  if (dueToday.length > 1) return `${things(dueToday.length)} due today, starting with ${dueToday[0].title}.`
+
+  const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+  if (overdue.length > 0) {
+    const yesterday = addDays(startOfDay(now), -1)
+    const when = overdue.every(a => sameDay(new Date(a.dueDate), yesterday)) ? 'from yesterday' : 'from earlier'
+    const open = `${things(overdue.length)} ${when} ${overdue.length === 1 ? 'is' : 'are'} still open`
+    return `Nothing due today. ${cap(open)}${semEnd ? `, and ${semEnd}` : ''}.`
+  }
+  if (restOfWeek > 0) {
+    const later = `${things(restOfWeek)} ${restOfWeek === 1 ? 'is' : 'are'} due later this week`
+    return `Nothing due today. ${cap(later)}${semEnd ? `, and ${semEnd}` : ''}.`
+  }
+  return `All clear this week.${semEnd ? ` ${cap(semEnd)}.` : ''}`
+}
+
+// ── Class names ──────────────────────────────────────────────────────────────
+
+/**
+ * Known portal course codes (from the student's own schedule) and the names to show.
+ * Matched against the name once the section code, period and trailing section letter are gone.
+ */
+const KNOWN_CLASSES: Array<[RegExp, string]> = [
+  [/^APCALCAB\b/, 'AP Calculus AB'],
+  [/^APMACECO\b/, 'AP Macroeconomics'],
+  [/^APENVIR\b/, 'AP Environmental Science'],
+  [/^SS RESEARCH METHODS KAP\b/, 'Research Methods'],
+  [/^WELLNESS PURSUIT\b/, 'Wellness'],
+  [/^NETWORKING II\b/, 'Networking II'],
+  [/^STUDY HALL \(ONLINE\)/, 'Study Hall'],
+  [/^ENG 4 \(DUAL CR/, 'English 4 (Dual Credit)'],
+]
+
+/**
+ * Course names whose last letter is part of the name, not a section: never stripped.
+ * ("PHYSICS C", "CALCULUS AB", "CHEMISTRY A" as a level name.)
+ */
+const KEEPS_LAST_LETTER: RegExp[] = [
+  /\bPHYSICS C$/,
+  /\bCALC(ULUS)? (AB|BC)$/,
+  /\bCHEMISTRY [AB]$/,
+]
+
+/** Words the title-case fallback leaves in capitals. */
+const KEEP_UPPER = /^(AP|IB|II|III|IV|VI|VII|VIII|PE|ELA|ESL|CTE|JROTC|AVID|US|UIL|AB|BC)$/
+
+export interface CleanClass {
+  /** "AP Calculus AB" */
+  name: string
+  /** "13", from "0277A - 13 APCALCAB A"; null when the raw name has no period. */
+  period: string | null
+}
+
+/**
+ * A school portal class name as a person would say it:
+ *   "0277A - 13 APCALCAB A" → { name: "AP Calculus AB", period: "13" }
+ *   "0332 - 19 APMACECO"    → { name: "AP Macroeconomics", period: "19" }
+ *   "APCALCAB A" (a task's subject) → { name: "AP Calculus AB", period: null }
+ * Known codes come from KNOWN_CLASSES. Anything else: strip the section code and the period,
+ * then title-case. A final " A" or " B" is a section or semester marker only when the name had a
+ * section code ("0500 - 3 CHEMISTRY HON B" → "Chemistry Hon"), and never for the names in
+ * KEEPS_LAST_LETTER ("PHYSICS C" → "Physics C"). Tests: helpers.test.ts.
+ * Names already in mixed case (typed by a person) only lose the code and period.
+ */
+export function cleanClass(raw: string | null | undefined): CleanClass {
+  let s = (raw ?? '').replace(/\s+/g, ' ').trim()
+  let period: string | null = null
+  // "0277A - 13 APCALCAB A", "0277A - 13 — APCALCAB A": section code, period, optional dash.
+  const m = /^[0-9A-Z]{3,8}\s*-\s*(\d{1,2})\s*(?:[-\u2013\u2014]\s*)?(.+)$/.exec(s)
+  let hadCode = false
+  if (m) { period = m[1]; s = m[2].trim(); hadCode = true }
+  else {
+    const noCode = s.replace(/^[0-9][0-9A-Z]{2,7}\s*[-\u2013\u2014]\s*/, '')
+    hadCode = noCode !== s
+    s = noCode
+  }
+  if (!s) return { name: (raw ?? '').trim(), period }
+  if (/[a-z]/.test(s)) return { name: s, period }
+
+  const upper = s.toUpperCase()
+  for (const [re, name] of KNOWN_CLASSES) if (re.test(upper)) return { name, period }
+
+  const isMarker = hadCode && / [AB]$/.test(upper) && !KEEPS_LAST_LETTER.some(re => re.test(upper))
+  const base = isMarker ? s.slice(0, -2) : s
+  const name = base
+    .split(' ')
+    .map(w => (KEEP_UPPER.test(w) ? w : w.toLowerCase().replace(/(^|[(\-/])([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase())))
+    .join(' ')
+  return { name, period }
+}
+
+/** Just the clean name. */
+export const className = (raw: string | null | undefined): string => cleanClass(raw).name

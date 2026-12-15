@@ -123,6 +123,38 @@ html[data-theme="dark"] .t7-school { color: #A9C1FF; background: rgba(169,193,25
 .t7-nav .t7-menu :focus-visible,
 .t7-nav .t7-ntf :focus-visible { outline-color: var(--blue); }
 
+/* ── Light nav (light theme): the landing look. A clear bar over the page, ink text,
+   the active tab as a light-grey pill. A soft blur and a hairline only once the page
+   has scrolled (TopNav sets data-scrolled). Navy keeps the bar above for now. ── */
+html:not([data-theme="dark"]) .t7-navw { padding: 0 48px; transition: background-color .3s ease, box-shadow .3s ease; }
+html:not([data-theme="dark"]) .t7-navw::before { display: none; }
+html:not([data-theme="dark"]) .t7-navw[data-scrolled] {
+  background: color-mix(in srgb, var(--t7-page-bg, var(--bg)) 82%, transparent);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  box-shadow: 0 1px 0 rgba(18,20,26,.08);
+}
+html:not([data-theme="dark"]) .t7-nav {
+  /* The same 1200px column as Today's content, so the logo lines up with the greeting. */
+  max-width: 1200px; margin: 0 auto;
+  height: 72px; padding: 0; border-radius: 0;
+  background: transparent; color: #12141A; box-shadow: none;
+}
+html:not([data-theme="dark"]) .t7-lm { box-shadow: inset 0 0 0 1px rgba(18,20,26,.10); }
+html:not([data-theme="dark"]) .t7-wm { font-weight: 600; }
+html:not([data-theme="dark"]) .t7-links a { color: #4A4F5C; }
+html:not([data-theme="dark"]) .t7-links a:hover { background: rgba(18,20,26,.04); color: #12141A; }
+html:not([data-theme="dark"]) .t7-links a.on { color: #12141A; font-weight: 500; }
+html:not([data-theme="dark"]) .t7-nmk { background: rgba(18,20,26,.06); box-shadow: none; }
+html:not([data-theme="dark"]) .t7-upd { color: #4A4F5C; }
+html:not([data-theme="dark"]) .t7-upd i { background: #2F8F5B; }
+html:not([data-theme="dark"]) .t7-upd.warn i { background: #B7791F; }
+html:not([data-theme="dark"]) .t7-ib { background: transparent; color: #12141A; }
+html:not([data-theme="dark"]) .t7-ib:hover { background: rgba(18,20,26,.06); }
+html:not([data-theme="dark"]) .t7-ib.on { background: rgba(18,20,26,.08); color: #12141A; }
+html:not([data-theme="dark"]) .t7-dot { box-shadow: 0 0 0 2px var(--t7-page-bg, var(--bg)); background: #B7791F; }
+html:not([data-theme="dark"]) .t7-nav .t7-ava { background: #12141A; color: #F4F1EA; }
+html:not([data-theme="dark"]) .t7-nav :focus-visible { outline-color: #4A5BA8; }
+
 /* Avatar menu */
 .t7-menu {
   position: absolute; right: 0; top: calc(100% + 16px); width: 280px; z-index: 5;
@@ -571,6 +603,17 @@ html[data-theme="dark"] .t7-car { background: var(--band); border-color: var(--b
   .t7-tbar a.on { opacity: 1; font-weight: 600; background: #fff; color: #0D1829; }
   .t7-tbar a:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 
+  html:not([data-theme="dark"]) .t7-navw { padding: calc(4px + env(safe-area-inset-top)) 32px 0; }
+  html:not([data-theme="dark"]) .t7-nav { height: 56px; }
+  html:not([data-theme="dark"]) .t7-tbar {
+    background: rgba(255,255,255,.94); color: #12141A;
+    border: 1px solid rgba(18,20,26,.10);
+    box-shadow: 0 8px 24px rgba(18,20,26,.08);
+    -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  }
+  html:not([data-theme="dark"]) .t7-tbar a { color: #4A4F5C; opacity: 1; }
+  html:not([data-theme="dark"]) .t7-tbar a.on { background: rgba(18,20,26,.06); color: #12141A; font-weight: 500; }
+
   .t7-bn { margin: 10px 12px 0; flex-wrap: wrap; }
   .t7-main { padding: 18px 14px calc(104px + env(safe-area-inset-bottom)); --t7-main-pt: 18px; }
   .t7-stack { gap: 16px; }
@@ -595,6 +638,7 @@ html[data-theme="dark"] .t7-car { background: var(--band); border-color: var(--b
   .t7-j.slim { display: none; }
 }
 @media (max-width: 767.98px) {
+  html:not([data-theme="dark"]) .t7-navw { padding-left: 16px; padding-right: 16px; }
   /* KPIs: two compact columns, the streak spans the row under them. */
   .t7-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .t7-kpis > :last-child:nth-child(odd) { grid-column: 1 / -1; }

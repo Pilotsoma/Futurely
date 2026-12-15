@@ -97,6 +97,11 @@ export interface ThroughlineProps {
   reportWeeks?: number[]
   /** Override "now", for screenshots. */
   now?: Date
+  /**
+   * One quiet line under the band instead of the detail bar: grade and stage, then days left
+   * (or the hovered week's dates). Used on Today. Default false: other pages are unchanged.
+   */
+  quiet?: boolean
 }
 
 export default function Throughline({
@@ -109,6 +114,7 @@ export default function Throughline({
   weekNotes,
   reportWeeks,
   now,
+  quiet = false,
 }: ThroughlineProps) {
   const today = useMemo(() => now ?? new Date(), [now])
   const sem = useMemo(() => getSemester(today), [today])
@@ -144,12 +150,12 @@ export default function Throughline({
     setCaretX(w.offsetLeft + el.offsetLeft + el.offsetWidth * (sel === current ? frac : 0.5))
   }, [sel, current, frac])
 
-  useLayoutEffect(() => { if (!slim) measure() }, [measure, slim, weeks])
+  useLayoutEffect(() => { if (!slim && !quiet) measure() }, [measure, slim, quiet, weeks])
   useEffect(() => {
-    if (slim) return
+    if (slim || quiet) return
     window.addEventListener('resize', measure)
     return () => window.removeEventListener('resize', measure)
-  }, [measure, slim])
+  }, [measure, slim, quiet])
 
   // The axis is a calendar: each tick is a Monday. Only the first Monday of
   // each month is labelled, with the month's name; the "Today" tag names the date.
@@ -220,7 +226,16 @@ export default function Throughline({
           <div className="t7-st nx end"><i /><b>Graduation</b><span>{`June ${gradYear}`}</span></div>
         ) : null}
       </div>
-      {!slim ? (
+      {!slim && quiet ? (
+        <p className="t7-jq" aria-live="polite">
+          {nowTag ? `${nowLabel}: ${nowTag}` : nowLabel}
+          {' · '}
+          {sel === current
+            ? `${sem.daysLeft} ${sem.daysLeft === 1 ? 'day' : 'days'} left in the semester`
+            : `Week ${sel}, ${weekRange(sem, sel)}`}
+        </p>
+      ) : null}
+      {!slim && !quiet ? (
         <div className="t7-wkd">
           <i className="t7-car" style={{ left: caretX ?? 0, visibility: caretX == null ? 'hidden' : 'visible' }} />
           <div><b>{nowLabel}</b>{nowTag ? <span>{nowTag}</span> : null}</div>

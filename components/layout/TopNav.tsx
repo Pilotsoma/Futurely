@@ -126,10 +126,19 @@ export default function TopNav({
     if (menuOpen) menuRef.current?.querySelector<HTMLElement>('a, button')?.focus()
   }, [menuOpen])
 
+  // The light nav gets its blur and hairline only once the page has scrolled (v7.css, data-scrolled).
+  const navwRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const onScroll = () => navwRef.current?.toggleAttribute('data-scrolled', window.scrollY > 4)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
   const settingsOn = pathname === settingsHref || pathname.startsWith(settingsHref + '/')
 
   return (
-    <div className="t7-navw">
+    <div className="t7-navw" ref={navwRef}>
       <header className="t7-nav">
         <Link href={homeHref} className="t7-brand" aria-label="myFuturely home">
           <span className="t7-lm"><Image src="/logo.png" alt="" width={31} height={31} priority /></span>

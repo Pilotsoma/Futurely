@@ -5,47 +5,34 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { api, type NormalizedCourse, type StudentData } from '@/lib/api'
 import { consumeStudentPrefetch } from '@/lib/prefetch'
-import { usePerformanceMode } from '@/lib/performanceMode'
 import Modal from '@/components/ui/Modal'
 import { AiOnly, useIsSchoolSite } from '@/components/providers/SiteModeProvider'
 import { gpaNumber, useMyGpa, UNWEIGHTED_MAX, WEIGHTED_MAX } from '@/lib/myGpa'
 import { SCHOOL_TOOLS } from '@/lib/schoolTools'
 import Throughline, { getSemester } from '@/components/v7/Throughline'
 import {
-  ArrowUpRightIcon7, ChevIcon7, CheckIcon7, CloseIcon7, EyeIcon7, EyeOffIcon7, PlugIcon7, PlusIcon7, WarnIcon7,
+  CheckIcon7, CloseIcon7, EyeIcon7, EyeOffIcon7, PlugIcon7, WarnIcon7,
 } from '@/components/v7/icons'
 import './today.css'
+import SkyHeader from './SkyHeader'
+import { teacherName } from '../grades/cl-shared'
 import {
-  STREAK_MILESTONES, addDays, classKey, dayHeading, dueWord, firstNameOf, greeting, minutesLabel, normName,
-  priorityRank, sameClass, sameDay, shortClass, startOfDay, streakBar, streakEncouragement, timeLabel,
+  STREAK_MILESTONES, addDays, briefing, className, cleanClass, firstNameOf, greeting, minutesLabel, normName,
+  priorityRank, sameClass, sameDay, startOfDay, streakBar, streakEncouragement, timeLabel,
   type Assignment, type StreakBar,
 } from './helpers'
-import GradeLetter from '@/components/ui/GradeLetter'
 
+/** Rows in Up next for today and the rest of the week together; the rest are in Plan. */
 const SHOWN_ROWS = 10
-
-/** Eased count from the last shown value to the target. Skips straight to the target under reduced motion. */
-function useCountUp(target: number | null, reduced: boolean, duration: number): number {
-  const [val, setVal] = useState(0)
-  const from = useRef(0)
-  useEffect(() => {
-    if (target === null || reduced) return
-    const start = performance.now()
-    const begin = from.current
-    let raf = 0
-    const tick = (now: number) => {
-      const p = Math.min((now - start) / duration, 1)
-      const v = begin + (target - begin) * (1 - Math.pow(1 - p, 3))
-      from.current = v
-      setVal(v)
-      if (p < 1) raf = requestAnimationFrame(tick)
-    }
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
-  }, [target, reduced, duration])
-  if (target === null) return 0
-  return reduced ? target : val
-}
+/** Still-open tasks shown before "+ N more". */
+const OVERDUE_PREVIEW = 5
+/** Classes shown before "+ N more classes". */
+const CLASS_PREVIEW = 4
+/** A checked-off task's strike-through (150ms) and collapse (300ms), then it leaves Up next. */
+const LEAVE_MS = 500
+const UNDO_MS = 5000
+/** The idle-animation test button, for DEV accounts with NEXT_PUBLIC_DEV_TOOLS=1. */
+const DEV_TOOLS = process.env.NEXT_PUBLIC_DEV_TOOLS === '1'
 
 const RefreshGlyph = () => (
   <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -54,18 +41,19 @@ const RefreshGlyph = () => (
   </svg>
 )
 
-function StreakBars({ bar, streak, risk = false }: { bar: StreakBar; streak: number; risk?: boolean }) {
+/** Spans only, so it can sit inside the streak row's button. */
+function StreakBars({ bar, streak, risk = false, caps = true }: { bar: StreakBar; streak: number; risk?: boolean; caps?: boolean }) {
   return (
-    <div className="td-st" aria-hidden="true">
-      <div>
+    <span className="td-st" aria-hidden="true">
+      <span className="td-st-b">
         {Array.from({ length: bar.segments }, (_, k) => {
           const j = k + 1
           const cls = [j <= bar.filled ? 'f' : '', bar.marks.has(j) ? 'm' : '', risk && streak > 0 && j === bar.filled + 1 ? 'r' : '']
           return <i key={j} className={cls.filter(Boolean).join(' ')} />
         })}
-      </div>
-      <span className="t7-cap"><span>{bar.left}</span><span>{bar.right}</span></span>
-    </div>
+      </span>
+      {caps && <span className="t7-cap"><span>{bar.left}</span><span>{bar.right}</span></span>}
+    </span>
   )
 }
 
@@ -76,13 +64,12 @@ interface ClassRow {
   period: string
   avg: number | null
   letter: string | null
-  upcoming: NormalizedCourse['upcomingAssignments']
 }
 
 export default function DashboardPage() {
   const router = useRouter()
   // The school site (myfuturely.app) has no school portal: the GPA is the one
-  // the student saved, and a Tools panel takes the place of Classes.
+  // the student saved, and a Tools list takes the place of the classes.
   const schoolSite = useIsSchoolSite()
   const [myGpa] = useMyGpa()
   const [data, setData] = useState<StudentData | null>(null)
@@ -106,8 +93,16 @@ export default function DashboardPage() {
   const [showConnectModal, setShowConnectModal] = useState(false)
   const [dontShowConnectAgain, setDontShowConnectAgain] = useState(false)
   const [gpaFetchFailed, setGpaFetchFailed] = useState(false)
-  const [touched, setTouched] = useState<Set<number>>(() => new Set())
+  // Tasks just checked off: they stay in the list while they strike through and collapse (today.css).
+  const [leaving, setLeaving] = useState<Set<number>>(() => new Set())
   const [toggleError, setToggleError] = useState<string | null>(null)
+  // "Done. Undo" after a check-off: one at a time, the newest replaces it.
+  const [undo, setUndo] = useState<{ id: number; title: string } | null>(null)
+  const undoTimer = useRef<number | undefined>(undefined)
+  // The latest save per task, so an undo is sent after the check-off it reverses.
+  const saving = useRef(new Map<number, Promise<unknown>>())
+  const [showAllClasses, setShowAllClasses] = useState(false)
+  const [showAllOverdue, setShowAllOverdue] = useState(false)
   const gpaNeedsResync = useRef(false)
   // Tracks whether the portalGrades() failure at initial load was a hard case
   // (broken credentials), determined from the error code BEFORE the popup ever
@@ -280,10 +275,8 @@ export default function DashboardPage() {
       // portalDown describes past background syncs and can be stale. Only tell the student
       // their portal is down once this load's own live fetch has failed too; this waits for
       // that fetch however long it takes (it often takes longer than the timer below).
-      // A cached answer (result.g.cached) doesn't show the portal is up, so it counts as no answer here.
       Promise.all([portalSyncStatusPromise, portalGradesPromise]).then(([syncStatus, result]) => {
-        const reachedLive = result.ok && !result.g.cached
-        if (syncStatus?.portalDown && !reachedLive && localStorage.getItem('ns_hide_portal_down_notice') !== '1') {
+        if (syncStatus?.portalDown && !result.ok && localStorage.getItem('ns_hide_portal_down_notice') !== '1') {
           setShowPortalDownNotice(true)
         }
       })
@@ -371,7 +364,7 @@ export default function DashboardPage() {
     return () => document.removeEventListener('keydown', onKey)
   }, [streakMilestone])
 
-  // ── Derived values (computed before hooks so they can be passed as targets) ──
+  // ── Derived values ────────────────────────────────────────────────────────
   const now = useMemo(() => new Date(), [])
   const sem = useMemo(() => getSemester(now), [now])
 
@@ -382,34 +375,25 @@ export default function DashboardPage() {
     const dueOf = (a: Assignment) => new Date(a.dueDate)
     const order = (a: Assignment, b: Assignment) => dueOf(a).getTime() - dueOf(b).getTime() || priorityRank(a.priority) - priorityRank(b.priority)
     const inWeek = (a: Assignment) => { const d = dueOf(a); return d >= todayStart && d < weekEnd }
+    // A task checked off just now stays for its strike-through and collapse, then leaves the list.
+    const shown = (a: Assignment) => !a.completed || leaving.has(a.id)
     const open = data.assignments.filter(a => !a.completed).sort(order)
     const dueToday = open.filter(a => sameDay(dueOf(a), now))
     const dueWeek = open.filter(inWeek)
-    const rows = data.assignments.filter(a => inWeek(a) && (!a.completed || touched.has(a.id))).sort(order)
-    // Not done and due in the last 7 days: listed first under "Overdue". Older ones stay
-    // out of the list (they still count in Pending). One ticked off here stays until reload.
-    const overdueStart = addDays(todayStart, -7)
-    const overdueRows = data.assignments.filter(a => {
-      const d = dueOf(a)
-      return d >= overdueStart && d < todayStart && (!a.completed || touched.has(a.id))
-    }).sort(order)
-    const days = Array.from({ length: 7 }, (_, i) => {
-      const date = addDays(todayStart, i)
-      return { date, items: dueWeek.filter(a => sameDay(dueOf(a), date)) }
-    })
+    const rows = data.assignments.filter(a => inWeek(a) && shown(a)).sort(order)
     return {
       todayStart,
       open,
       dueToday,
       dueWeek,
-      rows,
-      overdueRows,
-      listRows: [...overdueRows, ...rows],
-      days,
-      overdue: open.filter(a => dueOf(a) < todayStart).length,
-      later: open.filter(a => dueOf(a) >= weekEnd).length,
+      todayRows: rows.filter(a => sameDay(dueOf(a), now)),
+      weekRows: rows.filter(a => !sameDay(dueOf(a), now)),
+      // Still open: past due and not done, most recent first.
+      overdueRows: data.assignments
+        .filter(a => dueOf(a) < todayStart && shown(a))
+        .sort((a, b) => dueOf(b).getTime() - dueOf(a).getTime()),
     }
-  }, [data, now, touched])
+  }, [data, now, leaving])
 
   // A new account reports 0, which means no grades yet rather than a real 0.00.
   const gpaOrNull = (g: number | null | undefined): number | null => (g != null && g > 0 ? g : null)
@@ -424,20 +408,11 @@ export default function DashboardPage() {
   })()
   const displayCourseCount = courseCount || dbCourseCount
 
-  // ── All hooks must be called before any early return ──────────────────────
-  const reduced = usePerformanceMode()
-  const cuToday = useCountUp(view ? view.dueToday.length : null, reduced, 600)
-  const cuWeek = useCountUp(view ? view.dueWeek.length : null, reduced, 700)
-  const cuPending = useCountUp(view ? view.open.length : null, reduced, 750)
-  const cuStreak = useCountUp(dayStreak, reduced, 500)
-  const cuW = useCountUp(weightedGpa, reduced, 900)
-  const cuU = useCountUp(unweightedGpa, reduced, 900)
-
   // On a phone the Throughline band scrolls sideways: start with this week in view.
   const hasView = view !== null
   useEffect(() => {
     if (!hasView) return
-    const band = document.querySelector<HTMLElement>('.td-page .t7-j.band')
+    const band = document.querySelector<HTMLElement>('.td-headed .t7-j-in')
     const cur = band?.querySelector<HTMLElement>('.t7-wk.n')
     if (!band || !cur || band.scrollWidth <= band.clientWidth) return
     band.scrollLeft += cur.getBoundingClientRect().left - band.getBoundingClientRect().left - band.clientWidth / 2
@@ -446,44 +421,103 @@ export default function DashboardPage() {
   async function toggleDone(a: Assignment) {
     const next = !a.completed
     setToggleError(null)
-    setTouched(s => new Set(s).add(a.id))
+    const leave = (on: boolean) => setLeaving(s => { const n = new Set(s); if (on) n.add(a.id); else n.delete(a.id); return n })
     const patch = (completed: boolean) =>
       setData(d => (d ? { ...d, assignments: d.assignments.map(x => (x.id === a.id ? { ...x, completed } : x)) } : d))
     patch(next)
+    if (next) {
+      showUndo({ id: a.id, title: a.title })
+      // Strike through, collapse over 300ms (today.css .td-due.leaving), then drop out of the list.
+      const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('reduce-motion')
+      // Collapse from the row's real height, not a guess (read back once so it applies before the class does).
+      const row = document.querySelector<HTMLElement>(`.td-due[data-task="${a.id}"]`)
+      if (row) { row.style.setProperty('--h', `${row.offsetHeight}px`); void row.offsetHeight }
+      leave(true)
+      window.setTimeout(() => leave(false), still ? 0 : LEAVE_MS)
+    } else {
+      leave(false)
+    }
+    const save = api.plannerToggle(a.id, next)
+    saving.current.set(a.id, save.catch(() => {}))
     try {
-      await api.plannerToggle(a.id, next)
+      await save
     } catch {
       patch(!next)
+      leave(false)
+      setUndo(u => (u?.id === a.id ? null : u))
       setToggleError('Could not update that task. Try again.')
     }
   }
+  function startUndoTimer() {
+    window.clearTimeout(undoTimer.current)
+    undoTimer.current = window.setTimeout(() => setUndo(null), UNDO_MS)
+  }
+  function showUndo(u: { id: number; title: string }) {
+    setUndo(u)
+    startUndoTimer()
+  }
+  useEffect(() => () => window.clearTimeout(undoTimer.current), [])
+
+  // Undo: the row comes back where it was (the list is sorted by due date) and the task is reopened.
+  async function undoDone() {
+    if (!undo) return
+    const { id } = undo
+    window.clearTimeout(undoTimer.current)
+    setUndo(null)
+    setToggleError(null)
+    const patch = (completed: boolean) =>
+      setData(d => (d ? { ...d, assignments: d.assignments.map(x => (x.id === id ? { ...x, completed } : x)) } : d))
+    setLeaving(s => { const n = new Set(s); n.delete(id); return n })
+    document.querySelector<HTMLElement>(`.td-due[data-task="${id}"]`)?.style.removeProperty('--h')
+    patch(false)
+    await saving.current.get(id)
+    const save = api.plannerToggle(id, false)
+    saving.current.set(id, save.catch(() => {}))
+    try {
+      await save
+    } catch {
+      patch(true)
+      setToggleError('Could not undo that. Try again.')
+    }
+  }
+
 
   if (error) {
     return (
-      <div className="t7-stack td-page">
-        <div className="t7-panel pad" role="alert">
-          <div className="t7-sec-h"><h2>Couldn&apos;t load your dashboard</h2></div>
-          <p className="td-note">{error}</p>
-          <button type="button" className="t7-btn pri" onClick={retryLoad} style={{ marginBottom: 14 }}>Try again</button>
+      <div className="td-root">
+        <SkyHeader />
+        <div className="td-page">
+          <div className="td-card" role="alert">
+            <h2 className="td-h2">Couldn&apos;t load your dashboard</h2>
+            <p className="td-note">{error}</p>
+            <button type="button" className="td-pill" onClick={retryLoad}>Try again</button>
+          </div>
         </div>
       </div>
     )
   }
 
   if (!data || !view) {
+    // Same blocks, same sizes as the loaded page, so nothing jumps when the data lands.
     return (
-      <div className="t7-stack td-page" aria-busy="true" aria-label="Opening your dashboard">
-        <div>
-          <div className="td-sk" style={{ height: 50, width: 'min(420px, 80%)' }} />
-          <div className="td-sk" style={{ height: 18, width: 160, marginTop: 14 }} />
-        </div>
-        <div className="t7-kpis">
-          {Array.from({ length: 5 }, (_, i) => <div key={i} className="td-sk td-sk-k" />)}
-        </div>
-        <div className="td-sk" style={{ height: 190, borderRadius: 14 }} />
-        <div className="td-cols">
-          <div className="td-sk td-sk-p" />
-          <div className="td-sk td-sk-p" />
+      <div className="td-root">
+        <SkyHeader />
+        <div className="td-page" aria-busy="true" aria-label="Opening your dashboard">
+          <div className="td-hello-sk">
+            <div className="td-sk" style={{ height: 14, width: 170 }} />
+            <div className="td-sk" style={{ height: 40, width: 'min(420px, 80%)', marginTop: 14 }} />
+            <div className="td-sk" style={{ height: 18, width: 'min(520px, 90%)', marginTop: 16 }} />
+          </div>
+          <div className="td-grid">
+            <div className="td-col">
+              <div className="td-sk td-sk-up" />
+              <div className="td-sk td-sk-streak" />
+            </div>
+            <div className="td-side">
+              <div className="td-sk td-sk-stand" />
+            </div>
+          </div>
+          <div className="td-sk td-sk-headed" />
         </div>
       </div>
     )
@@ -494,48 +528,38 @@ export default function DashboardPage() {
   const dateLine = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
   const semLabel = `${sem.term} ${sem.start.getFullYear()}`
   const dueOf = (a: Assignment) => new Date(a.dueDate)
+  const shortDate = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 
-  // Now / Next: the first two open assignments due today.
-  const [nowItem, nextItem] = view.dueToday
-  const stripText = (a: Assignment) => {
-    const t = timeLabel(dueOf(a))
-    return t ? `${a.title}, due ${t}` : a.title
-  }
-  const stripLabel = nowItem
-    ? `Now: ${stripText(nowItem)}.${nextItem ? ` Next: ${stripText(nextItem)}.` : ''} Open Plan`
-    : 'Nothing due today. Open Plan'
+  // The briefing: today's work in "do this first" order (priority, then earliest due, then longest).
+  const doFirst = [...view.dueToday].sort((a, b) =>
+    priorityRank(a.priority) - priorityRank(b.priority) ||
+    dueOf(a).getTime() - dueOf(b).getTime() ||
+    b.estimatedMinutes - a.estimatedMinutes
+  )
+  const headline = briefing({
+    dueToday: doFirst,
+    overdue: view.open.filter(a => dueOf(a) < view.todayStart),
+    restOfWeek: view.dueWeek.length - view.dueToday.length,
+    semesterDaysLeft: sem.daysLeft,
+    now,
+  })
 
-  // Classes with a grade first, by period; classes with no grade (study hall, not graded yet) last.
-  const byGradeThenPeriod = (a: ClassRow, b: ClassRow) =>
-    Number(a.avg == null || !Number.isFinite(a.avg)) - Number(b.avg == null || !Number.isFinite(b.avg))
-    || (parseInt(a.period, 10) || 99) - (parseInt(b.period, 10) || 99)
-    || a.name.localeCompare(b.name)
-
-  // Per-class "next due": Futurely assignments first, the school portal's upcoming list second.
+  // Classes: portal first, database second. Lowest grade first, so the ones that need attention lead.
   const classRows: ClassRow[] = (() => {
     if (portalCourses && portalCourses.length > 0) {
       const seen = new Set<string>()
       return portalCourses
         .filter(c => { const k = `${normName(c.name)}|${c.period}`; if (seen.has(k)) return false; seen.add(k); return true })
-        .map(c => ({ key: c.id, name: c.name, teacher: c.teacher, period: c.period, avg: c.average, letter: c.letterGrade, upcoming: c.upcomingAssignments ?? [] }))
-        .sort(byGradeThenPeriod)
+        .map(c => ({ key: c.id, name: c.name, teacher: teacherName(c.teacher), period: c.period || (cleanClass(c.name).period ?? ''), avg: c.average, letter: c.letterGrade }))
     }
     const semKey = `${now.getFullYear()}-${now.getMonth() >= 7 ? 'FA' : 'SP'}`
     const current = data.courses.filter(c => c.semester === semKey)
     return (current.length > 0 ? current : data.courses)
-      .map(c => ({ key: String(c.id), name: c.name, teacher: c.teacher, period: String(c.period), avg: c.grade ? c.grade.percentage : null, letter: c.grade ? c.grade.letterGrade : null, upcoming: [] }))
-      .sort(byGradeThenPeriod)
-  })()
-
-  const nextDueFor = (c: ClassRow): string => {
-    const hit = view.open.find(a => dueOf(a) >= view.todayStart && sameClass(a.subject, c.name))
-    if (hit) return `${hit.title}, ${dueWord(dueOf(hit), now)}`
-    const up = c.upcoming
-      .map(u => ({ u, d: new Date(u.dateDue) }))
-      .filter(x => !Number.isNaN(x.d.getTime()) && x.d >= view.todayStart)
-      .sort((a, b) => a.d.getTime() - b.d.getTime())[0]
-    return up ? `${up.u.name}, ${dueWord(up.d, now)}` : 'Nothing due'
-  }
+      .map(c => ({ key: String(c.id), name: c.name, teacher: teacherName(c.teacher), period: String(c.period), avg: c.grade ? c.grade.percentage : null, letter: c.grade ? c.grade.letterGrade : null }))
+  })().sort((a, b) => (a.avg ?? Infinity) - (b.avg ?? Infinity) || a.name.localeCompare(b.name))
+  const shownClasses = showAllClasses ? classRows : classRows.slice(0, CLASS_PREVIEW)
+  const hiddenClasses = classRows.length - CLASS_PREVIEW
+  const belowB = (c: ClassRow) => (c.avg !== null ? c.avg < 80 : /^[CDF]/i.test(c.letter ?? ''))
 
   // Category and points for a task come from the school portal's upcoming list when it has the same task.
   const detailFor = (a: Assignment): string => {
@@ -545,460 +569,376 @@ export default function DashboardPage() {
     return a.estimatedMinutes > 0 ? minutesLabel(a.estimatedMinutes) : ''
   }
 
-  // "Do this first": the open task that matters most now. Priority, then earliest due, then longest.
-  const pool = view.dueToday.length > 0 ? view.dueToday : view.dueWeek
-  const first = [...pool].sort((a, b) =>
-    priorityRank(a.priority) - priorityRank(b.priority) ||
-    dueOf(a).getTime() - dueOf(b).getTime() ||
-    b.estimatedMinutes - a.estimatedMinutes
-  )[0]
-  const firstWhen = (() => {
-    if (!first) return ''
-    const d = dueOf(first)
-    const t = timeLabel(d)
-    const word = dueWord(d, now)
-    return t ? `${word} at ${t}` : word
-  })()
-  const firstReason = first
-    ? [
-        `${first.subject}.`,
-        first.priority ? `${first.priority.charAt(0).toUpperCase()}${first.priority.slice(1).toLowerCase()} priority,` : '',
-        first.estimatedMinutes > 0 ? `about ${minutesLabel(first.estimatedMinutes)},` : '',
-        `due ${firstWhen}.`,
-      ].filter(Boolean).join(' ')
-    : ''
-
-  // KPI evidence and captions
-  const busiest = view.days.reduce((best, d) => (d.items.length > best.items.length ? d : best), view.days[0])
-  const weekNote = (() => {
-    if (view.dueWeek.length === 0) return 'Nothing due this week.'
-    if (busiest.items.length < 2) return 'No more than one a day.'
-    const diff = Math.round((busiest.date.getTime() - view.todayStart.getTime()) / 86_400_000)
-    if (diff === 0) return `${busiest.items.length} are due today.`
-    if (diff === 1) return `${busiest.items.length} land tomorrow.`
-    return `${busiest.items.length} land on ${busiest.date.toLocaleDateString('en-US', { weekday: 'long' })}.`
-  })()
   const todayMinutes = view.dueToday.reduce((s, a) => s + (a.estimatedMinutes || 0), 0)
-  const pendingBlocks = Math.min(view.open.length, 12)
-  const pendingWeekBlocks = view.open.length > 0 ? Math.min(pendingBlocks, Math.max(view.dueWeek.length > 0 ? 1 : 0, Math.round((view.dueWeek.length / view.open.length) * pendingBlocks))) : 0
-  const pendingCaption = [
-    `${view.dueWeek.length} this week`,
-    view.later > 0 ? `${view.later} next` : '',
-    view.overdue > 0 ? `${view.overdue} overdue` : '',
-  ].filter(Boolean).join(', ')
 
-  // While the milestone card is up the streak bar shows the milestone just reached, as in the mock.
+  // Up next: today in full, the rest of the week up to SHOWN_ROWS rows in all, grouped by day name.
+  const weekCap = Math.max(0, SHOWN_ROWS - view.todayRows.length)
+  const weekGroups: Array<{ label: string; items: Assignment[] }> = []
+  for (const a of view.weekRows.slice(0, weekCap)) {
+    const label = dueOf(a).toLocaleDateString('en-US', { weekday: 'long' })
+    const g = weekGroups[weekGroups.length - 1]
+    if (g && g.label === label) g.items.push(a)
+    else weekGroups.push({ label, items: [a] })
+  }
+  const hiddenWeek = Math.max(0, view.weekRows.length - weekCap)
+  const shownOverdue = showAllOverdue ? view.overdueRows : view.overdueRows.slice(0, OVERDUE_PREVIEW)
+  const hiddenOverdue = view.overdueRows.length - OVERDUE_PREVIEW
+
+  // While the milestone card is up the streak bar shows the milestone just reached.
   const bar = streakBar(dayStreak, streakMilestone ?? undefined)
   const toGo = bar.target.days - dayStreak
   const milestoneBar = streakMilestone ? streakBar(streakMilestone.days, streakMilestone) : null
   const milestoneSince = streakMilestone
     ? addDays(startOfDay(now), -(streakMilestone.days - 1)).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
     : ''
+  const streakNote = !checkedIn
+    ? 'At risk. No check-in yet today.'
+    : streakMilestone
+    ? `${streakMilestone.tag} reached.`
+    : toGo > 0
+    ? `${toGo} more ${toGo === 1 ? 'day' : 'days'} to reach ${bar.target.tag}`
+    : 'Every milestone reached.'
 
-  // When an overdue task was due: yesterday, a weekday, or the date when a week back
-  // would name today's weekday.
-  const lateLabel = (d: Date): string => {
-    const back = Math.round((view.todayStart.getTime() - startOfDay(d).getTime()) / 86_400_000)
-    if (back <= 1) return 'Due yesterday'
-    return `Due ${d.toLocaleDateString('en-US', back < 7 ? { weekday: 'short' } : { month: 'short', day: 'numeric' })}`
+  const gpaBig = weightedGpa ?? unweightedGpa
+  const gpaCaption: React.ReactNode = schoolSite
+    ? (gpaBig === null
+      ? <>Work it out in the <Link href="/grades?calc=gpa">GPA calculator</Link>.</>
+      : 'Your own numbers, saved on this device.')
+    : gpaBig === null && displayCourseCount === 0
+      ? 'Connect your school account to see your GPA.'
+      : `${displayCourseCount} ${displayCourseCount === 1 ? 'course' : 'courses'}, ${semLabel}`
+
+  const taskRow = (a: Assignment, due: string) => {
+    const detail = detailFor(a)
+    return (
+      <li key={a.id} data-task={a.id} className={`td-row td-due${a.completed ? ' done' : ''}${leaving.has(a.id) ? ' leaving' : ''}`}>
+        {/* The checkbox is the only way to check a task off; the title opens it. */}
+        <input
+          type="checkbox"
+          className="td-cb"
+          checked={a.completed}
+          onChange={() => toggleDone(a)}
+          aria-label={`Mark ${a.title} ${a.completed ? 'not done' : 'done'}`}
+        />
+        {/* Plan has no single-assignment view yet, so the title opens Plan. */}
+        <Link href="/planner" className="td-tl">
+          <span className="td-t">{a.title}</span>
+          <span className="td-s" title={a.subject}>{className(a.subject)}{detail ? ` · ${detail}` : ''}</span>
+        </Link>
+        <span className="td-w">{due}</span>
+      </li>
+    )
   }
 
-  let lastDay = ''
-  const hiddenRows = Math.max(0, view.listRows.length - SHOWN_ROWS)
-
   return (
-    <div className="t7-stack td-page">
-      {/* Greeting */}
-      <div className="t7-hello">
-        <div className="td-hello-l">
-          <p className="t7-dt td-eyebrow">{dateLine}</p>
-          <h1>{greeting(now)}, {firstName}</h1>
-          <Link href="/planner" className="td-nn" aria-label={stripLabel}>
-            {nowItem ? (
-              <>
-                <span className="td-nn-i"><i className="td-live" /><b>Now</b><span className="td-nn-t">{stripText(nowItem)}</span></span>
-                {nextItem && <span className="td-nn-i"><b>Next</b><span className="td-nn-t">{stripText(nextItem)}</span></span>}
-              </>
-            ) : (
-              <span className="td-nn-i"><i className="td-live off" />Nothing due today</span>
-            )}
-            <span className="td-nn-go">Open Plan<ChevIcon7 /></span>
-          </Link>
-        </div>
-        <div className="td-hello-r">
-          {data.role === 'DEV' && (
-            <button type="button" className="t7-btn" onClick={() => window.dispatchEvent(new Event('ns:test-idle-overlay'))}>
-              Play idle animation
-            </button>
-          )}
-          <Link href="/planner?add=1" className="t7-btn pri"><PlusIcon7 />Add task</Link>
-        </div>
-      </div>
-
-      {/* KPI cards */}
-      <div className="t7-kpis">
-        <article className={`t7-k${hideGpa ? ' td-hid' : ''}`} aria-label="GPA">
-          <div className="t7-k-l">
-            <span>GPA</span>
-            <span className="t7-k-b">
-              <button
-                type="button"
-                className="t7-eye"
-                onClick={toggleGpa}
-                aria-pressed={hideGpa}
-                aria-label={hideGpa ? 'Show GPA' : 'Hide GPA'}
-                title={hideGpa ? 'Show GPA' : 'Hide GPA'}
-              >
-                {hideGpa ? <EyeOffIcon7 /> : <EyeIcon7 />}
-              </button>
-              {schoolSite
-                ? <Link href="/grades?calc=gpa" className="t7-arr" aria-label="Open the GPA calculator"><ArrowUpRightIcon7 /></Link>
-                : <Link href="/grades/what-if" className="t7-arr" aria-label="Open What-If"><ArrowUpRightIcon7 /></Link>}
-            </span>
-          </div>
-          <div className="t7-k-r">
-            <div className="t7-k-n">
-              <span className="td-gv" aria-hidden={hideGpa}>{weightedGpa === null ? '--' : cuW.toFixed(2)}</span>
-              <small>weighted</small>
-            </div>
-            <div className="td-ev">
-              <div className="td-g2">
-                <b className="td-gv" aria-hidden={hideGpa}>{unweightedGpa === null ? '--' : cuU.toFixed(2)}</b>unweighted
-              </div>
+    <div className="td-root">
+      <SkyHeader />
+      <div className="td-page">
+        {/* A. Header: date, greeting, the day in one line, Add task */}
+        <header className="td-hello td-in" style={{ '--i': 0 } as React.CSSProperties}>
+          <p className="td-date">{dateLine}</p>
+          <h1 className="td-h1">{greeting(now)}, {firstName}</h1>
+          <div className="td-brief-row">
+            <p className="td-brief">
+              {headline} <Link href="/planner">Open plan</Link>
+            </p>
+            <div className="td-hello-r">
+              {DEV_TOOLS && data.role === 'DEV' && (
+                <button type="button" className="td-pill td-pill-sm td-pill-q" onClick={() => window.dispatchEvent(new Event('ns:test-idle-overlay'))}>
+                  Play idle animation
+                </button>
+              )}
+              <Link href="/planner?add=1" className="td-pill td-pill-sm">Add task</Link>
             </div>
           </div>
-          <p>
-            {schoolSite
-              ? (weightedGpa === null && unweightedGpa === null
-                ? <>Work it out in the <Link href="/grades?calc=gpa" className="td-in">GPA calculator</Link>.</>
-                : 'Your own numbers, saved on this device.')
-              : weightedGpa === null && unweightedGpa === null && displayCourseCount === 0
-                ? 'Connect your school account to see your GPA.'
-                : `${displayCourseCount} ${displayCourseCount === 1 ? 'course' : 'courses'}, ${semLabel}`}
-          </p>
-        </article>
+        </header>
 
-        <article className="t7-k" aria-label="Due today">
-          <div className="t7-k-l">
-            <span>Due today</span>
-            <Link href="/planner" className="t7-arr" aria-label="Open Plan, due today"><ArrowUpRightIcon7 /></Link>
-          </div>
-          <div className="t7-k-r">
-            <div className="t7-k-n">{Math.round(cuToday)}</div>
-            <div className="td-ev">
-              <div className="td-dt">
-                {view.dueToday.slice(0, 3).map(a => {
-                  const t = timeLabel(dueOf(a))
-                  return (
-                    <span key={a.id}>
-                      <i className={`t7-mk ${classKey(a.subject)}`} />
-                      <em>{shortClass(a.subject)}{t ? `, ${t}` : ''}</em>
-                    </span>
-                  )
-                })}
-                {view.dueToday.length > 3 && <span className="more">{view.dueToday.length - 3} more</span>}
-              </div>
-            </div>
-          </div>
-          <p>{view.dueToday.length === 0 ? 'Nothing due today.' : todayMinutes > 0 ? `About ${minutesLabel(todayMinutes)} of work.` : 'Finish these before the day ends.'}</p>
-        </article>
+        {/* B. What do I need to do? / How am I doing? */}
+        <div className="td-grid">
+          <div className="td-col">
+            <section className="td-card td-up td-in" style={{ '--i': 1 } as React.CSSProperties} aria-labelledby="td-up-h">
+              <h2 id="td-up-h" className="td-h2">Up next</h2>
+              {toggleError && <p className="td-err" role="alert">{toggleError}</p>}
 
-        <article className="t7-k" aria-label="Due this week">
-          <div className="t7-k-l">
-            <span>Due this week</span>
-            <Link href="/planner" className="t7-arr" aria-label="Open Plan, this week"><ArrowUpRightIcon7 /></Link>
-          </div>
-          <div className="t7-k-r">
-            <div className="t7-k-n">{Math.round(cuWeek)}</div>
-            <div className="td-ev">
-              <div className="td-days" aria-hidden="true">
-                {view.days.map((d, i) => (
-                  <div key={i} className={`${i === 0 ? 'now' : ''}${d.items.length === 0 ? ' z' : ''}`}>
-                    <span>{d.items.slice(0, 4).map(a => <i key={a.id} style={{ background: `var(--c-${classKey(a.subject)})` }} />)}</span>
-                    <b>{d.date.toLocaleDateString('en-US', { weekday: 'narrow' })}</b>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-          <p>{weekNote}</p>
-        </article>
-
-        <article className="t7-k" aria-label="Pending">
-          <div className="t7-k-l">
-            <span>Pending</span>
-            <Link href="/planner" className="t7-arr" aria-label="Open Plan, pending"><ArrowUpRightIcon7 /></Link>
-          </div>
-          <div className="t7-k-r">
-            <div className="t7-k-n">{Math.round(cuPending)}</div>
-            <div className="td-ev">
-              {view.open.length > 0 && (
-                <div className="td-pd" aria-hidden="true">
-                  <div>{Array.from({ length: pendingBlocks }, (_, i) => <i key={i} className={i < pendingWeekBlocks ? '' : 'l'} />)}</div>
-                  <span className="t7-cap">{pendingCaption}</span>
+              {view.overdueRows.length > 0 && (
+                <div className="td-grp">
+                  <h3 className="td-dayh td-late">Still open</h3>
+                  <ul className="td-list">{shownOverdue.map(a => taskRow(a, shortDate(dueOf(a))))}</ul>
+                  {hiddenOverdue > 0 && (
+                    <button type="button" className="td-more" onClick={() => setShowAllOverdue(v => !v)} aria-expanded={showAllOverdue}>
+                      {showAllOverdue ? 'Show fewer' : `+ ${hiddenOverdue} more`}
+                    </button>
+                  )}
                 </div>
               )}
-            </div>
-          </div>
-          <p>{view.open.length === 0 ? 'You are all caught up.' : 'Assigned and not turned in yet.'}</p>
-        </article>
 
-        <article className="t7-k stk" aria-label="Check-in streak">
-          <div className="t7-k-l">
-            <span>Check-in streak</span>
-            <button type="button" className="t7-arr" onClick={() => setShowStreakPopup(true)} aria-haspopup="dialog" aria-label="Open milestones">
-              <ArrowUpRightIcon7 />
-            </button>
-          </div>
-          <div className="t7-k-r">
-            <div className="t7-k-n">{Math.round(cuStreak)}<small>{dayStreak === 1 ? 'day' : 'days'}</small></div>
-            <div className="td-ev"><StreakBars bar={bar} streak={dayStreak} risk={!checkedIn} /></div>
-          </div>
-          {!checkedIn ? (
-            <>
-              <p><span className="chg">At risk.</span> No check-in yet today.</p>
-              <button type="button" className="td-ci" onClick={checkIn}>Check in now</button>
-            </>
-          ) : streakMilestone ? (
-            <p><span className="ok">{streakMilestone.tag} reached.</span> Checked in today.</p>
-          ) : toGo > 0 ? (
-            <p><span className="ok">Safe today.</span> {toGo} more {toGo === 1 ? 'day' : 'days'} to reach {bar.target.tag}.</p>
-          ) : (
-            <p><span className="ok">Safe today.</span> Every milestone reached.</p>
-          )}
-        </article>
-      </div>
-
-      {/* Throughline band */}
-      <Throughline
-        gradeLevel={data.profile?.gradeLevel}
-        graduationYear={data.profile?.graduationYear}
-        dueColors={view.dueWeek.slice(0, 12).map(a => `var(--c-${classKey(a.subject)})`)}
-        weekSummary={view.dueWeek.length === 0 ? 'Nothing due in the next 7 days' : `${view.dueWeek.length} due in the next 7 days${view.dueToday.length > 0 ? `, ${view.dueToday.length} today` : ''}`}
-      />
-
-      {/* Due this week and Classes */}
-      <div className="td-cols">
-        <section className="t7-panel pad" aria-labelledby="td-due-h">
-          <div className="t7-sec-h">
-            <h2 id="td-due-h">Due this week</h2>
-            {view.dueToday.length > 0 && <span>{view.dueToday.length} due today</span>}
-          </div>
-
-          {first && (
-            <div className="td-nx">
-              <div>
-                <b>Do {first.title} first</b>
-                <p>{firstReason}</p>
+              <div className="td-grp">
+                <h3 className="td-dayh">
+                  Today
+                  {todayMinutes > 0 && <span>About {minutesLabel(todayMinutes)} of work</span>}
+                </h3>
+                {view.todayRows.length === 0
+                  ? <p className="td-note">Nothing due. Enjoy it.</p>
+                  : <ul className="td-list">{view.todayRows.map(a => taskRow(a, timeLabel(dueOf(a))))}</ul>}
               </div>
-              <Link href="/planner" className="t7-btn">Open in Plan</Link>
-            </div>
-          )}
-          {toggleError && <p className="td-err" role="alert">{toggleError}</p>}
 
-          {view.listRows.length === 0 ? (
-            <p className="td-note">
-              Nothing due this week. <Link href="/planner">Open Plan</Link> to add a task or look ahead.
-            </p>
-          ) : (
-            view.listRows.slice(0, SHOWN_ROWS).map(a => {
-              const d = dueOf(a)
-              const isToday = sameDay(d, now)
-              const late = d < view.todayStart
-              // Today's rows go without a heading, unless overdue rows sit above them.
-              const group = late ? 'Overdue' : isToday ? (view.overdueRows.length ? 'Today' : '') : dayHeading(d)
-              const heading = group && group !== lastDay ? group : ''
-              if (heading) lastDay = heading
-              const detail = detailFor(a)
-              return (
-                <React.Fragment key={a.id}>
-                  {heading && <div className="td-dayh">{heading}</div>}
-                  <div className={`td-row td-due${a.completed ? ' done' : ''}`}>
-                    <button
-                      type="button"
-                      role="checkbox"
-                      aria-checked={a.completed}
-                      aria-label={`${a.title}, ${a.subject}. Mark ${a.completed ? 'not done' : 'done'}`}
-                      className="td-cb"
-                      onClick={() => toggleDone(a)}
-                    />
-                    <i className={`t7-mk ${classKey(a.subject)}`} />
-                    <div>
-                      <div className="td-t">{a.title}</div>
-                      <div className="td-s">{a.subject}{detail ? ` · ${detail}` : ''}</div>
+              <div className="td-grp">
+                <h3 className="td-dayh">Rest of the week</h3>
+                {view.weekRows.length === 0 ? (
+                  <p className="td-note">Nothing due this week.</p>
+                ) : (
+                  weekGroups.map(g => (
+                    <div key={g.label} className="td-day">
+                      <h4 className="td-dayn">{g.label}</h4>
+                      <ul className="td-list">{g.items.map(a => taskRow(a, timeLabel(dueOf(a))))}</ul>
                     </div>
-                    <div className={`td-w${(isToday || late) && !a.completed ? ' now' : ''}`}>
-                      {late ? lateLabel(d) : isToday ? timeLabel(d) : ''}
-                    </div>
+                  ))
+                )}
+                {hiddenWeek > 0 && <Link href="/planner" className="td-more">{hiddenWeek} more this week in Plan</Link>}
+              </div>
+
+              {view.open.length > 0 ? (
+                <Link href="/planner" className="td-more td-pending">
+                  {view.open.length} {view.open.length === 1 ? 'assignment' : 'assignments'} not turned in
+                </Link>
+              ) : (
+                <p className="td-note td-pending">Everything is turned in.</p>
+              )}
+            </section>
+
+            <section className="td-card td-streak td-in" style={{ '--i': 3 } as React.CSSProperties} aria-label="Check-in streak">
+              <button type="button" className="td-stk" onClick={() => setShowStreakPopup(true)} aria-haspopup="dialog">
+                <span className="td-stk-h">
+                  <span>Check-in streak</span>
+                  <b>{dayStreak} {dayStreak === 1 ? 'day' : 'days'}</b>
+                </span>
+                <StreakBars bar={bar} streak={dayStreak} risk={!checkedIn} caps={false} />
+                <span className={`td-s${!checkedIn ? ' td-late' : ''}`}>{streakNote}</span>
+              </button>
+              {!checkedIn && <button type="button" className="td-ci" onClick={checkIn}>Check in now</button>}
+            </section>
+          </div>
+
+          <div className="td-side">
+            <section className="td-card td-stand td-in" style={{ '--i': 2 } as React.CSSProperties} aria-labelledby="td-stand-h">
+              <h2 id="td-stand-h" className="td-h2">Where you stand</h2>
+
+              <div className={`td-gpa${hideGpa ? ' td-hid' : ''}`}>
+                {gpaBig !== null ? (
+                  <div className="td-gpa-n">
+                    <span className="td-gv td-gpa-big" aria-hidden={hideGpa}>{gpaBig.toFixed(2)}</span>
+                    <small>{weightedGpa !== null ? 'weighted' : 'unweighted'}</small>
+                    {weightedGpa !== null && unweightedGpa !== null && (
+                      <span className="td-g2"><b className="td-gv" aria-hidden={hideGpa}>{unweightedGpa.toFixed(2)}</b> unweighted</span>
+                    )}
                   </div>
-                </React.Fragment>
-              )
-            })
-          )}
-          {hiddenRows > 0 && <Link href="/planner" className="td-more">{hiddenRows} more in Plan</Link>}
+                ) : null}
+                {gpaBig !== null && (
+                  <button
+                    type="button"
+                    className="td-eye"
+                    onClick={toggleGpa}
+                    aria-pressed={hideGpa}
+                    aria-label={hideGpa ? 'Show GPA' : 'Hide GPA'}
+                    title={hideGpa ? 'Show GPA' : 'Hide GPA'}
+                  >
+                    {hideGpa ? <EyeOffIcon7 /> : <EyeIcon7 />}
+                  </button>
+                )}
+              </div>
+              <p className="td-s td-gpa-c">{gpaCaption}</p>
+
+              {schoolSite ? (
+                <ul className="td-list">
+                  {SCHOOL_TOOLS.map(t => (
+                    <li key={t.href}>
+                      <Link href={t.href} className="td-row td-cls">
+                        <span>
+                          <span className="td-t">{t.name}</span>
+                          <span className="td-s">{t.desc}</span>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : classRows.length === 0 ? (
+                <p className="td-note">
+                  No classes yet. <Link href="/settings">Connect your school account</Link> to see them here.
+                </p>
+              ) : (
+                <ul className="td-list">
+                  {shownClasses.map(c => (
+                    <li key={c.key}>
+                      <Link href={`/grades?class=${encodeURIComponent(c.name)}`} className={`td-row td-cls${belowB(c) ? ' low' : ''}`} title={c.name}>
+                        <span>
+                          <span className="td-t">{cleanClass(c.name).name}</span>
+                          <span className="td-s">{[c.period ? `Period ${c.period}` : '', c.teacher].filter(Boolean).join(' · ')}</span>
+                        </span>
+                        <span className="td-a">
+                          {c.avg === null ? '' : Number.isInteger(c.avg) ? c.avg : c.avg.toFixed(1)}
+                          {c.letter ? <span className="td-l"> {c.letter}</span> : null}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {!schoolSite && hiddenClasses > 0 && (
+                <button type="button" className="td-more" onClick={() => setShowAllClasses(v => !v)} aria-expanded={showAllClasses}>
+                  {showAllClasses ? 'Show fewer' : `+ ${hiddenClasses} more ${hiddenClasses === 1 ? 'class' : 'classes'}`}
+                </button>
+              )}
+
+              {schoolSite ? (
+                <nav className="td-ql" aria-label="Grades and tools">
+                  <Link href="/grades">Grades</Link>
+                  <Link href="/tools">All tools</Link>
+                </nav>
+              ) : (
+                <nav className="td-ql" aria-label="Grades and records">
+                  <Link href="/grades">Grades</Link>
+                  <Link href="/grades/attendance">Attendance</Link>
+                  <Link href="/grades/transcript">Transcript</Link>
+                  <Link href="/grades/report-card">Report card</Link>
+                  <Link href="/grades/what-if">What-if</Link>
+                </nav>
+              )}
+            </section>
+          </div>
+        </div>
+
+        {/* C. Where am I headed? */}
+        <section className="td-headed td-in" style={{ '--i': 4 } as React.CSSProperties} aria-labelledby="td-headed-h">
+          <h2 id="td-headed-h" className="td-h2">Where you&apos;re headed</h2>
+          <Throughline quiet gradeLevel={data.profile?.gradeLevel} graduationYear={data.profile?.graduationYear} />
         </section>
 
-        {schoolSite ? (
-          <section className="t7-panel pad" aria-labelledby="td-tools-h">
-            <div className="t7-sec-h">
-              <h2 id="td-tools-h">Tools</h2>
-              <nav className="td-ql" aria-label="Quick access">
-                <Link href="/grades">Grades</Link>
-                <Link href="/tools">All tools</Link>
-              </nav>
+        {/* Streak milestone card */}
+        {streakMilestone && milestoneBar && (
+          <div className="td-ms" role="status">
+            <div className="td-ms-t">
+              <h3>You reached {streakMilestone.tag}</h3>
+              <button type="button" className="t7-x" onClick={() => setStreakMilestone(null)} aria-label="Close"><CloseIcon7 /></button>
             </div>
-            {SCHOOL_TOOLS.map(t => (
-              <Link key={t.href} href={t.href} className="td-row td-tool">
-                <i className={`t7-mk ${t.mark}`} />
-                <div>
-                  <div className="td-t">{t.name}</div>
-                  <div className="td-s">{t.desc}</div>
-                </div>
-                <ChevIcon7 />
-              </Link>
-            ))}
-          </section>
-        ) : (
-          <section className="t7-panel pad" aria-labelledby="td-cls-h">
-            <div className="t7-sec-h">
-              <h2 id="td-cls-h">Classes</h2>
-              <nav className="td-ql" aria-label="Quick access">
-                <Link href="/grades">Grades</Link>
-                <Link href="/grades/attendance">Attendance</Link>
-                <Link href="/grades/transcript">Transcript</Link>
-                <Link href="/grades/report-card">Report card</Link>
-              </nav>
+            <p><span className="n">{streakMilestone.days}</span> days in a row. You checked in every day since {milestoneSince}.</p>
+            <StreakBars bar={milestoneBar} streak={streakMilestone.days} />
+          </div>
+        )}
+
+        {/* Streak popup: current streak and milestones */}
+        {showStreakPopup && (
+          <Modal onClose={() => setShowStreakPopup(false)} maxWidth={360}>
+            <div className="td-mo">
+              <div className="td-mo-n">{dayStreak}</div>
+              <p className="sub">day streak</p>
+              <p>{streakEncouragement(dayStreak)}</p>
+              <ul className="td-ml" aria-label="Milestones">
+                {STREAK_MILESTONES.map(m => {
+                  const reached = dayStreak >= m.days
+                  return (
+                    <li key={m.days} className={reached ? 'on' : ''}>
+                      <span className="c">{reached ? <CheckIcon7 /> : null}</span>
+                      <b>{m.tag}</b>
+                      <span>{m.days} days{reached ? ', reached' : ''}</span>
+                    </li>
+                  )
+                })}
+              </ul>
+              <button type="button" className="t7-btn pri" onClick={() => setShowStreakPopup(false)}>Got it</button>
             </div>
-            {classRows.length === 0 ? (
-              <p className="td-note">
-                No classes yet. <Link href="/settings">Connect your school account</Link> to see them here.
+          </Modal>
+        )}
+
+        {/* HAC session expired / resync popup */}
+        {showResyncPopup && (
+          <Modal onClose={dismissResyncPopup}>
+            <div className="td-mo">
+              <div className="td-mo-i">{needsReconnect ? <PlugIcon7 /> : <RefreshGlyph />}</div>
+              <h3>{needsReconnect ? 'Reconnect your school account' : "Some school data didn't load"}</h3>
+              <p>
+                {needsReconnect
+                  ? "Your saved HAC credentials couldn't be used to sign in. Your password may have changed, or credentials weren't saved. Go to Settings to sign in again and everything will sync automatically."
+                  : gpaFetchFailed
+                  ? 'Your GPA and course list couldn’t be fetched. Your HAC session may have expired mid-load. Hit "Re-sync" to reconnect and pull everything in together.'
+                  : 'Your GPA loaded fine, but your course list couldn’t be fetched. Your HAC session may have expired mid-load. Hit "Re-sync" to reconnect and pull everything in together.'}
               </p>
-            ) : (
-              classRows.map(c => (
-                <Link key={c.key} href={`/grades?class=${encodeURIComponent(c.name)}`} className="td-row td-cls">
-                  <i className={`t7-mk ${classKey(c.name)}`} />
-                  <div>
-                    <div className="td-t">{c.name}</div>
-                    <div className="td-s">{c.period ? `Period ${c.period}` : 'Class'}{c.teacher ? ` · ${c.teacher}` : ''}</div>
-                  </div>
-                  <div className="td-a">{c.avg === null ? '--' : Number.isInteger(c.avg) ? c.avg : c.avg.toFixed(1)}</div>
-                  <div className="td-l"><GradeLetter grade={c.letter} avg={c.avg} empty="" /></div>
-                  <div className="td-nx2">{nextDueFor(c)}</div>
-                </Link>
-              ))
-            )}
-          </section>
+              {resyncError && <div className="td-mo-e" role="alert">{resyncError}</div>}
+              {needsReconnect ? (
+                <button type="button" className="t7-btn pri" onClick={() => { setShowResyncPopup(false); router.push('/settings') }}>
+                  Go to Settings to reconnect
+                </button>
+              ) : (
+                <button type="button" className="t7-btn pri" onClick={handleResync} disabled={resyncing}>
+                  {resyncing ? 'Syncing...' : 'Re-sync with HAC'}
+                </button>
+              )}
+              <button type="button" className="t7-btn" onClick={dismissResyncPopup}>Dismiss</button>
+              {!needsReconnect && (
+                <label className="td-mo-c">
+                  <input type="checkbox" checked={dontShowResyncAgain} onChange={e => setDontShowResyncAgain(e.target.checked)} />
+                  Don&apos;t show this again
+                </label>
+              )}
+            </div>
+          </Modal>
+        )}
+
+        {/* School portal genuinely unreachable: informational only, no retry action */}
+        {showPortalDownNotice && (
+          <Modal onClose={dismissPortalDownNotice}>
+            <div className="td-mo">
+              <div className="td-mo-i"><WarnIcon7 /></div>
+              <h3>Your school portal is down</h3>
+              <p>
+                We haven&apos;t been able to reach your school&apos;s portal for a while. This looks like an
+                outage on their end, not a problem with your account. There&apos;s nothing to do here; we&apos;ll
+                keep syncing automatically as soon as it&apos;s back online.
+              </p>
+              <button type="button" className="t7-btn pri" onClick={dismissPortalDownNotice}>Got it</button>
+              <label className="td-mo-c">
+                <input type="checkbox" checked={dontShowPortalDownAgain} onChange={e => setDontShowPortalDownAgain(e.target.checked)} />
+                Don&apos;t show this again
+              </label>
+            </div>
+          </Modal>
+        )}
+
+        {/* Connect school account modal (shown after OAuth sign-up) */}
+        {showConnectModal && (
+          <Modal onClose={dismissConnectModal}>
+            <div className="td-mo">
+              <div className="td-mo-i"><PlugIcon7 /></div>
+              <h3>Connect your school account</h3>
+              <p>You haven&apos;t connected your HAC or Canvas accounts yet. Connect them to unlock your grades, assignments,<AiOnly> AI study tools,</AiOnly> and much more.</p>
+              <button type="button" className="t7-btn pri" onClick={() => { setShowConnectModal(false); router.push('/settings') }}>
+                Connect my school account
+              </button>
+              <button type="button" className="t7-btn" onClick={dismissConnectModal}>Skip for now</button>
+              <label className="td-mo-c">
+                <input type="checkbox" checked={dontShowConnectAgain} onChange={e => setDontShowConnectAgain(e.target.checked)} />
+                Don&apos;t show this again
+              </label>
+            </div>
+          </Modal>
         )}
       </div>
 
-      {/* Streak milestone card */}
-      {streakMilestone && milestoneBar && (
-        <div className="td-ms" role="status">
-          <div className="td-ms-t">
-            <h3>You reached {streakMilestone.tag}</h3>
-            <button type="button" className="t7-x" onClick={() => setStreakMilestone(null)} aria-label="Close"><CloseIcon7 /></button>
+      {/* Always in the page so screen readers hear each new "Done." */}
+      <div className="td-toast-at" role="status" aria-live="polite">
+        {undo && (
+          <div
+            key={undo.id}
+            className="td-toast"
+            onMouseEnter={() => window.clearTimeout(undoTimer.current)}
+            onMouseLeave={startUndoTimer}
+            onFocus={() => window.clearTimeout(undoTimer.current)}
+            onBlur={startUndoTimer}
+          >
+            <span>Done.</span>
+            <button type="button" className="td-toast-b" onClick={undoDone} aria-label={`Undo, mark ${undo.title} not done`}>Undo</button>
           </div>
-          <p><span className="n">{streakMilestone.days}</span> days in a row. You checked in every day since {milestoneSince}.</p>
-          <StreakBars bar={milestoneBar} streak={streakMilestone.days} />
-        </div>
-      )}
-
-      {/* Streak popup: current streak and milestones */}
-      {showStreakPopup && (
-        <Modal onClose={() => setShowStreakPopup(false)} maxWidth={360}>
-          <div className="td-mo">
-            <div className="td-mo-n">{dayStreak}</div>
-            <p className="sub">day streak</p>
-            <p>{streakEncouragement(dayStreak)}</p>
-            <ul className="td-ml" aria-label="Milestones">
-              {STREAK_MILESTONES.map(m => {
-                const reached = dayStreak >= m.days
-                return (
-                  <li key={m.days} className={reached ? 'on' : ''}>
-                    <span className="c">{reached ? <CheckIcon7 /> : null}</span>
-                    <b>{m.tag}</b>
-                    <span>{m.days} days{reached ? ', reached' : ''}</span>
-                  </li>
-                )
-              })}
-            </ul>
-            <button type="button" className="t7-btn pri" onClick={() => setShowStreakPopup(false)}>Got it</button>
-          </div>
-        </Modal>
-      )}
-
-      {/* HAC session expired / resync popup */}
-      {showResyncPopup && (
-        <Modal onClose={dismissResyncPopup}>
-          <div className="td-mo">
-            <div className="td-mo-i">{needsReconnect ? <PlugIcon7 /> : <RefreshGlyph />}</div>
-            <h3>{needsReconnect ? 'Reconnect your school account' : "Some school data didn't load"}</h3>
-            <p>
-              {needsReconnect
-                ? "Your saved HAC credentials couldn't be used to sign in. Your password may have changed, or credentials weren't saved. Go to Settings to sign in again and everything will sync automatically."
-                : gpaFetchFailed
-                ? 'Your GPA and course list couldn’t be fetched. Your HAC session may have expired mid-load. Hit "Re-sync" to reconnect and pull everything in together.'
-                : 'Your GPA loaded fine, but your course list couldn’t be fetched. Your HAC session may have expired mid-load. Hit "Re-sync" to reconnect and pull everything in together.'}
-            </p>
-            {resyncError && <div className="td-mo-e" role="alert">{resyncError}</div>}
-            {needsReconnect ? (
-              <button type="button" className="t7-btn pri" onClick={() => { setShowResyncPopup(false); router.push('/settings') }}>
-                Go to Settings to reconnect
-              </button>
-            ) : (
-              <button type="button" className="t7-btn pri" onClick={handleResync} disabled={resyncing}>
-                {resyncing ? 'Syncing...' : 'Re-sync with HAC'}
-              </button>
-            )}
-            <button type="button" className="t7-btn" onClick={dismissResyncPopup}>Dismiss</button>
-            {!needsReconnect && (
-              <label className="td-mo-c">
-                <input type="checkbox" checked={dontShowResyncAgain} onChange={e => setDontShowResyncAgain(e.target.checked)} />
-                Don&apos;t show this again
-              </label>
-            )}
-          </div>
-        </Modal>
-      )}
-
-      {/* School portal genuinely unreachable: informational only, no retry action */}
-      {showPortalDownNotice && (
-        <Modal onClose={dismissPortalDownNotice}>
-          <div className="td-mo">
-            <div className="td-mo-i"><WarnIcon7 /></div>
-            <h3>Your school portal is down</h3>
-            <p>
-              We haven&apos;t been able to reach your school&apos;s portal for a while. This looks like an
-              outage on their end, not a problem with your account. There&apos;s nothing to do here; we&apos;ll
-              keep syncing automatically as soon as it&apos;s back online.
-            </p>
-            <button type="button" className="t7-btn pri" onClick={dismissPortalDownNotice}>Got it</button>
-            <label className="td-mo-c">
-              <input type="checkbox" checked={dontShowPortalDownAgain} onChange={e => setDontShowPortalDownAgain(e.target.checked)} />
-              Don&apos;t show this again
-            </label>
-          </div>
-        </Modal>
-      )}
-
-      {/* Connect school account modal (shown after OAuth sign-up) */}
-      {showConnectModal && (
-        <Modal onClose={dismissConnectModal}>
-          <div className="td-mo">
-            <div className="td-mo-i"><PlugIcon7 /></div>
-            <h3>Connect your school account</h3>
-            <p>You haven&apos;t connected your HAC or Canvas accounts yet. Connect them to unlock your grades, assignments,<AiOnly> AI study tools,</AiOnly> and much more.</p>
-            <button type="button" className="t7-btn pri" onClick={() => { setShowConnectModal(false); router.push('/settings') }}>
-              Connect my school account
-            </button>
-            <button type="button" className="t7-btn" onClick={dismissConnectModal}>Skip for now</button>
-            <label className="td-mo-c">
-              <input type="checkbox" checked={dontShowConnectAgain} onChange={e => setDontShowConnectAgain(e.target.checked)} />
-              Don&apos;t show this again
-            </label>
-          </div>
-        </Modal>
-      )}
+        )}
+      </div>
     </div>
   )
 }
