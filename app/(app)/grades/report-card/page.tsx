@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { api } from '@/lib/api'
 import { ClEmpty, ClError, ClSkeleton, Mk, letterFromAvg, stripCode, teacherName } from '../cl-shared'
+import GradeLetter from '@/components/ui/GradeLetter'
 
 interface RCCourse {
   name: string
@@ -144,7 +145,7 @@ export default function ReportCardPage() {
                       <td>{teacherName(c.teacher) || '-'}</td>
                       <td className="cl-num">{c.period || '-'}</td>
                       <td className="r"><span className="cl-avg cl-num">{c.numericGrade || '-'}</span></td>
-                      <td>{c.letterGrade || '-'}</td>
+                      <td><GradeLetter grade={c.letterGrade} avg={c.numericGrade} /></td>
                       <td className="cl-mut cl-num">{c.credits || '-'}</td>
                     </tr>
                   )

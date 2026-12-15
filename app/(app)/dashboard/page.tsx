@@ -20,6 +20,7 @@ import {
   priorityRank, sameClass, sameDay, shortClass, startOfDay, streakBar, streakEncouragement, timeLabel,
   type Assignment, type StreakBar,
 } from './helpers'
+import GradeLetter from '@/components/ui/GradeLetter'
 
 const SHOWN_ROWS = 10
 
@@ -851,7 +852,7 @@ export default function DashboardPage() {
                     <div className="td-s">{c.period ? `Period ${c.period}` : 'Class'}{c.teacher ? ` · ${c.teacher}` : ''}</div>
                   </div>
                   <div className="td-a">{c.avg === null ? '--' : Number.isInteger(c.avg) ? c.avg : c.avg.toFixed(1)}</div>
-                  <div className="td-l">{c.letter ?? ''}</div>
+                  <div className="td-l"><GradeLetter grade={c.letter} avg={c.avg} empty="" /></div>
                   <div className="td-nx2">{nextDueFor(c)}</div>
                 </Link>
               ))

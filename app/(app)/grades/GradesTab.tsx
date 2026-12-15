@@ -14,6 +14,7 @@ import {
 
 const AgentPanel = dynamic(() => import('@/components/agent/AgentPanel'))
 import { AiOnly } from '@/components/providers/SiteModeProvider'
+import GradeLetter from '@/components/ui/GradeLetter'
 
 interface Assignment {
   name: string
@@ -733,7 +734,7 @@ export default function GradesTab() {
                       </span>
                       <span className="cg-ri-g" data-b={bandOf(r.avg)}>
                         <b className="cl-num">{fmtAvg(r.c.average)}</b>
-                        {letter ? <i>{letter}</i> : null}
+                        {letter ? <GradeLetter grade={letter} /> : null}
                       </span>
                       <MakeupStrip cats={r.cats} />
                       {!wide ? <DownIcon /> : null}

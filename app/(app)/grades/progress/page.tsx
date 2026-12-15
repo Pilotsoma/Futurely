@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { api } from '@/lib/api'
 import { getSemester } from '@/components/v7/Throughline'
 import { ClEmpty, ClError, ClSkeleton, Mk, stripCode, teacherName } from '../cl-shared'
+import GradeLetter from '@/components/ui/GradeLetter'
 
 interface IPRCourse {
   name: string
@@ -127,7 +128,7 @@ export default function ProgressReportPage() {
                       <td>{teacherName(c.teacher) || '-'}</td>
                       <td className="cl-num">{c.period || '-'}</td>
                       <td className="r"><span className="cl-avg cl-num">{c.average || '-'}</span></td>
-                      <td>{c.letterGrade || '-'}</td>
+                      <td><GradeLetter grade={c.letterGrade} avg={c.average} /></td>
                     </tr>
                   )
                 })}

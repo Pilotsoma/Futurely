@@ -126,6 +126,18 @@ html[data-theme="dark"] {
   --kpi-shadow:   0 2px 4px rgba(0,0,0,.35), 0 22px 40px -18px rgba(0,0,0,.85);
 }
 
+/* A letter grade in a box edged with its grade colour (components/ui/GradeLetter). */
+.gl {
+  display: inline-grid; place-items: center; min-width: 24px; height: 22px; padding: 0 4px; box-sizing: border-box;
+  border-radius: 7px; border: 2px solid var(--gl-c, var(--border)); font: 700 12px/1 var(--font-h, inherit); color: var(--text);
+  vertical-align: middle;
+}
+.gl[data-gl="a"] { --gl-c: var(--gc-a); }
+.gl[data-gl="b"] { --gl-c: var(--gc-b); }
+.gl[data-gl="c"] { --gl-c: var(--gc-c); }
+.gl[data-gl="d"] { --gl-c: var(--gc-d); }
+.gl[data-gl="f"] { --gl-c: var(--gc-f); }
+
 html[data-grade-colors="off"] {
   --gc-a: var(--text-muted);
   --gc-b: var(--text-muted);

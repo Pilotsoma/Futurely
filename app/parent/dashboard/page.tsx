@@ -6,6 +6,7 @@ import { api, type ParentStudentSummary } from '../../../lib/api'
 import { SORTED_ISD_LIST, type ISDEntry } from '../../../lib/isds'
 import { ChevIcon7, CloseIcon7, PlusIcon7, StudentsIcon7 } from '../../../components/v7/icons'
 import { useIsSchoolSite } from '../../../components/providers/SiteModeProvider'
+import GradeLetter from '@/components/ui/GradeLetter'
 
 function initials(name: string | null, fallback: string) {
   const n = (name || fallback).trim()
@@ -258,7 +259,7 @@ export default function ParentDashboard() {
                   {s.courses.slice(0, 5).map((c, i) => (
                     <li key={i}>
                       <span>{c.name}</span>
-                      <b>{c.letterGrade ?? '--'}</b>
+                      <GradeLetter grade={c.letterGrade} empty="--" />
                     </li>
                   ))}
                   {s.courses.length > 5 && <li className="more">{s.courses.length - 5} more courses</li>}

@@ -6,6 +6,7 @@ import { useParams } from 'next/navigation'
 import { api, type StudentData } from '../../../../lib/api'
 import { AiSymbol, ChevIcon7, SendIcon7 } from '../../../../components/v7/icons'
 import { useAiEnabled } from '../../../../components/providers/SiteModeProvider'
+import GradeLetter from '@/components/ui/GradeLetter'
 
 type Tab = 'overview' | 'grades' | 'assignments' | 'chat'
 const TABS: { id: Tab; label: string }[] = [
@@ -220,7 +221,7 @@ export default function ParentStudentDetailPage() {
                   </div>
                   <div className="pa-g">
                     {c.average != null
-                      ? <><b>{parseFloat(c.average).toFixed(1)}</b><span>{letterFromAvg(c.average)}</span></>
+                      ? <><b>{parseFloat(c.average).toFixed(1)}</b><GradeLetter avg={c.average} empty="" /></>
                       : <span>--</span>}
                   </div>
                 </div>
@@ -283,7 +284,7 @@ export default function ParentStudentDetailPage() {
                           <td className="hide-s mut">{c.teacher || '--'}</td>
                           <td className="hide-s mut">{c.period || '--'}</td>
                           <td className="r num">{c.average ?? '--'}</td>
-                          <td className="r"><b>{letterFromAvg(c.average) || '--'}</b></td>
+                          <td className="r"><GradeLetter avg={c.average} empty="--" /></td>
                         </tr>
                         {open && (
                           <tr className="ex">

@@ -13,6 +13,7 @@ import {
   type CounselorActionItem,
   type CounselorChatMessage,
 } from '../../../../lib/api'
+import GradeLetter from '@/components/ui/GradeLetter'
 
 type Tab = 'overview' | 'grades' | 'notes' | 'recommendations' | 'action-items' | 'chat'
 const TABS: { id: Tab; label: string }[] = [
@@ -269,7 +270,7 @@ function GradesTab({ studentId }: { studentId: number }) {
                 <td style={S.td}>{c.name}</td>
                 <td style={{ ...S.td, color: 'var(--text-secondary)' }}>{c.teacher}</td>
                 <td style={{ ...S.td, color: 'var(--text-secondary)' }}>{c.period}</td>
-                <td style={{ ...S.td, fontWeight: 700 }}>{c.grade?.letterGrade ?? '—'}</td>
+                <td style={S.td}><GradeLetter grade={c.grade?.letterGrade} avg={c.grade?.percentage} empty="—" /></td>
                 <td style={{ ...S.td, color: 'var(--text-secondary)' }}>{c.grade?.percentage != null ? `${c.grade.percentage}%` : '—'}</td>
                 <td style={S.td}>
                   <button
