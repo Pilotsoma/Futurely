@@ -50,6 +50,8 @@ html:has(.lg) body { background: #E4EDFF; }
    fading out at the horizon (48% down) so the clouds stay white. The line sits above it. */
 .lg-art::after {
   content: ''; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: color;
+  opacity: calc(1 - var(--dawn, 0) * 0.6); /* dawn lifts the tint (see .lg-art__dusk, __dawn) */
+  transition: opacity 1.6s ease-in-out;
   background: linear-gradient(180deg, var(--day-top) 0, var(--day-top) 32%, transparent 50%);
 }
 /* The photo's horizon is 33.8% down the image. At 142% of the panel's height it lands
@@ -59,15 +61,170 @@ html:has(.lg) body { background: #E4EDFF; }
   height: 142%; width: auto; max-width: none;
   transform: translateX(-50%);
   transform-origin: 50% 34%;
-  animation: lg-settle 9s var(--ease-out) both;
 }
 .lg-art__line {
   position: absolute; left: 56px; bottom: 56px; right: 56px;
   z-index: 1;
   color: var(--ink);
   text-wrap: balance; /* one line at desktop widths; an even split if it ever has to wrap */
-  animation: lg-fade 0.6s var(--ease-out3) 0.15s both;
+  animation: lg-line-in 1s cubic-bezier(0.16, 1, 0.3, 1) 0.4s both;
 }
+
+/* ── Ambient dawn: an airplane window at first light ───────────────────────────
+   Layers, all built from the one photo (horizon at 48% of the panel):
+   sky (still) → horizon glow (breathes) → cloud sea (drifts) → wisps (cross slowly).
+   Motion is transform and opacity only, so it all stays on the compositor.
+   `scale` / `translate` (individual transform properties) run alongside `transform`
+   on the same element, so two loops of different lengths need no extra wrappers. */
+.lg-art__stage, .lg-art__scene, .lg-art__sky, .lg-art__sea { position: absolute; inset: 0; }
+
+/* On load: the panel fades in from a 1.03 scale. Then a 30s push-in, back and forth. */
+.lg-art__stage { animation: lg-art-in 1.4s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.lg-art__scene {
+  transform-origin: 50% 48%;
+  will-change: transform;
+  animation: lg-push 30s ease-in-out infinite alternate;
+}
+
+/* Sky: the photo down to just past the horizon; the cloud sea covers the rest. */
+.lg-art__sky { clip-path: inset(0 0 calc(52% - 32px) 0); }
+
+/* Horizon glow: a soft warm band, 15% of the panel, centered on the horizon. */
+.lg-art__glow {
+  position: absolute; left: 0; right: 0; top: 40.5%; height: 15%;
+  --glow-stops:
+    rgba(246, 176, 196, 0) 0%,
+    rgba(246, 176, 196, 0.12) 18%,
+    rgba(246, 176, 196, 0.42) 34%,
+    rgba(246, 176, 196, 0.78) 45%,
+    rgba(246, 176, 196, 0.9) 50%,
+    rgba(246, 176, 196, 0.78) 55%,
+    rgba(246, 176, 196, 0.42) 66%,
+    rgba(246, 176, 196, 0.12) 82%,
+    rgba(246, 176, 196, 0) 100%;
+  background: linear-gradient(180deg, var(--glow-stops));
+  mix-blend-mode: screen;
+  opacity: 0.45;
+  animation: lg-glow 10s ease-in-out infinite;
+}
+/* Dusk to dawn: the panel's light follows the person through the flow. --dawn (0 = dusk,
+   1 = dawn) is set on .lg-art by LoginForm from how far along they are. Both layers sit above
+   the time-of-day tint (.lg-art::after) so it can't cancel them, and stay out of the push-in.
+   Dusk: a deep blue sky, a dim mauve afterglow on the horizon, clouds in blue shadow. It fades
+   as they go. Dawn: the blue tint lifts (see ::after), letting the photo's own sunrise colors
+   through, and a sun about to rise blooms on the horizon, right of center, from a third of
+   the way in. */
+.lg-art__dusk, .lg-art__dawn {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  transition: opacity 1.6s ease-in-out;
+}
+/* Gradients interpolate in oklab, so the colors in between stay clear instead of going grey;
+   the stops are eased (close together near the horizon, far apart away from it) so no band
+   has an edge. Each has an sRGB fallback above it. */
+.lg-art__dusk {
+  --dusk-stops:
+    rgb(162, 170, 218) 0%,
+    rgb(172, 172, 220) 16%,
+    rgb(188, 178, 222) 30%,
+    rgb(206, 184, 218) 38%,
+    rgb(222, 188, 210) 43%,
+    rgb(234, 196, 208) 47%,
+    rgb(230, 204, 218) 50%,
+    rgb(218, 210, 230) 55%,
+    rgb(208, 210, 232) 66%,
+    rgb(200, 206, 230) 82%,
+    rgb(194, 202, 228) 100%;
+  background: linear-gradient(180deg, var(--dusk-stops));
+  background: linear-gradient(in oklab 180deg, var(--dusk-stops));
+  mix-blend-mode: multiply;
+  opacity: calc((1 - var(--dawn, 0)) * 0.6);
+}
+/* The sunrise: a warm core just right of center, then a wide wash of light spreading along
+   the horizon, so it reads as light coming up rather than a spot. */
+.lg-art__dawn {
+  --sun-core:
+    rgba(255, 242, 220, 0.9) 0%,
+    rgba(255, 228, 196, 0.7) 16%,
+    rgba(255, 210, 178, 0.42) 36%,
+    rgba(255, 198, 178, 0.18) 60%,
+    rgba(255, 196, 184, 0.05) 82%,
+    rgba(255, 196, 184, 0) 100%;
+  --sun-wash:
+    rgba(255, 206, 172, 0.5) 0%,
+    rgba(255, 200, 178, 0.32) 30%,
+    rgba(250, 196, 190, 0.14) 60%,
+    rgba(250, 196, 190, 0) 100%;
+  /* --sun-haze warms the photo's thin blue haze line at the horizon, which reads cold at dawn. */
+  --sun-haze:
+    rgba(255, 214, 196, 0) 44%,
+    rgba(255, 214, 196, 0.35) 46.6%,
+    rgba(255, 220, 204, 0.55) 48%,
+    rgba(255, 224, 210, 0.3) 49.6%,
+    rgba(255, 224, 210, 0) 53%;
+  background:
+    radial-gradient(44% 13% at 64% 48%, var(--sun-core)),
+    radial-gradient(120% 30% at 60% 47%, var(--sun-wash)),
+    linear-gradient(180deg, var(--sun-haze));
+  background:
+    radial-gradient(in oklab 44% 13% at 64% 48%, var(--sun-core)),
+    radial-gradient(in oklab 120% 30% at 60% 47%, var(--sun-wash)),
+    linear-gradient(in oklab 180deg, var(--sun-haze));
+  mix-blend-mode: screen;
+  opacity: calc(max(0, var(--dawn, 0) - 0.3) * 1.15);
+}
+
+/* Cloud sea: the photo again, below the horizon only, fading in over 60px. Scaled 112%
+   around the horizon (so it lines up with the sky) to keep its edges out of view. */
+.lg-art__sea {
+  inset: 0 -12%; /* wider than the panel: the mask clips to this box, and the box drifts */
+  -webkit-mask-image: linear-gradient(180deg, transparent calc(48% - 30px), #000 calc(48% + 30px));
+          mask-image: linear-gradient(180deg, transparent calc(48% - 30px), #000 calc(48% + 30px));
+  will-change: transform, translate;
+  animation:
+    lg-sea-x 50s ease-in-out infinite,
+    lg-sea-y 12s ease-in-out infinite;
+}
+.lg-art__img--sea { transform: translateX(-50%) scale(1.12); }
+
+/* Wisps: each is a full-width track whose left edge carries a blurred ellipse across,
+   -10% → 110% of the panel. Negative delays put them mid-flight on load. They sit on the
+   horizon, against the pink, where white haze reads; over the white clouds it vanishes. */
+.lg-art__wisp {
+  position: absolute; left: 0; width: 100%;
+  will-change: transform, opacity;
+  animation: lg-wisp 100s ease-in-out infinite;
+  pointer-events: none;
+}
+.lg-art__wisp::before {
+  content: ''; position: absolute; top: 0; height: 100%;
+  width: var(--w); left: calc(var(--w) / -2);
+  border-radius: 50%;
+  background: #fff;
+  opacity: var(--o);
+  filter: blur(28px);
+}
+.lg-art__wisp--1 { top: 41%; height: 46px;  --w: 44%; --o: 0.55; animation-duration: 56s; animation-delay: -18s; }
+.lg-art__wisp--2 { top: 45%; height: 60px;  --w: 56%; --o: 0.45; animation-duration: 72s; animation-delay: -50s; }
+.lg-art__wisp--3 { top: 51%; height: 80px;  --w: 50%; --o: 0.4;  animation-duration: 48s; animation-delay: -34s; }
+
+/* Tab hidden: everything holds still (set by LoginForm on visibilitychange). */
+.lg-art[data-paused] *, .lg-art[data-paused] *::before { animation-play-state: paused !important; }
+
+@keyframes lg-art-in { from { opacity: 0; scale: 1.03; } to { opacity: 1; scale: 1; } }
+@keyframes lg-line-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes lg-push { from { transform: scale(1); } to { transform: scale(1.08); } }
+@keyframes lg-glow { 0%, 100% { opacity: 0.2; } 50% { opacity: 0.7; } }
+@keyframes lg-sea-x { 0%, 100% { translate: 0 0; } 50% { translate: -8% 0; } }
+@keyframes lg-sea-y { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+@keyframes lg-wisp {
+  0%   { transform: translateX(-10%); opacity: 0; }
+  15%  { opacity: 1; }
+  85%  { opacity: 1; }
+  100% { transform: translateX(110%); opacity: 0; }
+}
+
+/* Small panel: no wisps. */
+@media (max-width: 1023.98px) { .lg-art__wisp { display: none; } }
 
 /* ── Right: the blue panel ──────────────────────────────────────────────────── */
 .lg-panel {
@@ -329,10 +486,12 @@ html:has(.lg) body { background: #E4EDFF; }
 /* ── Motion: the form fades up once, the photo settles slowly. ─────────────── */
 @keyframes lg-fade-up { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 @keyframes lg-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes lg-settle { from { transform: translateX(-50%) scale(1.04); } to { transform: translateX(-50%) scale(1); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .lg-form, .lg-art__img, .lg-art__line, .lg-modal { animation: none; }
+  .lg-form, .lg-art__stage, .lg-art__scene, .lg-art__line, .lg-modal { animation: none; }
+  .lg-art__glow, .lg-art__sea, .lg-art__wisp { display: none; }
+  .lg-art__dusk, .lg-art__dawn, .lg-art::after { transition: none; }
+  .lg-art__sky { clip-path: none; }
   .lg-btn, .lg-btn__arrow, .lg-seg__btn, .lg-select__chev { transition: none; }
   .lg-otp__cell, .lg-otp__digit, .lg-otp__cells, .lg-btn--ok, .lg-btn__ok { animation: none !important; transition: none; }
   .lg-otp__caret { animation: none; }
@@ -347,9 +506,17 @@ html.reduce-motion .lg-otp__caret { animation: none !important; transition: none
 html.reduce-motion .lg-tick__ring,
 html.reduce-motion .lg-tick__mark { animation: none; stroke-dashoffset: 0; }
 html.reduce-motion .lg-form,
-html.reduce-motion .lg-art__img,
+html.reduce-motion .lg-art__stage,
+html.reduce-motion .lg-art__scene,
 html.reduce-motion .lg-art__line,
 html.reduce-motion .lg-modal { animation: none; }
+html.reduce-motion .lg-art__glow,
+html.reduce-motion .lg-art__sea,
+html.reduce-motion .lg-art__wisp { display: none; }
+html.reduce-motion .lg-art__sky { clip-path: none; }
+html.reduce-motion .lg-art__dusk,
+html.reduce-motion .lg-art__dawn,
+html.reduce-motion .lg-art::after { transition: none; }
 html.reduce-motion .lg-btn,
 html.reduce-motion .lg-btn__arrow { transition: none; }
 
