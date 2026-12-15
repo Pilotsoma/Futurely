@@ -116,7 +116,7 @@ export default function CanvasTokenExpiredBanner() {
         }}>
           Canvas → Profile → Settings → Approved Integrations → New Access Token
           <br />
-          <span style={{ color: 'var(--text-muted)' }}>Set the expiry to <strong style={{ color: 'var(--text-secondary)' }}>120 days</strong> (maximum recommended)</span>
+          <span style={{ color: 'var(--text-muted)' }}>Set the expiry to <strong style={{ color: 'var(--text-secondary)' }}>30 days</strong> (the most Canvas allows)</span>
         </div>
 
         <form onSubmit={e => void handleSubmit(e)} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

@@ -823,7 +823,7 @@ export default function SettingsPage() {
               {showCanvasForm ? (
                 <form className="st-form" onSubmit={e => void handleCanvasConnect(e)}>
                   <p className="st-hint">Get your token: Canvas → Profile → Settings → Approved Integrations → New Access Token</p>
-                  <p className="st-hint">When you create the token, set the expiry to <strong>120 days</strong> (the longest we recommend). myFuturely will tell you when your token expires so you can renew it.</p>
+                  <p className="st-hint">When you create the token, set the expiry to <strong>30 days</strong> (the most Canvas allows). myFuturely will tell you when your token expires so you can renew it.</p>
                   <div className="t7-fd">
                     <span id="st-cd-l">School district</span>
                     <div className="st-dd" ref={districtRef}>
