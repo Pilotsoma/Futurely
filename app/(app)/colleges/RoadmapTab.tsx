@@ -10,7 +10,9 @@ import { useAiEnabled, useIsSchoolSite } from '@/components/providers/SiteModePr
 import { gpaNumber, useMyGpa, UNWEIGHTED_MAX } from '@/lib/myGpa'
 
 // ponytail: the API returns earned credits per category but not what each
-// category needs. These are the minimums of the standard 26-credit plan, the
+// category needs, and HAC shows only the plan's name (e.g. "FHSPE - Foundation
+// HS Program w/ Endorsement"), not its requirements. These are the minimums of
+// that plan, Texas's standard 26-credit plan, the
 // same numbers the backend uses for its own gap labels (roadmapInsights.ts,
 // CATEGORY_MINIMUMS). Electives take whatever is left of creditsRequired.
 // Replace with the district graduation plan when the API exposes one.
@@ -276,14 +278,17 @@ export default function RoadmapTab({ me, colleges, onOpenColleges }: Props): Rea
   // Credits by category
   const electivesNeeded = Math.max(0, creditsRequired - PLAN_MIN_TOTAL)
   const planKeys = new Set(CATEGORY_PLAN.map(c => c.key))
+  // Credits past a subject's requirement count as electives, as the graduation
+  // plan counts them (a fifth language credit is an elective credit).
+  const overflow = CATEGORY_PLAN.reduce((sum, c) => sum + Math.max(0, (creditsByCategory[c.key] ?? 0) - c.min), 0)
   const extraEarned = Object.entries(creditsByCategory)
     .filter(([k]) => !planKeys.has(k))
-    .reduce((sum, [, v]) => sum + v, 0)
+    .reduce((sum, [, v]) => sum + v, overflow)
   const rows: Array<{ label: string; earned: number; need: number | null }> = CATEGORY_PLAN.map(c => ({
-    label: c.label, earned: creditsByCategory[c.key] ?? 0, need: c.min,
+    label: c.label, earned: Math.min(creditsByCategory[c.key] ?? 0, c.min), need: c.min,
   }))
   if (electivesNeeded > 0 || extraEarned > 0) {
-    rows.push({ label: 'Electives', earned: extraEarned, need: electivesNeeded > 0 ? electivesNeeded : null })
+    rows.push({ label: 'Electives', earned: electivesNeeded > 0 ? Math.min(extraEarned, electivesNeeded) : extraEarned, need: electivesNeeded > 0 ? electivesNeeded : null })
   }
 
   // Stations: column widths and the today position inside this semester

@@ -101,6 +101,39 @@ describe('categorize()', () => {
     expect(categorize('Art I')).toBe('Fine Arts')
   })
 
+  it('sorts HAC transcript courses by their Texas state course code', () => {
+    const cases: Array<[string, string]> = [
+      ['03100500 - 1 — ALG 1', 'Math'],
+      ['03100700 - 1 — GEOM', 'Math'],
+      ['03100600 - 1 — ALG 2', 'Math'],
+      ['03220100 - 1 — ENG 1', 'English'],
+      ['A3220100 - 1 — APENGLAN', 'English'],
+      ['03010200 - 1 — BIO', 'Science'],
+      ['03030000 - 1 — AQUA SCI', 'Science'],
+      ['03320100 - 1 — W GEO', 'Social Studies'],
+      ['A3370100 - 1 — APWHIST', 'Social Studies'],
+      ['A3340200 - 1 — APEUHIST', 'Social Studies'],
+      ['03440100 - 1 — SPAN 1', 'Language'],
+      ['03110100 - 1 — ARABIC 1', 'Language'],
+      ['03520100 - 1 — HINDI 1', 'Language'],
+      ['03250500 - 1 — TH1TECH', 'Fine Arts'],
+      ['A3500100 - 1 — APHISART', 'Fine Arts'],
+      ['03810100 - 1 — HLTHED1', 'PE / Health'],
+      ['A3350100 - 1 — APPSYCH', 'Electives'],
+      ['A3580300 - 1 — APCSPRIN', 'Electives'],
+      ['13027410 - 1 — NETWRLAB', 'Electives'],
+      ['N1290012 - 1 — LDWRTY', 'Electives'],
+    ]
+    for (const [name, cat] of cases) expect([name, categorize(name)]).toEqual([name, cat])
+  })
+
+  it('reads the short names HAC uses when there is no state code', () => {
+    expect(categorize('ALG 2')).toBe('Math')
+    expect(categorize('W HIST')).toBe('Social Studies')
+    expect(categorize('CHEM')).toBe('Science')
+    expect(categorize('0231B - 10 AP PRE CALC GT B')).toBe('Math')
+  })
+
   it('returns Electives for unrecognized course names', () => {
     expect(categorize('Random Elective 101')).toBe('Electives')
   })

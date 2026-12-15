@@ -20,20 +20,44 @@ export interface RoadmapCore {
   courseSubjects: string[]
 }
 
+// Texas state course codes (TSDS service IDs), as HAC shows them in front of a
+// transcript course: "03100500 - 1 — ALG 1". The 3rd and 4th digits name the
+// subject. The 1st character marks the kind of course (0 regular, A for AP,
+// I for IB), so it is ignored. Codes not listed here (computer science,
+// psychology, research, career and local courses) are electives.
+const TX_SUBJECT: Record<string, string> = {
+  '22': 'English',
+  '10': 'Math',
+  '01': 'Science', '02': 'Science', '03': 'Science', '04': 'Science', '05': 'Science', '06': 'Science',
+  '31': 'Social Studies', '32': 'Social Studies', '33': 'Social Studies', '34': 'Social Studies', '37': 'Social Studies',
+  '40': 'Language', '41': 'Language', '42': 'Language', '43': 'Language', '44': 'Language',
+  '45': 'Language', '46': 'Language', '47': 'Language', '48': 'Language', '49': 'Language',
+  '15': 'Fine Arts', '25': 'Fine Arts', '50': 'Fine Arts', '83': 'Fine Arts',
+  '81': 'PE / Health', '82': 'PE / Health',
+}
+
+// Course names, as written out or as HAC shortens them ("ALG 2", "W GEO", "TH1TECH").
+// Languages first: a language course's name says which language, and nothing else does.
 const CATEGORY_PATTERNS: Array<{ pattern: RegExp; category: string }> = [
-  { pattern: /english|literature|writing|composition|oral interp|reading/, category: 'English' },
-  { pattern: /math|calculus|geometry|algebra|statistics|precalculus|reasoning/, category: 'Math' },
-  { pattern: /biology|chemistry|physics|science|integrated physics/, category: 'Science' },
-  { pattern: /history|government|economics|geography|social/, category: 'Social Studies' },
-  { pattern: /spanish|french|chinese|latin|german|japanese/, category: 'Language' },
-  { pattern: /art|music|theater|floral|design|photography|fine/, category: 'Fine Arts' },
-  { pattern: /pe |physical|health|athletics|tennis|swimming|gym/, category: 'PE / Health' },
+  { pattern: /spanish|\bspan\b|french|\bfren\b|german|\bgerm\b|latin|chinese|\bchin\b|mandarin|japanese|\bjapn?\b|korean|arabic|hindi|urdu|tamil|telugu|vietnamese|italian|russian|portuguese|hebrew|sign lang|\basl\b/, category: 'Language' },
+  { pattern: /english|\beng\b|literature|composition|writing|oral interp|reading/, category: 'English' },
+  { pattern: /math|calculus|\bcalc|geometry|\bgeom|algebra|\balg\b|statistics|\bstats?\b|precal|pre-cal|trig|quantitative|reasoning/, category: 'Math' },
+  { pattern: /biology|\bbio\b|chemistry|\bchem\b|physics|\bphys\b|science|\bsci\b|anatomy|\bipc\b|astronomy|forensic|environmental|earth/, category: 'Science' },
+  { pattern: /history|\bhist|government|\bgovt?\b|economics|\becon\b|geography|\bgeo\b|civics/, category: 'Social Studies' },
+  { pattern: /\bart\b|\bart\s|music|\bband\b|choir|orchestra|theat|\bth\d|drama|dance|photography|ceramic|drawing|painting|floral|fine art/, category: 'Fine Arts' },
+  { pattern: /\bpe\b|physical|health|\bhlth|athletic|tennis|swimming|\bgym\b/, category: 'PE / Health' },
 ]
 
+/** The subject a transcript course counts toward: by its Texas state course code, else by its name. */
 export function categorize(name: string): string {
-  const n = name.toLowerCase()
+  const n = name.toLowerCase().trim()
+  // The code is the first word: 8 characters, 0 or a letter then 3 for a high school course (career courses start 13 and are electives).
+  const code = n.match(/^([0a-z])3(\d{2})\d{4}\b/)
+  const desc = n.includes(' — ') ? n.slice(n.lastIndexOf(' — ') + 3) : n
+  if (CATEGORY_PATTERNS[0].pattern.test(desc)) return 'Language'
+  if (code) return TX_SUBJECT[code[2]] ?? 'Electives'
   for (const { pattern, category } of CATEGORY_PATTERNS) {
-    if (pattern.test(n)) return category
+    if (pattern.test(desc)) return category
   }
   return 'Electives'
 }
