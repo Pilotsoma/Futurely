@@ -71,6 +71,7 @@ function ToastStack({ toasts, onDismiss, nav = false }: { toasts: Toast[]; onDis
           case 'COUNSELOR_RECOMMENDATION_ADDED':  return { icon: <SparklesIcon size={20}/>, accent: '#EAB308', text: `${name} recommended ${t.notif.preview ?? 'a course'}` }
           case 'ACTION_ITEM_CREATED':             return { icon: <CheckCircleIcon size={20}/>, accent: '#22C55E', text: `${name} assigned you: ${t.notif.preview ?? 'a task'}` }
           case 'GPA_CHECKIN':                      return { icon: <BarChartIcon size={20}/>, accent: '#10B981', text: t.notif.preview ?? 'Your GPA check-in is ready' }
+          case 'CANVAS_ANNOUNCEMENT':             return { icon: <BellIcon size={20}/>, accent: '#2979FF', text: t.notif.postId && t.notif.preview ? `New announcement in ${t.notif.preview}` : (t.notif.preview ?? 'New Canvas announcement') }
           default:                                return { icon: <BellIcon size={20}/>, accent: 'var(--primary)', text: t.notif.preview ?? 'New notification' }
         }
       })()
@@ -211,6 +212,7 @@ export default function NotificationBell({ showToasts = false, collapsed = false
       n.type === 'COUNSELOR_RECOMMENDATION_ADDED' ? { icon: <SparklesIcon size={15}/>, iconColor: '#EAB308' } :
       n.type === 'ACTION_ITEM_CREATED' ? { icon: <CheckCircleIcon size={15}/>, iconColor: '#22C55E' } :
       n.type === 'GPA_CHECKIN' ? { icon: <BarChartIcon size={15}/>, iconColor: '#10B981' } :
+      n.type === 'CANVAS_ANNOUNCEMENT' ? { icon: <BellIcon size={15}/>, iconColor: '#2979FF' } :
       { icon: <ChatBubbleIcon size={15}/>, iconColor: '#3B82F6' }
 
     // Row-level navigation: where clicking the notification takes you
@@ -224,6 +226,9 @@ export default function NotificationBell({ showToasts = false, collapsed = false
         router.push('/my-counselor')
       } else if (n.type === 'GPA_CHECKIN') {
         router.push('/dashboard')
+      } else if (n.type === 'CANVAS_ANNOUNCEMENT') {
+        // postId holds the Canvas course: open its Announcements tab.
+        router.push(n.postId ? `/grades/canvas?course=${n.postId}&tab=announcements` : '/grades/canvas')
       } else if (n.type === 'CANVAS_TOKEN_EXPIRING') {
         // Settings holds the Canvas connection, where a new token is pasted.
         router.push('/settings')
@@ -254,6 +259,7 @@ export default function NotificationBell({ showToasts = false, collapsed = false
     else if (n.type === 'COUNSELOR_RECOMMENDATION_ADDED') body = <>{link(name)} recommended <b>{n.preview ?? 'a course'}</b></>
     else if (n.type === 'ACTION_ITEM_CREATED') body = <>{link(name)} assigned you a task: <b>{n.preview ?? 'Action item'}</b></>
     else if (n.type === 'GPA_CHECKIN') body = n.preview ?? 'Your GPA check-in is ready'
+    else if (n.type === 'CANVAS_ANNOUNCEMENT') body = n.postId && n.preview ? <>New announcement in <b>{n.preview}</b></> : (n.preview ?? 'New Canvas announcement')
     else if (n.type === 'CANVAS_TOKEN_EXPIRING') body = n.preview ?? 'Your Canvas token expires soon. Make a new one so Canvas keeps syncing.'
     else body = n.preview ?? 'New notification'
     return { icon, iconColor, handleRowClick, body }

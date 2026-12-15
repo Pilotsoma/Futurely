@@ -18,6 +18,7 @@ import {
   fetchCanvasTodo,
   fetchCanvasModules,
   fetchCanvasAnnouncements,
+  fetchRecentCanvasAnnouncements,
   fetchCanvasAssignmentDetail,
   fetchCanvasCourseFiles,
   fetchCanvasPage,
@@ -36,6 +37,7 @@ import {
   CanvasNetworkError,
 } from './canvasClient'
 import { sendToUser } from '../../lib/websocket'
+import { announcementWindowStart, notifyNewAnnouncements } from './canvasAnnouncements'
 import { SyncDeadlineError, beforeDeadline } from '../grades/syncFailure'
 import { NO_DUE_DATE, completeStaleAssignments, staleOverdueCutoff } from '../../services/staleAssignments'
 
@@ -471,6 +473,19 @@ export async function syncCanvasConnections(
         })
         sendToUser(userId, 'NOTIFICATION', notif)
       } catch { /* non-critical */ }
+    }
+
+    // A notification for each announcement posted since the last sync (none on the first).
+    const since = announcementWindowStart(connection.lastSynced)
+    if (since && (deadline === undefined || Date.now() < deadline)) {
+      try {
+        const work = fetchRecentCanvasAnnouncements(canvasInstanceUrl, token, courses.map(c => c.id), since)
+          .then(list => notifyNewAnnouncements(userId, list, courseMap, since))
+        await (deadline === undefined ? work : beforeDeadline(work, deadline))
+      } catch (err) {
+        // Extra to the sync: a failure (or running out of time) leaves them for next time.
+        logger.warn('Canvas announcements not checked', { userId, error: err instanceof Error ? err.message : String(err) })
+      }
     }
 
     await prisma.canvasConnection.update({

@@ -669,6 +669,47 @@ export async function fetchCanvasAnnouncements(instanceUrl: string, token: strin
   }
 }
 
+/** An announcement in any of the student's courses, with the course it was posted in. */
+export interface CanvasRecentAnnouncement {
+  id: number
+  title: string
+  posted_at: string | null
+  /** "course_123". */
+  context_code: string
+}
+
+/**
+ * Announcements posted in the given courses since `since`, in one request
+ * (GET /api/v1/announcements). Never throws: announcements are extra, so a
+ * failure leaves them for the next sync.
+ */
+export async function fetchRecentCanvasAnnouncements(
+  instanceUrl: string,
+  token: string,
+  courseIds: number[],
+  since: Date,
+): Promise<CanvasRecentAnnouncement[]> {
+  if (courseIds.length === 0) return []
+  const params = new URLSearchParams()
+  for (const id of courseIds) params.append('context_codes[]', `course_${id}`)
+  params.set('start_date', since.toISOString())
+  params.set('end_date', new Date(Date.now() + 60_000).toISOString())
+  params.set('per_page', '50')
+  try {
+    const response = await axios.get<CanvasRecentAnnouncement[]>(
+      `${buildBaseUrl(instanceUrl)}/api/v1/announcements?${params.toString()}`,
+      { headers: buildAuthHeaders(token), timeout: 15_000 },
+    )
+    return Array.isArray(response.data) ? response.data : []
+  } catch (err) {
+    logger.warn('Canvas announcements fetch failed', {
+      instanceUrl,
+      status: err instanceof AxiosError ? err.response?.status : undefined,
+    })
+    return []
+  }
+}
+
 /**
  * Fetch a single assignment's full detail including description and submission.
  */

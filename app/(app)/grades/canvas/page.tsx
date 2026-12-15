@@ -1877,6 +1877,23 @@ export default function CanvasPage() {
     if (activeInstance) loadGradesIfNeeded(activeInstance)
   }
 
+  // A link straight to a course tab (?course=123&tab=announcements), as a Canvas
+  // announcement notification sends: opened once the connection has loaded.
+  const deepLinked = useRef(false)
+  useEffect(() => {
+    if (deepLinked.current || !activeInstance) return
+    deepLinked.current = true
+    const q = new URLSearchParams(window.location.search)
+    const courseId = Number(q.get('course'))
+    if (!Number.isSafeInteger(courseId) || courseId <= 0) return
+    const tab = q.get('tab')
+    window.history.replaceState(null, '', window.location.pathname)
+    setActiveCourseId(courseId)
+    setView('course')
+    setCourseTab(tab === 'announcements' || tab === 'assignments' || tab === 'grades' || tab === 'files' ? tab : 'modules')
+    loadGradesIfNeeded(activeInstance)
+  }, [activeInstance, loadGradesIfNeeded])
+
   const openAssignment = (courseId: number, assignmentId: number) => {
     setDetailCourseId(courseId)
     setDetailAssignmentId(assignmentId)
