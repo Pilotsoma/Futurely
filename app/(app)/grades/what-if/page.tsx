@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '@/lib/api'
 import { TabControl } from '../classes-context'
-import { ClListbox, ClSeg, ClassName, Tip } from '../cl-motion'
+import { ClListbox, ClSeg, ClassName, DeltaFlash, GpaHide, GrowBar, Roll, Tip, useArmed } from '../cl-motion'
 import { ClEmpty, ClError, ClSkeleton, displayClass, fmtAvg, isLowGrade, letterFromAvg } from '../cl-shared'
 import { CloseIcon7, PlusIcon7 } from '@/components/v7/icons'
 import {
@@ -83,9 +83,11 @@ function GpaScale({ from, to, max }: { from: number; to: number; max: number }) 
   return (
     <div className={`cw-scale ${dir}`} aria-hidden="true">
       <div className="cw-scale-t">
-        {dir ? <i className="cw-scale-m" style={{ left: `${Math.min(a, b)}%`, width: `${Math.abs(b - a)}%` }} /> : null}
-        <i className="cw-scale-was" style={{ left: `${a}%` }} />
-        <i className="cw-scale-now" style={{ left: `${b}%` }} />
+        {/* Transforms only: the track grows in once, the range and the dots glide. */}
+        <GrowBar id="cw-scale-track" value={1} className="cw-scale-bg" />
+        <i className="cw-scale-m" style={{ transform: `translateX(${Math.min(a, b)}%) scaleX(${Math.abs(b - a) / 100})` }} />
+        <span className="cw-scale-p" style={{ transform: `translateX(${a}%)` }}><i className="cw-scale-was" /></span>
+        <span className="cw-scale-p" style={{ transform: `translateX(${b}%)` }}><i className="cw-scale-now" /></span>
       </div>
       <div className="cw-scale-l cl-num">
         {Array.from({ length: max - MIN + 1 }, (_, i) => MIN + i).map(n => (
@@ -103,6 +105,17 @@ export default function WhatIfGpaPage() {
   const [empty, setEmpty] = useState(false)
   const [resyncing, setResyncing] = useState(false)
   const [gpaType, setGpaType] = useState<GpaType>('weighted')
+  // Numbers roll only for the student's own changes, not while the page loads.
+  const [armed, arm] = useArmed()
+  // A slider drag: the GPA's own note shows the change then, with no flash beside it.
+  const [dragging, setDragging] = useState(false)
+  useEffect(() => {
+    if (!dragging) return
+    const end = () => setDragging(false)
+    window.addEventListener('pointerup', end)
+    window.addEventListener('pointercancel', end)
+    return () => { window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', end) }
+  }, [dragging])
 
   // Exact GPAs from the portal (same source as Today)
   const [exactWeightedGpa, setExactWeightedGpa] = useState<number | null>(null)
@@ -347,19 +360,22 @@ export default function WhatIfGpaPage() {
   const scaleMax = gpaType === 'weighted' ? 5 : 4
 
   return (
-    <>
+    <div className="cl-arm" {...arm}>
       {control}
 
       <section className="t7-panel cw-sum" aria-label="Your GPA with these changes">
         <div className="cw-sum-n">
           <small>Cumulative GPA, {gpaType}{hasSemester ? '' : ', then with this semester'}</small>
-          <div className="cw-big cl-gv" aria-live="polite">
-            <b className="cl-num">{fmt2(simGPA)}</b>
+          <div className="cw-big" aria-live="polite">
+            <span className="cw-bn">
+              <GpaHide as="b" className="cl-num" text={fmt2(simGPA)}><Roll value={simGPA} armed={armed} /></GpaHide>
+              <DeltaFlash value={Math.round(simGPA * 100) / 100} delta={delta / 100} armed={armed} paused={dragging} />
+            </span>
             <span className={`cw-d${delta > 0 ? ' up' : delta < 0 ? ' dn' : ''}`}>
               {delta > 0 ? `up ${fmt2(delta / 100)}` : delta < 0 ? `down ${fmt2(Math.abs(delta) / 100)}` : 'no change'}
             </span>
           </div>
-          <span className="cw-was">from <b className="cl-num cl-gv">{fmt2(baselineGpa)}</b></span>
+          <span className="cw-was">from <GpaHide as="b" className="cl-num" text={fmt2(baselineGpa)}><Roll value={baselineGpa} armed={armed} /></GpaHide></span>
         </div>
         <div className="cw-sum-s">
           <GpaScale from={baselineGpa} to={simGPA} max={scaleMax} />
@@ -427,6 +443,7 @@ export default function WhatIfGpaPage() {
                       <i className="cw-now" style={{ left: along(slPos(orig)) }} aria-hidden="true" />
                     ) : null}
                     <input
+                      onPointerDown={() => setDragging(true)}
                       type="range"
                       min={SL_MIN}
                       max={SL_MAX}
@@ -473,8 +490,8 @@ export default function WhatIfGpaPage() {
                   </div>
 
                   <div className={`cw-pt cl-num${p1 > p0 ? ' up' : p1 < p0 ? ' dn' : ''}`}>
-                    {c.added || p1 === p0 ? <b>{p1.toFixed(1)}</b> : (
-                      <><span>{p0.toFixed(1)}</span><i aria-hidden="true">→</i><b>{p1.toFixed(1)}</b></>
+                    {c.added || p1 === p0 ? <b><Roll value={p1} digits={1} armed={armed} /></b> : (
+                      <><span>{p0.toFixed(1)}</span><i aria-hidden="true">→</i><b><Roll value={p1} digits={1} armed={armed} /></b></>
                     )}
                   </div>
 
@@ -519,6 +536,6 @@ export default function WhatIfGpaPage() {
         {hasSemester ? '' : 'This semester\'s classes are added to your GPA, each counting the same as a finished course. '}
         Each class shows its semester average: the mean of this semester&apos;s grading periods, with the current one at its grade right now and any period still to come counted at that same grade. Change any period&apos;s grade, or drag the slider to set the semester average, which changes only the current period. Courses are synced from your portal. A level you change is saved to your account and kept until you change it. An added class counts as one more course once it has an average, and is not saved.
       </p>
-    </>
+    </div>
   )
 }

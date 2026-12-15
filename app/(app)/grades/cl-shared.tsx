@@ -110,7 +110,7 @@ export const shortDow = (d: Date): string => DOW[d.getDay()]
 export function ClSkeleton({ rows = 6, label = 'Loading' }: { rows?: number; label?: string }) {
   return (
     <div className="t7-panel cl-skel" role="status" aria-live="polite" aria-label={label}>
-      {Array.from({ length: rows }, (_, i) => <div className="cl-skel-r" key={i} style={{ animationDelay: `${i * 70}ms` }} />)}
+      {Array.from({ length: rows }, (_, i) => <div className="cl-skel-r" key={i} />)}
     </div>
   )
 }

@@ -6,7 +6,7 @@ import { api } from '@/lib/api'
 import ClassWhatIf, { nextHypId, tryableAssignment, type Hyp, type WeightTry } from './ClassWhatIf'
 import { CloseIcon7 } from '@/components/v7/icons'
 import { TabControl } from './classes-context'
-import { ClListbox, ClSeg, ClassName, Tip } from './cl-motion'
+import { ClListbox, ClSeg, ClassName, Expand, GrowBar, Roll, Tip } from './cl-motion'
 import { DEFAULT_WEIGHTS, catKey, normalizeCat, type CourseLevel } from './gpa-math'
 import {
   ChevIcon7, ClEmpty, ClError, ClSkeleton, MailIcon, dayDiff, displayClass, fmtAvg, fmtDue,
@@ -219,7 +219,7 @@ function makeup(c: Course): { cats: CatStat[]; assumed: boolean } {
 
 const grow = (cats: CatStat[], c: CatStat) => (cats.every(x => x.weight !== null) ? Math.max(1, (c.weight as number) * 100) : 1)
 
-function Makeup({ cats, assumed }: { cats: CatStat[]; assumed: boolean }) {
+function Makeup({ id, cats, assumed, armed }: { id: string; cats: CatStat[]; assumed: boolean; armed: boolean }) {
   if (!cats.length) return null
   const allWeighted = cats.every(c => c.weight !== null)
   return (
@@ -229,21 +229,29 @@ function Makeup({ cats, assumed }: { cats: CatStat[]; assumed: boolean }) {
         <span>{allWeighted ? (assumed ? 'Sized by the usual weights' : 'Sized by category weight') : 'Weights not synced'}</span>
       </div>
       <div className="cg-mk-bar">
-        {cats.map(c => (
+        {cats.map((c, i) => (
           <div
             key={c.key}
             className={`cg-seg${c.avg === null ? ' empty' : ''}`}
             data-b={bandOf(c.avg)}
-            style={{ flexGrow: grow(cats, c), ['--fill-n' as string]: c.avg === null ? 0 : Math.max(0, Math.min(100, c.avg)) / 100 }}
+            style={{ flexGrow: grow(cats, c) }}
           >
             <span className="cg-seg-t"><b>{c.key}</b>{c.weight !== null ? <em className="cl-num">{Math.round(c.weight * 100)}%</em> : null}</span>
-            <span className="cg-seg-n cl-num">{c.avg === null ? '–' : round1(c.avg)}</span>
+            <span className="cg-seg-n cl-num">{c.avg === null ? '–' : <Roll value={round1(c.avg)} digits={1} trim armed={armed} />}</span>
+            <GrowBar id={`${id}|${c.key}`} index={i} value={c.avg === null ? 0 : c.avg / 100} className="cg-seg-f" />
             <small>{c.count === 0 ? 'No grades yet' : `${c.count} ${c.count === 1 ? 'grade' : 'grades'}`}</small>
           </div>
         ))}
       </div>
     </section>
   )
+}
+
+/** A class average as the portal gives it ("92.45", "-"): rolls when it is a number. */
+function AvgRoll({ avg, armed }: { avg: string | number | null | undefined; armed: boolean }) {
+  const n = typeof avg === 'number' ? avg : parseFloat(String(avg ?? ''))
+  if (!Number.isFinite(n) || String(avg ?? '').trim() === '') return <>{fmtAvg(avg)}</>
+  return <Roll value={Math.round(n * 100) / 100} trim armed={armed} />
 }
 
 // ── Assignments ──────────────────────────────────────────────────────────────
@@ -450,6 +458,8 @@ export default function GradesTab() {
   const [selectedPeriod, setSelectedPeriod] = useState('')
   const [loading, setLoading] = useState(true)
   const [periodLoading, setPeriodLoading] = useState(false)
+  // Averages roll once the student changes the grading period, not on first load.
+  const [armed, setArmed] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [resyncing, setResyncing] = useState(false)
   /** The open class. On a narrow screen -1 means none is open. */
@@ -567,6 +577,7 @@ export default function GradesTab() {
   }
 
   function handlePeriodChange(p: string) {
+    setArmed(true)
     setSelectedPeriod(p)
     loadPeriod(p)
     setActive(0)
@@ -661,7 +672,7 @@ export default function GradesTab() {
     const hypFor = (idx: number) => hyps.find(h => h.edit?.index === idx || h.slot === idx)
     return (
       <section
-        key={`d-${i}-${selectedPeriod}`}
+        key={`d-${i}`}
         className={`cg-d${wide ? '' : ' inl'}`}
         id={`cg-p-${i}`}
         role={wide ? 'tabpanel' : 'region'}
@@ -679,12 +690,12 @@ export default function GradesTab() {
             </p>
           </div>
           <div className={`cg-big${isLow(r.avg, letter) ? ' low' : ''}`}>
-            <b className="cl-num">{fmtAvg(c.average)}</b>
+            <b className="cl-num"><AvgRoll avg={c.average} armed={armed} /></b>
             {letter ? <span>{letter}</span> : null}
           </div>
         </header>
 
-        <Makeup cats={mk.cats} assumed={mk.assumed} />
+        <Makeup id={r.c.name} cats={mk.cats} assumed={mk.assumed} armed={armed} />
 
         <div className="cg-db">
           <div className="cg-list">
@@ -742,14 +753,15 @@ export default function GradesTab() {
       {control}
       {error ? <ClError message={error} onRetry={() => loadPeriod(selectedPeriod || undefined)} onResync={handleResync} resyncing={resyncing} /> : null}
 
-      {periodLoading ? <ClSkeleton rows={6} label="Loading grading period" /> : null}
+      {/* A new grading period loads behind the classes already shown; their numbers then roll. */}
+      {periodLoading && rows.length === 0 ? <ClSkeleton rows={6} label="Loading grading period" /> : null}
 
       {!periodLoading && rows.length === 0 && !error ? (
         <ClEmpty title="No grades yet" body="Connect your school portal and your classes will show up here." />
       ) : null}
 
-      {!periodLoading && rows.length > 0 ? (
-        <div className={`cg${wide ? '' : ' narrow'}`}>
+      {rows.length > 0 ? (
+        <div className={`cg${wide ? '' : ' narrow'}${periodLoading ? ' busy' : ''}`} aria-busy={periodLoading || undefined}>
           <div className="cg-rail">
             <div className="cg-rail-l" role={wide ? 'tablist' : undefined} aria-orientation={wide ? 'vertical' : undefined} aria-label="Classes">
               {rows.map((r, i) => {
@@ -778,12 +790,12 @@ export default function GradesTab() {
                         <small>{sub}</small>
                       </span>
                       <span className={`cg-ri-g${isLow(r.avg, letter) ? ' low' : ''}`}>
-                        <b className="cl-num">{fmtAvg(r.c.average)}</b>
+                        <b className="cl-num"><AvgRoll avg={r.c.average} armed={armed} /></b>
                         {letter ? <i>{letter}</i> : null}
                       </span>
                       {!wide ? <ChevIcon7 /> : null}
                     </button>
-                    {!wide && on ? detail(r, i) : null}
+                    {!wide ? <Expand open={on} render={() => detail(r, i)} /> : null}
                   </React.Fragment>
                 )
               })}

@@ -1,20 +1,21 @@
-export const COURSE_TYPES = ['STANDARD', 'HONORS', 'AP', 'IB'] as const
+// PRE_AP counts like AP (an A is 5.0), as on the web What-If (app/(app)/grades/gpa-math.ts).
+export const COURSE_TYPES = ['STANDARD', 'HONORS', 'PRE_AP', 'AP', 'IB'] as const
 export type CourseType = typeof COURSE_TYPES[number]
 
 const GRADE_POINTS: Record<string, Record<CourseType, number>> = {
-  'A+': { STANDARD: 4.0, HONORS: 4.5, AP: 5.0, IB: 5.0 },
-  'A':  { STANDARD: 4.0, HONORS: 4.5, AP: 5.0, IB: 5.0 },
-  'A-': { STANDARD: 3.7, HONORS: 4.2, AP: 4.7, IB: 4.7 },
-  'B+': { STANDARD: 3.3, HONORS: 3.8, AP: 4.3, IB: 4.3 },
-  'B':  { STANDARD: 3.0, HONORS: 3.5, AP: 4.0, IB: 4.0 },
-  'B-': { STANDARD: 2.7, HONORS: 3.2, AP: 3.7, IB: 3.7 },
-  'C+': { STANDARD: 2.3, HONORS: 2.8, AP: 3.3, IB: 3.3 },
-  'C':  { STANDARD: 2.0, HONORS: 2.5, AP: 3.0, IB: 3.0 },
-  'C-': { STANDARD: 1.7, HONORS: 2.2, AP: 2.7, IB: 2.7 },
-  'D+': { STANDARD: 1.3, HONORS: 1.8, AP: 2.3, IB: 2.3 },
-  'D':  { STANDARD: 1.0, HONORS: 1.5, AP: 2.0, IB: 2.0 },
-  'D-': { STANDARD: 0.7, HONORS: 1.2, AP: 1.7, IB: 1.7 },
-  'F':  { STANDARD: 0.0, HONORS: 0.0, AP: 0.0, IB: 0.0 },
+  'A+': { STANDARD: 4.0, HONORS: 4.5, PRE_AP: 5.0, AP: 5.0, IB: 5.0 },
+  'A':  { STANDARD: 4.0, HONORS: 4.5, PRE_AP: 5.0, AP: 5.0, IB: 5.0 },
+  'A-': { STANDARD: 3.7, HONORS: 4.2, PRE_AP: 4.7, AP: 4.7, IB: 4.7 },
+  'B+': { STANDARD: 3.3, HONORS: 3.8, PRE_AP: 4.3, AP: 4.3, IB: 4.3 },
+  'B':  { STANDARD: 3.0, HONORS: 3.5, PRE_AP: 4.0, AP: 4.0, IB: 4.0 },
+  'B-': { STANDARD: 2.7, HONORS: 3.2, PRE_AP: 3.7, AP: 3.7, IB: 3.7 },
+  'C+': { STANDARD: 2.3, HONORS: 2.8, PRE_AP: 3.3, AP: 3.3, IB: 3.3 },
+  'C':  { STANDARD: 2.0, HONORS: 2.5, PRE_AP: 3.0, AP: 3.0, IB: 3.0 },
+  'C-': { STANDARD: 1.7, HONORS: 2.2, PRE_AP: 2.7, AP: 2.7, IB: 2.7 },
+  'D+': { STANDARD: 1.3, HONORS: 1.8, PRE_AP: 2.3, AP: 2.3, IB: 2.3 },
+  'D':  { STANDARD: 1.0, HONORS: 1.5, PRE_AP: 2.0, AP: 2.0, IB: 2.0 },
+  'D-': { STANDARD: 0.7, HONORS: 1.2, PRE_AP: 1.7, AP: 1.7, IB: 1.7 },
+  'F':  { STANDARD: 0.0, HONORS: 0.0, PRE_AP: 0.0, AP: 0.0, IB: 0.0 },
 }
 
 export interface GradeInput {

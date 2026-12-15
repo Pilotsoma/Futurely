@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react'
 import { api } from '@/lib/api'
-import { ClassName } from '../cl-motion'
+import { ClassName, SlideMark } from '../cl-motion'
 import { ClEmpty, ClError, ClSkeleton, GradeText, letterFromAvg, teacherName } from '../cl-shared'
 
 interface RCCourse {
@@ -114,6 +114,7 @@ export default function ReportCardPage() {
             </button>
           )
         })}
+        <SlideMark group="cl-pb-sem" active={active} fill dur="--td-dur-thumb" className="cl-pb-th" />
       </div>
 
       {courses.length === 0 ? (

@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { api } from '@/lib/api'
 import { getSemester } from '@/components/v7/Throughline'
-import { ClassName } from '../cl-motion'
+import { ClassName, SlideMark } from '../cl-motion'
 import { ClEmpty, ClError, ClSkeleton, GradeText, teacherName } from '../cl-shared'
 
 interface IPRCourse {
@@ -93,6 +93,7 @@ export default function ProgressReportPage() {
               </button>
             )
           })}
+          <SlideMark group="cl-pb-date" active={selectedDate ?? ''} fill dur="--td-dur-thumb" className="cl-pb-th" />
         </div>
       ) : null}
 

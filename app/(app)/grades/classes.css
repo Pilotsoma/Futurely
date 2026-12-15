@@ -56,8 +56,16 @@ html:has(.cl-page), html:has(.cl-page) body { background: var(--td-bg); }
 .cl-gpa b { color: var(--td-ink); font: 500 24px/1.1 var(--td-font); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .cl-gpa .cl-pill { margin-left: 4px; }
 /* Hidden GPA (ns_hide_gpa, shared with Today) */
-.cl-gv { transition: filter .2s ease-out; }
-.cl-hid .cl-gv { filter: blur(9px); user-select: none; }
+.cl-gv { display: inline-grid; }
+.cl-gv > :is(.cl-gv-s, .cl-gv-b) { grid-area: 1 / 1; transition: opacity var(--td-dur-small) var(--td-ease-out); }
+.cl-gv-b { filter: blur(9px); opacity: 0; user-select: none; pointer-events: none; }
+.cl-hid .cl-gv-s { opacity: 0; user-select: none; }
+.cl-hid .cl-gv-b { opacity: 1; }
+/* The change notes would give the hidden number away. */
+.cw-d, .cl-wi-note { transition: opacity var(--td-dur-small) var(--td-ease-out); }
+.cl-hid :is(.cw-d, .cl-wi-note) { opacity: 0; }
+/* The flash runs an opacity animation, which would win over opacity: 0. */
+.cl-hid .cl-dflash { visibility: hidden; }
 .cl-eye {
   display: grid; place-items: center; width: 32px; height: 32px; flex: none; margin-left: -16px;
   border: 0; border-radius: 50%; background: none; color: var(--td-grey); cursor: pointer;
@@ -102,7 +110,11 @@ html[data-theme="dark"] .cl-page .t7-in { color-scheme: dark; }
 .cl-tabr {
   display: flex; justify-content: space-between; align-items: flex-end; gap: 20px;
   border-bottom: 1px solid var(--td-line);
+  /* Same height on every tab, with or without a control at the right, so the content never jumps. */
+  min-height: 44px;
 }
+/* The 44px picker sits on the hairline instead of 8px above it, to fit the same row. */
+.cl-ctl:has(> .cl-lbx-t) { margin-bottom: 0; }
 .cl-tabs {
   position: relative; display: flex; gap: 28px; min-width: 0;
   overflow-x: auto; scrollbar-width: none;
@@ -261,10 +273,11 @@ html[data-theme="dark"] .cl-page .t7-in { color-scheme: dark; }
   display: grid; gap: 2px; align-content: start; padding: 12px 14px 16px; border-radius: 10px;
   background: var(--td-card); border: 1px solid var(--td-line);
 }
-.cg-seg::before, .cg-seg::after { content: ""; position: absolute; left: 14px; bottom: 9px; height: 4px; border-radius: 2px; }
+.cg-seg::before, .cg-seg::after, .cg-seg-f { content: ""; position: absolute; left: 14px; bottom: 9px; height: 4px; border-radius: 2px; }
 .cg-seg::before { right: 14px; background: var(--td-tint-2); }
-/* A sliver stays even at 0 so the bar still shows. */
-.cg-seg::after { width: max(calc((100% - 28px) * var(--fill-n, 0)), 6px); background: var(--gb, transparent); }
+/* The fill grows with transform: scaleX (GrowBar). A 6px sliver stays even at 0 so the bar still shows. */
+.cg-seg-f { right: 14px; background: var(--gb, transparent); transform-origin: 0 50%; }
+.cg-seg::after { width: 6px; background: var(--gb, transparent); }
 .cg-seg-t { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
 .cg-seg-t b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cg-seg-t em { font-style: normal; color: var(--td-grey); }
@@ -330,7 +343,7 @@ html[data-theme="dark"] .cl-page .t7-in { color-scheme: dark; }
 .cl-wi-res small { display: block; font-size: 12.5px; color: var(--td-grey); }
 .cl-wi-res b { font: 500 22px/1.15 var(--font-n); font-variant-numeric: tabular-nums; letter-spacing: -.02em; color: var(--td-ink); }
 /* "100 to" sits small above the new number so it fits the narrow column. */
-.cl-wi-res b > span:not(.cl-wi-note) { display: block; font-size: 12.5px; font-weight: 500; letter-spacing: 0; color: var(--td-grey); }
+.cl-wi-res b > span:not(.cl-wi-note):not(.cl-gv) { display: block; font-size: 12.5px; font-weight: 500; letter-spacing: 0; color: var(--td-grey); }
 .cl-wi-res .cl-wi-note { display: block; font: 500 12.5px/1.3 var(--td-font); letter-spacing: 0; color: var(--td-grey); margin-top: 2px; }
 .cl-wi-res b.cl-up, .cl-wi-res b.cl-up .cl-wi-note { color: var(--td-peri); }
 .cl-wi-res b.cl-dn, .cl-wi-res b.cl-dn .cl-wi-note { color: var(--td-amber); }
@@ -403,10 +416,7 @@ html[data-theme="dark"] .cl-page .t7-in { color-scheme: dark; }
 .cl-empty .t7-btn { margin-top: 10px; }
 .cl-page .cl-empty a.t7-btn { color: var(--td-ink); }
 .cl-skel { padding: 18px 22px; display: grid; gap: 12px; }
-.cl-skel-r { height: 40px; border-radius: 8px; background: var(--td-tint); animation: cl-pulse 1.4s ease-in-out infinite; }
-.cl-skel-k { min-height: 168px; animation: cl-pulse 1.4s ease-in-out infinite; }
-.cl-skel-k:hover { transform: none; }
-@keyframes cl-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
+.cl-skel-r { height: 40px; border-radius: 8px; background: var(--td-tint); }
 
 /* ── Shared: grade text, class names ──────────────────────────────────────── */
 /* "92 A" as Today shows it: the letter small and grey; both amber below a B. */
@@ -458,11 +468,17 @@ html[data-theme="dark"] .cl-page .t7-in { color-scheme: dark; }
 
 /* The GPA on its scale: hollow dot where it is, filled dot where the what-if puts it. */
 .cw-scale { padding-top: 6px; max-width: 560px; }
-.cw-scale-t { position: relative; height: 4px; border-radius: 2px; background: var(--td-tint-2); }
-.cw-scale-m { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: var(--text-secondary); transition: left .2s ease-out, width .2s ease-out; }
+.cw-scale-t { position: relative; height: 4px; }
+.cw-scale-bg { position: absolute; inset: 0; border-radius: 2px; background: var(--td-tint-2); transform-origin: 0 50%; }
+.cw-scale-m {
+  position: absolute; top: 0; bottom: 0; left: 0; width: 100%; border-radius: 3px; background: var(--text-secondary);
+  transform-origin: 0 50%; transition: transform var(--td-dur-panel) var(--td-ease-out);
+}
+/* A full-width layer moved by translateX(%), so the dot inside lands at that point of the track. */
+.cw-scale-p { position: absolute; inset: 0; pointer-events: none; transition: transform var(--td-dur-panel) var(--td-ease-out); }
 .cw-scale.up .cw-scale-m { background: var(--good); }
 .cw-scale.dn .cw-scale-m { background: var(--attn); }
-.cw-scale-was, .cw-scale-now { position: absolute; top: 50%; border-radius: 50%; transition: left .2s ease-out; }
+.cw-scale-was, .cw-scale-now { position: absolute; top: 50%; left: 0; border-radius: 50%; }
 .cw-scale-was { width: 12px; height: 12px; margin: -6px 0 0 -6px; background: var(--surface); box-shadow: inset 0 0 0 2px var(--text-secondary); }
 .cw-scale-now { width: 14px; height: 14px; margin: -7px 0 0 -7px; background: var(--blue); box-shadow: 0 0 0 3px var(--surface); }
 .cw-scale-l { position: relative; height: 13px; margin-top: 7px; font-size: 11px; color: var(--text-secondary); }
@@ -559,9 +575,9 @@ html[data-theme="dark"] .cl-page .t7-in { color-scheme: dark; }
 .cw-add:hover { background: var(--td-tint); }
 
 @media (prefers-reduced-motion: reduce) {
-  .cw-scale-m, .cw-scale-was, .cw-scale-now { transition: none; }
+  .cw-scale-m, .cw-scale-p { transition: none; }
 }
-.reduce-motion .cw-scale-m, .reduce-motion .cw-scale-was, .reduce-motion .cw-scale-now { transition: none; }
+.reduce-motion :is(.cw-scale-m, .cw-scale-p) { transition: none; }
 
 @media (max-width: 1180px) {
   .cw-sum { grid-template-columns: minmax(0, 1fr) auto; gap: 18px 24px; }
@@ -666,7 +682,6 @@ html[data-theme="dark"] .cl-md.we { background: rgba(232, 238, 255, 0.025); }
 .cl-mk.amber { background: color-mix(in srgb, var(--td-amber) 13%, transparent); color: var(--td-amber); }
 .cl-mk.grey { background: color-mix(in srgb, var(--td-ink) 7%, transparent); color: var(--td-ink-soft); }
 .cl-off { color: var(--td-grey); font-size: 12px; }
-.cl-cal-load { height: 480px; margin: 0; background: var(--td-tint); animation: cl-pulse 1.4s ease-in-out infinite; }
 
 .cl-page .cl-marks { padding: 18px 20px; background: var(--td-card); border: 1px solid var(--td-line); border-radius: var(--td-radius); box-shadow: var(--panel-shadow); }
 .cl-marks h2 { margin: 0; font: 500 17px/1.3 var(--td-font); letter-spacing: -.01em; }
@@ -729,10 +744,8 @@ html[data-theme="dark"] .cl-md.we { background: rgba(232, 238, 255, 0.025); }
 
 /* ── Motion ───────────────────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
-  .cl-skel-r, .cl-skel-k, .cl-cal-load { animation: none !important; }
   .cl-gv, .cl-eye, .cl-tabs > a, .cl-seg button, .cl-page .t7-btn, .cl-tbl > tbody > tr > td { transition: none !important; }
 }
-.reduce-motion .cl-skel-r, .reduce-motion .cl-skel-k, .reduce-motion .cl-cal-load { animation: none !important; }
 .reduce-motion :is(.cl-gv, .cl-eye, .cl-tabs > a, .cl-seg button, .cl-page .t7-btn, .cl-tbl > tbody > tr > td) { transition: none !important; }
 
 /* ── Responsive ───────────────────────────────────────────────────────────── */
@@ -876,3 +889,66 @@ html[data-theme="dark"] .cl-lbx-p { box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4), 
 .reduce-motion :is(.cl-body.from-r, .cl-body.from-l, .cl-lbx-p, .cl-tip.in) { animation-name: cl-fade-in; }
 .reduce-motion .cl-lbx-p.out { animation-name: cl-fade-out; }
 .reduce-motion .cl-lbx-t .cl-lbx-c { transition: none; }
+
+/* ── Motion, Phase 4 ──────────────────────────────────────────────────────── */
+
+/* Data arriving: what replaces the skeleton fades in. Space is held by .cl-body's min-height. */
+.cl-body > :not(.cl-skel),
+.cl-body > .cl-arm > * { animation: cl-fade-in var(--td-dur-small) var(--td-ease-out) backwards; }
+.cl-arm { display: contents; }
+
+/* While a new grading period or month loads, what is shown stays, quieter. */
+.cg, .cl-mgw { transition: opacity var(--td-dur-hover) var(--td-ease-out); }
+.cg.busy, .cl-mgw.busy { opacity: 0.55; pointer-events: none; }
+
+/* What-If: the change since the last edit, beside the GPA, for 2s. */
+.cw-bn { position: relative; display: inline-flex; align-items: baseline; }
+.cl-dflash {
+  position: absolute; left: 100%; top: 2px; margin-left: 10px; white-space: nowrap; pointer-events: none;
+  font: 500 14px/1 var(--td-font); letter-spacing: 0;
+  animation: cl-dflash 2s var(--td-ease-out) both;
+}
+.cl-dflash.up { color: var(--td-peri); }
+.cl-dflash.dn { color: var(--td-amber); }
+@keyframes cl-dflash {
+  0% { opacity: 0; transform: translateY(3px); }
+  10% { opacity: 1; transform: none; }
+  80% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: none; }
+}
+
+/* Inline expand (narrow): height by grid rows, then the content fades in. */
+.cl-exp { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--td-dur-panel) var(--td-ease-out); }
+.cl-exp.open { grid-template-rows: 1fr; }
+@starting-style { .cl-exp.open { grid-template-rows: 0fr; } }
+.cl-exp-i { min-height: 0; overflow: hidden; }
+.cl-exp.open .cl-exp-i > * { animation: cl-fade-in var(--td-dur-small) var(--td-ease-out) 150ms both; }
+.cl-exp:not(.open) .cl-exp-i > * { opacity: 0; transition: opacity var(--td-dur-hover) var(--td-ease-out); }
+.cl-exp .cg-d { animation: none; }
+
+/* Attendance: the next month slides 12px in from the arrow's side. */
+.cl-mg.from-r, .cl-mg.from-l { animation: cl-tab-in 250ms var(--td-ease-out) both; }
+.cl-mg.from-r { --cl-dx: 12px; }
+.cl-mg.from-l { --cl-dx: -12px; }
+
+/* Report date and semester chips: the selected ring slides like the segmented thumb. */
+.cl-pb { position: relative; }
+.cl-pb-th {
+  position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 1; pointer-events: none;
+  border-radius: var(--td-radius); box-shadow: inset 0 0 0 1px var(--td-peri), 0 0 0 1px var(--td-peri);
+  transform-origin: 0 0;
+}
+.cl-pb.cl-slide-on button.on { border-color: var(--td-line); box-shadow: none; }
+
+/* Reduced motion, Phase 4: no slides or growth; fades stay plain. */
+@keyframes cl-dflash-fade { 0% { opacity: 0; } 10%, 80% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .cl-mg.from-r, .cl-mg.from-l { animation-name: cl-fade-in; }
+  .cl-dflash { animation-name: cl-dflash-fade; }
+  .cl-exp { transition: none; }
+  .cl-exp.open .cl-exp-i > * { animation: none; }
+}
+.reduce-motion :is(.cl-mg.from-r, .cl-mg.from-l) { animation-name: cl-fade-in; }
+.reduce-motion .cl-dflash { animation-name: cl-dflash-fade; }
+.reduce-motion .cl-exp { transition: none; }
+.reduce-motion .cl-exp.open .cl-exp-i > * { animation: none; }

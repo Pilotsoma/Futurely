@@ -13,6 +13,7 @@ import React, {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { useIsPresent } from 'framer-motion'
+import NumberFlow from '@number-flow/react'
 import { displayClass } from './cl-shared'
 
 // ── Tokens and reduced motion ────────────────────────────────────────────────
@@ -119,12 +120,15 @@ function SlideMarkInner({ group, active, fill, dur, className }: SlideMarkProps)
         }
       }
       prev.current = { box, active }
-      if (from && (from.x !== box.x || from.w !== box.w) && !reducedMotion()) {
+      // A thumb over wrapping items (the report chips) also moves between rows.
+      const dy = fill ? from ? from.y - box.y : 0 : 0
+      const sy = fill && from && box.h ? from.h / box.h : 1
+      if (from && (from.x !== box.x || from.w !== box.w || dy !== 0) && !reducedMotion()) {
         mark.getAnimations().forEach(a => a.cancel())
         mark.animate(
           [
-            { transform: `translateX(${from.x - box.x}px) scaleX(${from.w / box.w})` },
-            { transform: 'translateX(0) scaleX(1)' },
+            { transform: `translate(${from.x - box.x}px, ${dy}px) scale(${from.w / box.w}, ${sy})` },
+            { transform: 'translate(0, 0) scale(1, 1)' },
           ],
           { duration: toMs(token(dur, '300ms')), easing: token('--td-ease-in-out', 'cubic-bezier(0.77, 0, 0.175, 1)') },
         )
@@ -545,4 +549,215 @@ export function ClassName({ raw, className, as: Tag = 'span' }: {
   const full = (raw ?? '').trim().replace(/\s+/g, ' ')
   const el = <Tag className={className}>{clean}</Tag>
   return full && full !== clean ? <Tip text={full} describe={false}>{el}</Tip> : el
+}
+
+// ── Phase 4: numbers, bars, expand, hidden GPA ───────────────────────────────
+
+/**
+ * Armed once the student does something on the page (a press or a key), so the
+ * numbers roll for their changes but not while the page loads. Spread `arm` on
+ * a wrapper (display: contents); React events from portalled controls reach it too.
+ */
+export function useArmed(): [boolean, { onPointerDownCapture: () => void; onKeyDownCapture: () => void }] {
+  const [armed, setArmed] = useState(false)
+  const [arm] = useState(() => {
+    const on = () => setArmed(true)
+    return { onPointerDownCapture: on, onKeyDownCapture: on }
+  })
+  return [armed, arm]
+}
+
+const plain = (value: number, digits: number, trim: boolean) =>
+  value.toLocaleString('en-US', { minimumFractionDigits: trim ? 0 : digits, maximumFractionDigits: digits })
+
+/** A number that rolls to its new value when `armed` (a change the student made). */
+export function Roll({ value, digits = 2, trim = false, armed, className }: {
+  value: number
+  digits?: number
+  /** Drop trailing zeros: 92, 92.5, 92.45. */
+  trim?: boolean
+  armed: boolean
+  className?: string
+}) {
+  const text = plain(value, digits, trim)
+  if (!Number.isFinite(value)) return <span className={className}>-</span>
+  return (
+    <ClSafe name="Number roll" fallback={<span className={className}>{text}</span>}>
+      <RollInner value={value} digits={digits} trim={trim} armed={armed} className={className} />
+    </ClSafe>
+  )
+}
+
+function RollInner({ value, digits, trim, armed, className }: { value: number; digits: number; trim: boolean; armed: boolean; className?: string }) {
+  const [timing] = useState(() => {
+    const ease = token('--td-ease-out', 'cubic-bezier(0.23, 1, 0.32, 1)')
+    const panel = toMs(token('--td-dur-panel', '300ms'))
+    return {
+      transformTiming: { duration: panel + 150, easing: ease },
+      spinTiming: { duration: panel + 150, easing: ease },
+      opacityTiming: { duration: toMs(token('--td-dur-small', '200ms')), easing: 'ease-out' },
+    }
+  })
+  return (
+    <NumberFlow
+      className={className}
+      value={value}
+      locales="en-US"
+      format={{ minimumFractionDigits: trim ? 0 : digits, maximumFractionDigits: digits }}
+      animated={armed && !reducedMotion()}
+      respectMotionPreference
+      willChange={false}
+      {...timing}
+    />
+  )
+}
+
+/**
+ * "+0.04" (periwinkle) or "-0.02" (amber) beside a value the student just changed,
+ * for 2s. It shows `delta`, the change since before any what-if (the same number as
+ * the note beside it), so there is only ever one change number. Nothing shows while
+ * `paused` (a slider drag); the note carries it then.
+ */
+export function DeltaFlash({ value, delta, armed, paused = false, digits = 2 }: {
+  /** The value that changed: a new value triggers the flash. */
+  value: number
+  /** The change to show. */
+  delta: number
+  armed: boolean
+  paused?: boolean
+  digits?: number
+}) {
+  return (
+    <ClSafe name="Delta" fallback={null}>
+      <DeltaInner value={value} delta={delta} armed={armed} paused={paused} digits={digits} />
+    </ClSafe>
+  )
+}
+
+function DeltaInner({ value, delta, armed, paused, digits }: { value: number; delta: number; armed: boolean; paused: boolean; digits: number }) {
+  const f = 10 ** digits
+  const [seen, setSeen] = useState(value)
+  const [flash, setFlash] = useState<{ d: number; k: number } | null>(null)
+  if (value !== seen) {
+    setSeen(value)
+    const d = Math.round(delta * f) / f
+    if (armed && !paused && Number.isFinite(d) && d !== 0) setFlash({ d, k: (flash?.k ?? 0) + 1 })
+    else setFlash(null)
+  }
+  if (!flash || paused) return null
+  return (
+    <span key={flash.k} className={`cl-dflash ${flash.d > 0 ? 'up' : 'dn'}`} aria-hidden="true" onAnimationEnd={() => setFlash(null)}>
+      {flash.d > 0 ? '+' : '-'}{Math.abs(flash.d).toFixed(digits)}
+    </span>
+  )
+}
+
+/**
+ * A bar filled with transform: scaleX. Grows from the left the first time it is
+ * seen (500ms, staggered by `index`); later values glide (300ms). Remembers values
+ * by `id`, so a remount (another grading period) glides instead of growing again.
+ */
+const barSeen = new Map<string, number>()
+
+export function GrowBar({ id, value, index = 0, className }: { id: string; value: number; index?: number; className: string }) {
+  const v = Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0))
+  return (
+    <ClSafe name="Bar" fallback={<span className={className} style={{ transform: `scaleX(${v})` }} />}>
+      <GrowBarInner id={id} value={v} index={index} className={className} />
+    </ClSafe>
+  )
+}
+
+function GrowBarInner({ id, value, index, className }: { id: string; value: number; index: number; className: string }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const prev = barSeen.get(id)
+    barSeen.set(id, value)
+    const to = `scaleX(${value})`
+    if (prev === value || reducedMotion()) return
+    const ease = token('--td-ease-out', 'cubic-bezier(0.23, 1, 0.32, 1)')
+    el.getAnimations().forEach(a => a.cancel())
+    if (prev !== undefined) {
+      el.animate([{ transform: `scaleX(${prev})` }, { transform: to }], { duration: toMs(token('--td-dur-panel', '300ms')), easing: ease })
+      return
+    }
+    // First view: empty until it scrolls into sight, then grow.
+    const hold = el.animate([{ transform: 'scaleX(0)' }], { duration: 1e9, fill: 'forwards' })
+    const io = new IntersectionObserver(entries => {
+      if (!entries.some(e => e.isIntersecting)) return
+      io.disconnect()
+      hold.cancel()
+      el.animate([{ transform: 'scaleX(0)' }, { transform: to }], { duration: 500, delay: index * 40, easing: ease, fill: 'backwards' })
+    })
+    io.observe(el)
+    return () => { io.disconnect(); hold.cancel() }
+  }, [id, value, index])
+  return <span ref={ref} className={className} style={{ transform: `scaleX(${value})` }} />
+}
+
+/**
+ * Inline expand (narrow screens): height opens with grid-template-rows 0fr to 1fr,
+ * the content fades in after; closing keeps it mounted until the height is shut.
+ * Scrolls only when the opened content would end below the fold.
+ */
+export function Expand({ open, render }: { open: boolean; render: () => React.ReactNode }) {
+  return (
+    <ClSafe name="Expand" fallback={open ? render() : null}>
+      <ExpandInner open={open} render={render} />
+    </ClSafe>
+  )
+}
+
+function ExpandInner({ open, render }: { open: boolean; render: () => React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [present, setPresent] = useState(open)
+  if (open && !present) setPresent(true)
+
+  useEffect(() => {
+    const rm = reducedMotion()
+    if (!open) {
+      const t = window.setTimeout(() => setPresent(false), rm ? 0 : toMs(token('--td-dur-panel', '300ms')) + 40)
+      return () => window.clearTimeout(t)
+    }
+    const t = window.setTimeout(() => {
+      const el = ref.current
+      if (!el) return
+      const r = el.getBoundingClientRect()
+      if (r.bottom <= window.innerHeight) return
+      // Bring the end into view, but never push the class name above the top bar.
+      const by = Math.min(r.bottom - window.innerHeight + 16, r.top - 120)
+      if (by > 0) window.scrollBy({ top: by, behavior: rm ? 'auto' : 'smooth' })
+    }, rm ? 0 : toMs(token('--td-dur-panel', '300ms')))
+    return () => window.clearTimeout(t)
+  }, [open])
+
+  if (!present) return null
+  return (
+    <div ref={ref} className={`cl-exp${open ? ' open' : ''}`}>
+      <div className="cl-exp-i">{render()}</div>
+    </div>
+  )
+}
+
+/**
+ * A GPA that the eye button can hide: the sharp value and a blurred copy sit in
+ * one cell and crossfade (opacity). The blur itself never animates.
+ */
+export function GpaHide({ text, children, className, hidden, as: Tag = 'span' }: {
+  /** The value as text, for the blurred copy. */
+  text: string
+  /** Hidden from screen readers too while the eye is off. */
+  hidden?: boolean
+  children?: React.ReactNode
+  className?: string
+  as?: 'span' | 'b'
+}) {
+  return (
+    <Tag className={`cl-gv${className ? ` ${className}` : ''}`} aria-hidden={hidden || undefined}>
+      <span className="cl-gv-s">{children ?? text}</span>
+      <span className="cl-gv-b" aria-hidden="true">{text}</span>
+    </Tag>
+  )
 }

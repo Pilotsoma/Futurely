@@ -7,7 +7,7 @@ import { api } from '@/lib/api'
 import { useIsSchoolSite } from '@/components/providers/SiteModeProvider'
 import { getSemester } from '@/components/v7/Throughline'
 import { EyeIcon7, EyeOffIcon7 } from '@/components/v7/icons'
-import { ClSafe, ClSeg, HANDOFF_MS, SlideMark, handOff } from './cl-motion'
+import { ClSafe, ClSeg, GpaHide, HANDOFF_MS, SlideMark, handOff } from './cl-motion'
 import { ClError } from './cl-shared'
 import {
   ClassesProvider, EMPTY_INFO, readInfoCache, writeInfoCache, type ClassesInfo,
@@ -132,12 +132,13 @@ function ClassesFrame({ tab, pathname, children }: { tab: TabKey; pathname: stri
       <div className="cl-ph">
         <div className="cl-ph-t">
           <h1>Classes</h1>
-          {subline ? <p>{subline}</p> : null}
+          {/* Always there, so the page does not move down when the class count and sync time arrive. */}
+          <p>{subline || '\u00a0'}</p>
           <p className="cl-crumb">{crumb}</p>
         </div>
         <div className="cl-gpa">
-          <div><small>Cumulative weighted</small><b className="cl-gv" aria-hidden={hideGpa}>{gpaText(info.weightedGpa)}</b></div>
-          <div><small>Cumulative unweighted</small><b className="cl-gv" aria-hidden={hideGpa}>{gpaText(info.unweightedGpa)}</b></div>
+          <div><small>Cumulative weighted</small><GpaHide as="b" hidden={hideGpa} text={gpaText(info.weightedGpa)} /></div>
+          <div><small>Cumulative unweighted</small><GpaHide as="b" hidden={hideGpa} text={gpaText(info.unweightedGpa)} /></div>
           {hasGpa ? (
             <button
               type="button"

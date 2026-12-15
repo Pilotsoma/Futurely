@@ -8,7 +8,7 @@ import {
 } from './gpa-math'
 import { CloseIcon7, PlusIcon7 } from '@/components/v7/icons'
 import { useClasses } from './classes-context'
-import { ClListbox, Tip } from './cl-motion'
+import { ClListbox, GpaHide, Roll, Tip, useArmed } from './cl-motion'
 
 export interface WhatIfAssignment {
   name: string
@@ -90,6 +90,7 @@ export default function ClassWhatIf({ courseName, average, assignments, category
   )
 
   const [pick, setPick] = useState<string>('')
+  const [armed, arm] = useArmed()
   const [score, setScore] = useState('')
   const [total, setTotal] = useState('100')
   // What is typed in a weight box while it has focus, so "7" on the way to "70" is not rewritten.
@@ -184,7 +185,7 @@ export default function ClassWhatIf({ courseName, average, assignments, category
   const weightsKnown = !!categoryWeights
 
   return (
-    <div className="cl-wi">
+    <div className="cl-wi" {...arm}>
       <h3>What if I score…</h3>
 
       <div className="cl-wi-q">
@@ -274,14 +275,18 @@ export default function ClassWhatIf({ courseName, average, assignments, category
         <div>
           <small>Class average</small>
           <b className={`cl-num ${changed ? trend(r2(simAvg) - r2(average)) : ''}`}>
-            {changed ? <><span>{r2(average)} to </span>{r2(simAvg)}</> : r2(average)}
+            {changed ? <span>{r2(average)} to </span> : null}
+            <Roll value={changed ? r2(simAvg) : r2(average)} trim armed={armed} />
           </b>
         </div>
         {gpaNow != null ? (
           <div>
             <small>GPA with this semester</small>
-            <b className={`cl-num cl-gv ${changed ? trend(gpaDelta) : ''}`}>
-              {changed && gpaSim != null && gpaDelta !== 0 ? <><span>{fmt2(gpaNow)} to </span>{fmt2(gpaSim)}</> : fmt2(gpaNow)}
+            <b className={`cl-num ${changed ? trend(gpaDelta) : ''}`}>
+              {changed && gpaSim != null && gpaDelta !== 0 ? <span><GpaHide text={fmt2(gpaNow)} /> to </span> : null}
+              <GpaHide text={fmt2(changed && gpaSim != null ? gpaSim : gpaNow)}>
+                <Roll value={changed && gpaSim != null ? gpaSim : gpaNow} armed={armed} />
+              </GpaHide>
               {changed ? <span className="cl-wi-note">{gpaDelta === 0 ? 'no change' : gpaDelta > 0 ? `up ${fmt2(gpaDelta / 100)}` : `down ${fmt2(Math.abs(gpaDelta) / 100)}`}</span> : null}
             </b>
           </div>

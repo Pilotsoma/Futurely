@@ -69,6 +69,8 @@ export default function AttendancePage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [monthOffset, setMonthOffset] = useState(0)
+  // Which arrow was pressed: the next month's grid slides in from that side.
+  const [dir, setDir] = useState<-1 | 0 | 1>(0)
 
   const fetchAttendance = useCallback((offset: number) => {
     setLoading(true)
@@ -84,6 +86,7 @@ export default function AttendancePage() {
 
   function navigate(dir: -1 | 1) {
     const next = monthOffset + dir
+    setDir(dir)
     setMonthOffset(next)
     fetchAttendance(next)
   }
@@ -115,7 +118,8 @@ export default function AttendancePage() {
   const dim = new Date(year, monthIndex + 1, 0).getDate()
   const now = new Date()
   const todayNum = now.getFullYear() === year && now.getMonth() === monthIndex ? now.getDate() : -1
-  const trailing = (7 - ((offset + dim) % 7)) % 7
+  // Always six weeks, so the calendar keeps its height from month to month.
+  const trailing = 42 - offset - dim
 
   // Counted from the same days, with the same rules, as the calendar and the list below,
   // so the three always agree. The portal answers one month at a time.
@@ -170,14 +174,13 @@ export default function AttendancePage() {
               {(['un', 'ta', 'ex', 'ot'] as const).map(c => <span key={c}><i className={`cl-ad ${tone(c)}`} />{CAT_LABEL[c]}</span>)}
             </div>
           </div>
-          {loading ? (
-            <div className="cl-cal-load" role="status" aria-label="Loading month" />
-          ) : (
-            <div className="cl-mg">
+          {/* The month shown stays while the next one loads; then the new grid slides in. */}
+          <div className={`cl-mgw${loading ? ' busy' : ''}`} aria-busy={loading || undefined}>
+            <div key={`${year}-${monthIndex}`} className={`cl-mg${dir > 0 ? ' from-r' : dir < 0 ? ' from-l' : ''}`}>
               {DOW.map(w => <div className="cl-mdw" key={w}>{w}</div>)}
               {cells}
             </div>
-          )}
+          </div>
         </div>
 
         <aside className="t7-panel cl-marks">
