@@ -195,6 +195,8 @@ export default function LoginForm() {
       password.length >= 8,
       confirmPassword.length > 0 && confirmPassword === password,
     ]
+    // The school site asks for no portal login, so only the birthday follows the basics there.
+    if (mode === 'register-student' && schoolSite) return [...base, !!dateOfBirth]
     if (mode === 'register-student') return [...base,
       !!dateOfBirth,
       !!selectedIsd || (useCustomUrl && !!hacUrl.trim()),
