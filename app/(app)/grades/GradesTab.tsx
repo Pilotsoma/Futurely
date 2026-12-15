@@ -416,6 +416,23 @@ function useWide(): boolean {
   return wide
 }
 
+/**
+ * Index of the row for a class named elsewhere (the dashboard's class list links to /grades?class=<name>).
+ * The exact name first; then the same letters and digits, ignoring case and punctuation; then one
+ * name containing the other. -1 when nothing matches.
+ */
+function findClass(rows: Row[], name: string): number {
+  const want = name.trim()
+  const exact = rows.findIndex(r => r.c.name.trim() === want)
+  if (exact >= 0) return exact
+  const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '')
+  const w = norm(want)
+  if (!w) return -1
+  const same = rows.findIndex(r => norm(r.c.name) === w)
+  if (same >= 0) return same
+  return rows.findIndex(r => { const n = norm(r.c.name); return n.length > 0 && (n.includes(w) || w.includes(n)) })
+}
+
 interface Row {
   c: Course
   avg: number
@@ -571,6 +588,23 @@ export default function GradesTab() {
     .map((r, k) => ({ r, k }))
     .sort((p, q) => Number(!Number.isFinite(p.r.avg)) - Number(!Number.isFinite(q.r.avg)) || p.k - q.k)
     .map(x => x.r), [courses])
+
+  // /grades?class=<name> (a class in the dashboard's list) opens that class once the list has loaded.
+  // Read once, then dropped from the address, so picking another class and reloading keeps that one.
+  const wantedClass = useRef<string | null | undefined>(undefined)
+  useEffect(() => {
+    if (wantedClass.current === undefined) wantedClass.current = new URLSearchParams(window.location.search).get('class')
+    const want = wantedClass.current
+    if (!want || rows.length === 0) return
+    wantedClass.current = null
+    const url = new URL(window.location.href)
+    url.searchParams.delete('class')
+    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash)
+    const i = findClass(rows, want)
+    if (i < 0) return
+    setActive(i)
+    requestAnimationFrame(() => tabRefs.current[i]?.scrollIntoView({ block: 'nearest' }))
+  }, [rows])
 
   if (loading) return <ClSkeleton rows={7} label="Opening grades" />
 

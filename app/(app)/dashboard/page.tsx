@@ -280,15 +280,17 @@ export default function DashboardPage() {
       // portalDown describes past background syncs and can be stale. Only tell the student
       // their portal is down once this load's own live fetch has failed too; this waits for
       // that fetch however long it takes (it often takes longer than the timer below).
+      // A cached answer (result.g.cached) doesn't show the portal is up, so it counts as no answer here.
       Promise.all([portalSyncStatusPromise, portalGradesPromise]).then(([syncStatus, result]) => {
-        if (syncStatus?.portalDown && !result.ok && localStorage.getItem('ns_hide_portal_down_notice') !== '1') {
+        const reachedLive = result.ok && !result.g.cached
+        if (syncStatus?.portalDown && !reachedLive && localStorage.getItem('ns_hide_portal_down_notice') !== '1') {
           setShowPortalDownNotice(true)
         }
       })
 
       portalGradesPromise.then(result => {
         if (result.ok) {
-          portalReachedNow.current = true
+          if (!result.g.cached) portalReachedNow.current = true
           setCourseCount(new Set(result.g.grades.map(c => c.name)).size)
           setPortalCourses(result.g.grades)
           return
@@ -851,7 +853,7 @@ export default function DashboardPage() {
               </p>
             ) : (
               classRows.map(c => (
-                <Link key={c.key} href="/grades" className="td-row td-cls">
+                <Link key={c.key} href={`/grades?class=${encodeURIComponent(c.name)}`} className="td-row td-cls">
                   <i className={`t7-mk ${classKey(c.name)}`} />
                   <div>
                     <div className="td-t">{c.name}</div>

@@ -501,6 +501,8 @@ export const api = {
     request<{
       systemType: string
       grades: NormalizedCourse[]
+      /** Served from the classwork cache: says nothing about whether the portal is reachable now. */
+      cached?: boolean
     }>('/api/integrations/grades/current'),
 
   portalTranscript: () =>

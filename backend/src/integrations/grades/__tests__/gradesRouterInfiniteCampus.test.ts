@@ -3,7 +3,7 @@
 // client, and an IC session that expires early is signed in again once.
 // Prisma, the cache and every portal client are mocked; no network, no DB.
 
-const schoolConnection = { findUnique: jest.fn(), update: jest.fn(() => Promise.resolve({})), findFirst: jest.fn() }
+const schoolConnection = { findUnique: jest.fn(), update: jest.fn(() => Promise.resolve({})), updateMany: jest.fn(() => Promise.resolve({ count: 0 })), findFirst: jest.fn() }
 const profile = { upsert: jest.fn(() => Promise.resolve({})) }
 jest.mock('../../../lib/prisma', () => ({
   prisma: { user: { findUnique: async () => ({ isDemoAccount: false }) }, schoolConnection, profile },
@@ -149,5 +149,33 @@ describe('Infinite Campus session on the grades routes', () => {
     expect(res.status).toBe(400)
     expect(res.body.error.code).toBe('UNSUPPORTED')
     expect(psTranscript).not.toHaveBeenCalled()
+  })
+
+  it('GET /current answers from the classwork cache without signing in to the portal', async () => {
+    deleteSessionByUserId(USER) // a cold server: no portal session in memory
+    schoolConnection.findUnique.mockResolvedValue({ systemType: 'InfiniteCampus' } as never)
+    readHacCache.mockImplementation(async (_u, key) => (key === 'classwork:__default__' ? CLASSWORK : null))
+
+    const res = await request(app).get('/grades/current')
+
+    expect(res.status).toBe(200)
+    expect(res.body.data.cached).toBe(true)
+    expect(res.body.data.systemType).toBe('InfiniteCampus')
+    expect(res.body.data.grades.map((g: { name: string }) => g.name)).toEqual(['AP Biology', 'English 11'])
+    expect(getIcClasswork).not.toHaveBeenCalled()
+    expect(reloginInfiniteCampus).not.toHaveBeenCalled()
+  })
+
+  it('GET /current fetches live without a cache, and caches what it fetched', async () => {
+    schoolConnection.findUnique.mockResolvedValue({ systemType: 'InfiniteCampus' } as never)
+    getIcClasswork.mockResolvedValue(CLASSWORK)
+
+    const res = await request(app).get('/grades/current')
+
+    expect(res.status).toBe(200)
+    expect(res.body.data.cached).toBeUndefined()
+    expect(res.body.data.grades).toHaveLength(2)
+    expect(getIcClasswork).toHaveBeenCalledWith(token)
+    expect(writeHacCache).toHaveBeenCalledWith(USER, 'classwork:__default__', CLASSWORK)
   })
 })

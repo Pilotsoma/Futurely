@@ -983,6 +983,30 @@ router.post('/powerschool/login', asyncHandler(async (req: AuthRequest, res: Res
 
 router.get('/current', asyncHandler(async (req: AuthRequest, res: Response): Promise<void> => {
   const userId = req.userId!
+
+  // HAC and Infinite Campus: answer from the current period's classwork cache when it's fresh, before
+  // any portal login. It is the same scrape /classwork, /gpa and the background sync already keep
+  // (CLASSWORK_TTL_MS), so the dashboard and the Grades page show the same classes. A live answer
+  // here means a portal login plus a full scrape, about 10s on a cold server.
+  // `cached: true` tells the client this says nothing about whether the portal is reachable now.
+  const [connection, cached] = await Promise.all([
+    prisma.schoolConnection.findUnique({ where: { userId }, select: { systemType: true } }).catch(() => null),
+    readHacCache(userId, 'classwork:__default__', CLASSWORK_TTL_MS) as Promise<{ classes?: unknown } | null>,
+  ])
+  if (
+    (connection?.systemType === 'HAC' || connection?.systemType === 'InfiniteCampus')
+    && Array.isArray(cached?.classes)
+  ) {
+    res.json({
+      data: {
+        systemType: connection.systemType,
+        grades: normalizeHacGrades(cached.classes as Parameters<typeof normalizeHacGrades>[0]),
+        cached: true,
+      },
+    })
+    return
+  }
+
   const entry = await resolveSession(userId, res)
   if (!entry) return
 
@@ -991,10 +1015,12 @@ router.get('/current', asyncHandler(async (req: AuthRequest, res: Response): Pro
     touchSession(userId)
 
     if (entry.session.systemType === 'HAC' || entry.session.systemType === 'InfiniteCampus') {
-      const { classes: rawHacGrades } = entry.session.systemType === 'HAC'
+      const live = entry.session.systemType === 'HAC'
         ? await hacGrades(entry.token)
         : await icCall(userId, entry.token, t => getIcClasswork(t))
-      const normalizedGrades = normalizeHacGrades(rawHacGrades)
+      // Keep it for the next load (and for /classwork, which reads the same entry).
+      void writeHacCache(userId, 'classwork:__default__', live)
+      const normalizedGrades = normalizeHacGrades(live.classes)
       clearPortalDown(userId)
 
       res.json({
