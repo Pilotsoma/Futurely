@@ -47,3 +47,6 @@ reference/
 
 # Local-only design files and data backups (contains real student data; never commit)
 design-assets/
+
+# Playwright test output
+test-results/
