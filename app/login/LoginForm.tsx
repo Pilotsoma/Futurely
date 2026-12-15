@@ -87,6 +87,17 @@ export default function LoginForm() {
   const otpTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => () => { if (otpTimer.current) clearTimeout(otpTimer.current) }, [])
 
+  // The art panel's ambient motion stops while the tab is hidden (login.css, [data-paused]).
+  const artRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    function onVisibility() {
+      artRef.current?.toggleAttribute('data-paused', document.hidden)
+    }
+    onVisibility()
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => document.removeEventListener('visibilitychange', onVisibility)
+  }, [])
+
   useEffect(() => {
     function onOutsideClick(e: MouseEvent) {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
@@ -172,6 +183,32 @@ export default function LoginForm() {
 
   // True when the selected district uses ClassLink instead of HAC
   const isClasslinkDistrict = !!(selectedIsd?.classlinkId && !selectedIsd?.hacUrl)
+
+  // The art panel goes from dusk to dawn as the person gets further along (login.css, --dawn,
+  // 0 = dusk, 1 = dawn). Decorative only, never validation. Stages:
+  //   filling the form 0 → 0.6 (by share of required fields done), email code 0.65 → 0.8
+  //   (by digits typed), code verified + agreements 0.85 → 0.94, creating the account 1.
+  const requiredDone = (() => {
+    if (mode === 'login') return [/\S+@\S+\.\S+/.test(email), password.length > 0]
+    const base = [
+      /\S+@\S+\.\S+/.test(email),
+      password.length >= 8,
+      confirmPassword.length > 0 && confirmPassword === password,
+    ]
+    if (mode === 'register-student') return [...base,
+      !!dateOfBirth,
+      !!selectedIsd || (useCustomUrl && !!hacUrl.trim()),
+      !!hacUsername.trim(),
+      !!hacPassword.trim(),
+    ]
+    if (mode === 'register-teacher') return [...base, !!name.trim(), !!institution.trim()]
+    return [...base, !!name.trim()]
+  })()
+  const dawn =
+    isLoading || step !== 'auth' ? 1 :
+    otpAnim === 'success'        ? 0.85 + [agreedTos, agreedPrivacy, agreedAge].filter(Boolean).length * 0.03 :
+    registerStep === 'otp'       ? 0.65 + Math.min(otpCode.length, 6) / 6 * 0.15 :
+                                   requiredDone.filter(Boolean).length / requiredDone.length * 0.6
 
   function selectIsd(isd: ISDEntry) {
     setSelectedIsd(isd); setHacUrl(isd.hacUrl ?? ''); setUseCustomUrl(false); setIsdSearch(''); setIsdOpen(false)
@@ -391,9 +428,28 @@ export default function LoginForm() {
   return (
     <div className={`lg ${generalSans.variable}`}>
       {/* Left: the last frame of the landing page's story, above the clouds. */}
-      <div className="lg-art">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="lg-art__img" src="/assets/clouds-above-back.webp" alt="" width={2576} height={1718} />
+      <div className="lg-art" ref={artRef} style={{ '--dawn': dawn } as React.CSSProperties}>
+        {/* Ambient dawn, built from the one photo: still sky, breathing horizon glow,
+            a drifting cloud sea and a few wisps. CSS only; see login.css. */}
+        <div className="lg-art__stage" aria-hidden="true">
+          <div className="lg-art__scene">
+            <div className="lg-art__sky">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="lg-art__img" src="/assets/clouds-above-back.webp" alt="" width={2576} height={1718} />
+            </div>
+            <div className="lg-art__glow" />
+            <div className="lg-art__sea">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="lg-art__img lg-art__img--sea" src="/assets/clouds-above-back.webp" alt="" width={2576} height={1718} />
+            </div>
+            <div className="lg-art__wisp lg-art__wisp--1" />
+            <div className="lg-art__wisp lg-art__wisp--2" />
+            <div className="lg-art__wisp lg-art__wisp--3" />
+          </div>
+        </div>
+        {/* Dusk to dawn, above the time-of-day tint (.lg-art::after) so it can't wash them out. */}
+        <div className="lg-art__dusk" aria-hidden="true" />
+        <div className="lg-art__dawn" aria-hidden="true" />
         <p className="lg-art__line lg-h3">{artLine}</p>
       </div>
 
