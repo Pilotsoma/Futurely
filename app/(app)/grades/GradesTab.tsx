@@ -6,6 +6,7 @@ import { api } from '@/lib/api'
 import ClassWhatIf, { nextHypId, tryableAssignment, type Hyp, type WeightTry } from './ClassWhatIf'
 import { CloseIcon7 } from '@/components/v7/icons'
 import { TabControl } from './classes-context'
+import { ClListbox, ClSeg, ClassName, Tip } from './cl-motion'
 import { DEFAULT_WEIGHTS, catKey, normalizeCat, type CourseLevel } from './gpa-math'
 import {
   ChevIcon7, ClEmpty, ClError, ClSkeleton, MailIcon, dayDiff, displayClass, fmtAvg, fmtDue,
@@ -387,9 +388,11 @@ function AssignmentItem({ a, c, upcoming, idx, hyp, setHyps }: ItemProps) {
     )
   } else {
     tryRight = (
-      <button type="button" className="cg-try-b" title="Try a different score" aria-label={`${a.name}. Try a different score`} onClick={e => { e.stopPropagation(); open() }}>
-        {right}
-      </button>
+      <Tip text="Try a different score" describe={false}>
+        <button type="button" className="cg-try-b" aria-label={`${a.name}. Try a different score`} onClick={e => { e.stopPropagation(); open() }}>
+          {right}
+        </button>
+      </Tip>
     )
   }
   return <li className={`cg-a cg-try${hyp ? ' on' : ''}`} onClick={open}>{name}{tryRight}</li>
@@ -609,17 +612,23 @@ export default function GradesTab() {
     <TabControl>
       <span className="cl-lb" id="cl-gp-l">Grading period</span>
       {availablePeriods.length <= 4 ? (
-        <div className="cl-seg" role="group" aria-labelledby="cl-gp-l">
-          {availablePeriods.map(p => (
-            <button key={p} type="button" className={p === selectedPeriod ? 'on' : undefined} aria-pressed={p === selectedPeriod} disabled={periodLoading} onClick={() => handlePeriodChange(p)}>
-              {periodLabel(p)}
-            </button>
-          ))}
-        </div>
+        <ClSeg
+          group="cl-period"
+          labelledBy="cl-gp-l"
+          value={selectedPeriod}
+          disabled={periodLoading}
+          options={availablePeriods.map(p => ({ value: p, label: periodLabel(p) }))}
+          onChange={handlePeriodChange}
+        />
       ) : (
-        <select className="t7-in cl-gp-sel" aria-labelledby="cl-gp-l" value={selectedPeriod} disabled={periodLoading} onChange={e => handlePeriodChange(e.target.value)}>
-          {availablePeriods.map(p => <option key={p} value={p}>{periodLabel(p)}</option>)}
-        </select>
+        <ClListbox
+          className="cl-gp-sel"
+          labelledBy="cl-gp-l"
+          value={selectedPeriod}
+          disabled={periodLoading}
+          options={availablePeriods.map(p => ({ value: p, label: periodLabel(p) }))}
+          onChange={handlePeriodChange}
+        />
       )}
     </TabControl>
   ) : null
@@ -660,7 +669,7 @@ export default function GradesTab() {
       >
         <header className="cg-dh">
           <div className="cg-dh-t">
-            <h2>{r.title}</h2>
+            <ClassName as="h2" raw={r.c.name} />
             <p>
               {teacher ? (
                 contact ? <a href={`mailto:${contact.email}`} aria-label={`Email ${teacher}`}><MailIcon />{teacher}</a> : <span>{teacher}</span>
@@ -765,7 +774,7 @@ export default function GradesTab() {
                       onKeyDown={e => onRailKey(e, i)}
                     >
                       <span className="cg-ri-n">
-                        <b>{r.title}</b>
+                        <ClassName as="b" raw={r.c.name} />
                         <small>{sub}</small>
                       </span>
                       <span className={`cg-ri-g${isLow(r.avg, letter) ? ' low' : ''}`}>

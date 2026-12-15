@@ -4,7 +4,8 @@ import React, { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { api } from '@/lib/api'
 import { getSemester } from '@/components/v7/Throughline'
-import { ClEmpty, ClError, ClSkeleton, GradeText, displayClass, teacherName } from '../cl-shared'
+import { ClassName } from '../cl-motion'
+import { ClEmpty, ClError, ClSkeleton, GradeText, teacherName } from '../cl-shared'
 
 interface IPRCourse {
   name: string
@@ -119,10 +120,9 @@ export default function ProgressReportPage() {
               </thead>
               <tbody>
                 {courses.map((c, i) => {
-                  const name = displayClass(c.name)
                   return (
                     <tr key={i}>
-                      <td><span className="cl-cname">{name}</span></td>
+                      <td><ClassName className="cl-cname" raw={c.name} /></td>
                       <td>{teacherName(c.teacher) || '-'}</td>
                       <td className="cl-num">{c.period || '-'}</td>
                       <td className="r"><GradeText avg={c.average} letter={c.letterGrade} /></td>

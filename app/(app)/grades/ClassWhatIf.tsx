@@ -8,6 +8,7 @@ import {
 } from './gpa-math'
 import { CloseIcon7, PlusIcon7 } from '@/components/v7/icons'
 import { useClasses } from './classes-context'
+import { ClListbox, Tip } from './cl-motion'
 
 export interface WhatIfAssignment {
   name: string
@@ -187,18 +188,21 @@ export default function ClassWhatIf({ courseName, average, assignments, category
       <h3>What if I score…</h3>
 
       <div className="cl-wi-q">
-        <label className="cl-wi-sel">
-          <span className="cl-sr">Assignment</span>
-          <select className="t7-in" value={effectivePick} onChange={e => setPick(e.target.value)}>
-            {choices.map(({ a, i }) => (
-              <option key={i} value={String(i)}>{a.name}, out of {a.totalPoints}</option>
-            ))}
-            {/* The class's own categories, so a new grade never lands in one it doesn't have. */}
-            {cats.map(t => (
-              <option key={t} value={`${NEW_PREFIX}${t}`}>A new {t.toLowerCase()} grade{weightNow(t) !== null ? ` (${pctText(weightNow(t) as number)}%)` : ''}</option>
-            ))}
-          </select>
-        </label>
+        <div className="cl-wi-sel">
+          <ClListbox
+            label="Assignment"
+            value={effectivePick}
+            onChange={setPick}
+            options={[
+              ...choices.map(({ a, i }) => ({ value: String(i), label: `${a.name}, out of ${a.totalPoints}` })),
+              // The class's own categories, so a new grade never lands in one it doesn't have.
+              ...cats.map(t => ({
+                value: `${NEW_PREFIX}${t}`,
+                label: `A new ${t.toLowerCase()} grade${weightNow(t) !== null ? ` (${pctText(weightNow(t) as number)}%)` : ''}`,
+              })),
+            ]}
+          />
+        </div>
       </div>
       <div className="cl-wi-q">
         <label htmlFor={`${uid}-s`}>Score</label>
@@ -252,7 +256,9 @@ export default function ClassWhatIf({ courseName, average, assignments, category
           )
         })}
         {triedWeights.length > 0 ? (
-          <button type="button" className="t7-btn sm" onClick={resetWeights} title="Go back to the portal's weights">Reset</button>
+          <Tip text="Go back to the portal's weights">
+            <button type="button" className="t7-btn sm" onClick={resetWeights}>Reset</button>
+          </Tip>
         ) : null}
       </div>
       {weightSaveFailed ? (

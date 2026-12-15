@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '@/lib/api'
 import { TabControl } from '../classes-context'
+import { ClListbox, ClSeg, ClassName, Tip } from '../cl-motion'
 import { ClEmpty, ClError, ClSkeleton, displayClass, fmtAvg, isLowGrade, letterFromAvg } from '../cl-shared'
 import { CloseIcon7, PlusIcon7 } from '@/components/v7/icons'
 import {
@@ -318,10 +319,13 @@ export default function WhatIfGpaPage() {
 
   const control = (
     <TabControl>
-      <div className="cl-seg" role="group" aria-label="GPA type">
-        <button type="button" className={gpaType === 'weighted' ? 'on' : undefined} aria-pressed={gpaType === 'weighted'} onClick={() => setGpaType('weighted')}>Weighted</button>
-        <button type="button" className={gpaType === 'unweighted' ? 'on' : undefined} aria-pressed={gpaType === 'unweighted'} onClick={() => setGpaType('unweighted')}>Unweighted</button>
-      </div>
+      <ClSeg
+        group="cl-gpa-type"
+        label="GPA type"
+        value={gpaType}
+        options={[{ value: 'weighted', label: 'Weighted' }, { value: 'unweighted', label: 'Unweighted' }]}
+        onChange={setGpaType}
+      />
     </TabControl>
   )
 
@@ -399,18 +403,20 @@ export default function WhatIfGpaPage() {
                         <button type="button" className="t7-x" aria-label={`Remove ${label}`} onClick={() => removeClass(c.id)}><CloseIcon7 /></button>
                       </div>
                     ) : (
-                      <b><span>{displayClass(c.name)}</span></b>
+                      <b><ClassName raw={c.name} /></b>
                     )}
-                    <select
-                      className="t7-in cw-lv"
-                      value={c.level}
-                      disabled={gpaType === 'unweighted'}
-                      title={gpaType === 'unweighted' ? 'Level only counts toward the weighted GPA' : 'Fix the level if it was detected wrong'}
-                      aria-label={`Level for ${label}`}
-                      onChange={e => updateLevel(c.id, e.target.value as CourseLevel)}
-                    >
-                      {LEVELS.map(l => <option key={l} value={l}>{l === 'Dual Credit' ? 'Dual credit' : l}</option>)}
-                    </select>
+                    <Tip text={gpaType === 'unweighted' ? 'Level only counts toward the weighted GPA' : 'Fix the level if it was detected wrong'}>
+                      <span className="cw-lv-w">
+                        <ClListbox
+                          className="cw-lv"
+                          value={c.level}
+                          disabled={gpaType === 'unweighted'}
+                          label={`Level for ${label}`}
+                          options={LEVELS.map(l => ({ value: l, label: l === 'Dual Credit' ? 'Dual credit' : l }))}
+                          onChange={v => updateLevel(c.id, v as CourseLevel)}
+                        />
+                      </span>
+                    </Tip>
                   </div>
 
                   <div className="cw-sl">
@@ -418,7 +424,7 @@ export default function WhatIfGpaPage() {
                       {BANDS.map(z => <i key={z.l} data-b={z.b}><span>{z.l}</span></i>)}
                     </div>
                     {!c.added && orig > 0 ? (
-                      <i className="cw-now" style={{ left: along(slPos(orig)) }} title={`Now ${fmtAvg(round2(orig))}`} aria-hidden="true" />
+                      <i className="cw-now" style={{ left: along(slPos(orig)) }} aria-hidden="true" />
                     ) : null}
                     <input
                       type="range"

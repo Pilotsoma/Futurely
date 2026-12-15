@@ -7,6 +7,8 @@ import { api } from '@/lib/api'
 import { useIsSchoolSite } from '@/components/providers/SiteModeProvider'
 import { getSemester } from '@/components/v7/Throughline'
 import { EyeIcon7, EyeOffIcon7 } from '@/components/v7/icons'
+import { ClSafe, ClSeg, HANDOFF_MS, SlideMark, handOff } from './cl-motion'
+import { ClError } from './cl-shared'
 import {
   ClassesProvider, EMPTY_INFO, readInfoCache, writeInfoCache, type ClassesInfo,
 } from './classes-context'
@@ -30,6 +32,12 @@ const HAS_CONTROL: TabKey[] = ['grades', 'whatif', 'reports', 'schedule']
 
 const ORD: Record<number, string> = { 9: '9th', 10: '10th', 11: '11th', 12: '12th' }
 const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve']
+
+/**
+ * The tab click that led here. AppShell remounts the page on every route change,
+ * so the next frame reads this to slide its content in from the new tab's side.
+ */
+let tabNav: { from: number; to: TabKey; at: number } | null = null
 
 function tabFor(pathname: string): TabKey | null {
   const p = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
@@ -62,6 +70,14 @@ function ClassesFrame({ tab, pathname, children }: { tab: TabKey; pathname: stri
   const [info, setInfo] = useState<ClassesInfo>(() => readInfoCache() ?? EMPTY_INFO)
   const [hideGpa, setHideGpa] = useState(false)
   const [slot, setSlot] = useState<HTMLElement | null>(null)
+  // Content enters from the side of the tab it came to: from-r when moving right.
+  const [enter] = useState(() => {
+    const h = tabNav
+    if (!h || h.to !== tab || Date.now() - h.at > HANDOFF_MS) return ''
+    const to = TABS.findIndex(t => t.key === tab)
+    return to > h.from ? ' from-r' : to < h.from ? ' from-l' : ''
+  })
+  useEffect(() => { tabNav = null }, [])
 
   useEffect(() => {
     try { setHideGpa(localStorage.getItem('ns_hide_gpa') === '1') } catch { /* storage blocked */ }
@@ -142,25 +158,44 @@ function ClassesFrame({ tab, pathname, children }: { tab: TabKey; pathname: stri
       <div className="cl-tabr">
         <nav className="cl-tabs" aria-label="Classes sections">
           {TABS.map(t => (
-            <Link key={t.key} href={t.href} className={t.key === tab ? 'on' : undefined} aria-current={t.key === tab ? 'page' : undefined}>
+            <Link
+              key={t.key}
+              href={t.href}
+              className={t.key === tab ? 'on' : undefined}
+              aria-current={t.key === tab ? 'page' : undefined}
+              onClick={() => {
+                if (t.key === tab) return
+                handOff('cl-tabs')
+                tabNav = { from: TABS.findIndex(x => x.key === tab), to: t.key, at: Date.now() }
+              }}
+            >
               {t.label}
             </Link>
           ))}
+          <SlideMark group="cl-tabs" active={tab} dur="--td-dur-panel" className="cl-tabs-mk" />
         </nav>
         {hasControl ? (
           <div className="cl-ctl" ref={setSlot}>
             {onReports ? (
-              <div className="cl-seg" role="group" aria-label="Report type">
-                <button type="button" className={pathname.startsWith('/grades/progress') ? 'on' : undefined} aria-pressed={pathname.startsWith('/grades/progress')} onClick={() => router.push('/grades/progress')}>Progress</button>
-                <button type="button" className={pathname.startsWith('/grades/progress') ? undefined : 'on'} aria-pressed={!pathname.startsWith('/grades/progress')} onClick={() => router.push('/grades/report-card')}>Report card</button>
-              </div>
+              <ClSeg
+                group="cl-report"
+                label="Report type"
+                value={pathname.startsWith('/grades/progress') ? '/grades/progress' : '/grades/report-card'}
+                options={[{ value: '/grades/progress', label: 'Progress' }, { value: '/grades/report-card', label: 'Report card' }]}
+                onChange={href => { handOff('cl-report'); router.push(href) }}
+              />
             ) : null}
           </div>
         ) : null}
       </div>
 
       <ClassesProvider value={{ info, hideGpa, slot }}>
-        {children}
+        <div className={`cl-body${enter}`}>
+          {/* A tab that fails shows a retry card here; the header, tabs and the rest of the app stay up. */}
+          <ClSafe name={`The ${tab} tab`} fallback={retry => <ClError message="This tab ran into a problem." onRetry={retry} />}>
+            {children}
+          </ClSafe>
+        </div>
       </ClassesProvider>
     </div>
   )

@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { api } from '@/lib/api'
 import { getSemester } from '@/components/v7/Throughline'
 import { TabControl } from '../classes-context'
+import { ClSeg, ClassName } from '../cl-motion'
 import { ClEmpty, ClError, ClSkeleton, displayClass, teacherName } from '../cl-shared'
 
 type ScheduleRow = Record<string, string>
@@ -80,12 +81,13 @@ function dedupeByCode(rows: (ScheduleRow & { _sem: string })[]): (ScheduleRow & 
   })
 }
 
-interface Block { period: string; name: string; teacher: string; room: string; building: string; days: string }
+interface Block { period: string; name: string; raw: string; teacher: string; room: string; building: string; days: string }
 
 function toBlock(r: ScheduleRow): Block {
   return {
     period: get(r, 'Periods', 'Period', 'period'),
     name: displayClass(get(r, 'Description', 'courseName', 'Course')),
+    raw: get(r, 'Description', 'courseName', 'Course'),
     teacher: get(r, 'Teacher', 'teacher'),
     room: get(r, 'Room', 'room'),
     building: get(r, 'Building'),
@@ -131,13 +133,13 @@ export default function SchedulePage() {
 
   const control = schedule.length > 0 ? (
     <TabControl>
-      <div className="cl-seg" role="group" aria-label="Semester">
-        {(['1', '2'] as const).map(s => (
-          <button key={s} type="button" className={sem === s ? 'on' : undefined} aria-pressed={sem === s} onClick={() => setActiveSem(s)}>
-            Semester {s}
-          </button>
-        ))}
-      </div>
+      <ClSeg
+        group="cl-sem"
+        label="Semester"
+        value={sem}
+        options={(['1', '2'] as const).map(s => ({ value: s, label: `Semester ${s}` }))}
+        onChange={setActiveSem}
+      />
     </TabControl>
   ) : null
 
@@ -171,7 +173,7 @@ export default function SchedulePage() {
                     <i />
                     <span className="tm">{b.period ? `Period ${b.period}` : 'Class'}</span>
                     <div className="cl-sb">
-                      <b>{b.name || 'Class'}</b>
+                      {b.name ? <ClassName as="b" raw={b.raw} /> : <b>Class</b>}
                       {b.teacher ? <span>{teacherName(b.teacher)}</span> : null}
                       {room ? <span>{room}</span> : null}
                     </div>

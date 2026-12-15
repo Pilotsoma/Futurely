@@ -3,7 +3,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { api } from '@/lib/api'
 import { useClasses } from '../classes-context'
-import { ClEmpty, ClError, ClSkeleton, displayClass, letterFromAvg } from '../cl-shared'
+import { ClassName } from '../cl-motion'
+import { ClEmpty, ClError, ClSkeleton, letterFromAvg } from '../cl-shared'
 import { detectLevel } from '../gpa-math'
 
 type TranscriptCourse = { name: string; grade: string; credits: string }
@@ -151,7 +152,7 @@ export default function TranscriptPage() {
                         const lvl = detectLevel(c.name)
                         return (
                           <tr key={`${idx}-${j}`}>
-                            <td>{displayClass(c.name)}</td>
+                            <td><ClassName raw={c.name} /></td>
                             <td className="cl-mut">{lvl === 'Dual Credit' ? 'Dual' : lvl}</td>
                             <td className="cl-mut">{termLabel(sem.semester, idx)}</td>
                             <td className="r">{c.grade || '-'}</td>

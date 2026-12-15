@@ -26,6 +26,17 @@
   --td-ease-in: cubic-bezier(0.16, 1, 0.3, 1);       /* landing entrances */
   --td-ease-out3: cubic-bezier(0.215, 0.61, 0.355, 1); /* landing power3.out: the sections' fade-up */
   --td-font: var(--font-gs), ui-sans-serif, system-ui, sans-serif;
+
+  /* Motion. Never ease-in, never transition: all; animate transform and opacity only.
+     Classes reads these from CSS, and cl-motion.tsx reads them for the sliding marks.
+     (td- prefix: globals.css already has its own --ease-in-out.) */
+  --td-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --td-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --td-dur-press: 120ms;   /* :active scale */
+  --td-dur-hover: 150ms;   /* hover colors, a closing popup */
+  --td-dur-small: 200ms;   /* small UI: popups opening, tab content */
+  --td-dur-thumb: 250ms;   /* segmented-control thumb */
+  --td-dur-panel: 300ms;   /* panels, the tab underline */
 }
 
 /* Navy theme: same layout, the night palette */

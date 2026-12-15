@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '@/lib/api'
 import { CheckIcon7 } from '@/components/v7/icons'
+import { ClassName } from '../cl-motion'
 import { ClEmpty, ClError, ClSkeleton, CopyIcon, displayClass, teacherName } from '../cl-shared'
 
 interface TeacherCourse { courseName: string; period: string }
@@ -86,7 +87,7 @@ export default function ContactTeachersPage() {
                 return (
                   <tr key={`${i}-${j}`}>
                     <td><b className="cl-tn">{teacherName(t.name)}</b></td>
-                    <td>{cname ? <span className="cl-cname">{cname}</span> : '-'}</td>
+                    <td>{cname ? <ClassName className="cl-cname" raw={c.courseName} /> : '-'}</td>
                     <td className="cl-num">{c.period || '-'}</td>
                     <td>{room || '-'}</td>
                     <td>
