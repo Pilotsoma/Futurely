@@ -8,6 +8,7 @@ import { encryptPassword, decryptPassword } from '../grades/credentialCrypto'
 import { ASSIGNMENT_SOURCE } from '../../constants/assignmentSource'
 import {
   verifyCanvasToken,
+  fetchCanvasTokenExpiry,
   fetchCanvasCourses,
   fetchCanvasSyncAssignments,
   fetchCanvasMarkedDone,
@@ -39,6 +40,25 @@ import { SyncDeadlineError, beforeDeadline } from '../grades/syncFailure'
 import { NO_DUE_DATE, completeStaleAssignments, staleOverdueCutoff } from '../../services/staleAssignments'
 
 const router = Router()
+
+/** Canvas caps a student's access token at 30 days. */
+const CANVAS_TOKEN_MAX_DAYS = 30
+
+/**
+ * What to store about a token's expiry when it is saved: the date Canvas
+ * reports, or, when Canvas won't say, 30 days on (marked as estimated).
+ * Clears the "expires soon" notification so the new token gets its own.
+ */
+async function tokenExpiryFields(canvasInstanceUrl: string, token: string) {
+  const now = new Date()
+  const read = await fetchCanvasTokenExpiry(canvasInstanceUrl, token)
+  return {
+    tokenExpiresAt: read === undefined ? new Date(now.getTime() + CANVAS_TOKEN_MAX_DAYS * 86_400_000) : read,
+    tokenExpiryEstimated: read === undefined,
+    tokenSavedAt: now,
+    tokenExpiryNotifiedAt: null,
+  }
+}
 
 // ── Known college Canvas instance URLs ──────────────────────────────────────
 // Colleges in the ISD list have canvasUrl but NO hacUrl.
@@ -220,16 +240,17 @@ router.post(
     }
 
     const encryptedToken = encryptPassword(accessToken)
+    const expiry = await tokenExpiryFields(canvasInstanceUrl, accessToken)
 
     const existingCanvas = await prisma.canvasConnection.findFirst({ where: { userId, canvasInstanceUrl }, select: { id: true } })
     if (existingCanvas) {
       await prisma.canvasConnection.update({
         where: { id: existingCanvas.id },
-        data: { encryptedToken, canvasUserId: String(self.id), canvasUserName: self.name, syncStatus: null, syncError: null, lastSynced: null },
+        data: { encryptedToken, canvasUserId: String(self.id), canvasUserName: self.name, syncStatus: null, syncError: null, lastSynced: null, tokenInvalid: false, ...expiry },
       })
     } else {
       await prisma.canvasConnection.create({
-        data: { userId, canvasInstanceUrl, encryptedToken, canvasUserId: String(self.id), canvasUserName: self.name },
+        data: { userId, canvasInstanceUrl, encryptedToken, canvasUserId: String(self.id), canvasUserName: self.name, ...expiry },
       })
     }
 
@@ -624,6 +645,8 @@ router.get(
           syncStatus: c.syncStatus,
           syncError: c.syncError,
           tokenInvalid: c.tokenInvalid,
+          tokenExpiresAt: c.tokenExpiresAt,
+          tokenExpiryEstimated: c.tokenExpiryEstimated,
           consecutiveSyncFailures: c.consecutiveSyncFailures,
           portalDown: c.syncError === 'NETWORK_ERROR' && c.consecutiveSyncFailures >= 2,
         })),
@@ -1219,6 +1242,7 @@ router.post(
     }
 
     const encryptedToken = encryptPassword(newToken)
+    const expiry = await tokenExpiryFields(canvasInstanceUrl, newToken)
 
     await prisma.canvasConnection.update({
       where: { userId_canvasInstanceUrl: { userId, canvasInstanceUrl } },
@@ -1227,7 +1251,14 @@ router.post(
         tokenInvalid: false,
         canvasUserId: String(self.id),
         canvasUserName: self.name,
+        ...expiry,
       },
+    })
+    // The old token's sync failure no longer applies: clear it so the expired notice goes
+    // away now, not after the next sync.
+    await prisma.canvasConnection.updateMany({
+      where: { userId, canvasInstanceUrl, syncError: 'TOKEN_REVOKED' },
+      data: { syncError: null, syncStatus: null, consecutiveSyncFailures: 0 },
     })
 
     logger.info('Canvas token refreshed', { userId, canvasInstanceUrl })

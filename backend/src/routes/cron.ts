@@ -16,6 +16,7 @@ import { Router, Request, Response } from 'express'
 import { timingSafeEqual } from 'crypto'
 import { logger } from '../common/logger'
 import { checkAndSendReminders } from '../services/assignmentReminder.service'
+import { warnExpiringCanvasTokens } from '../services/canvasTokenExpiry.service'
 import { runDailyCheckins } from '../services/agent/autonomousJobScheduler.service'
 
 const router = Router()
@@ -81,6 +82,14 @@ router.get('/assignment-reminders', async (req: Request, res: Response): Promise
       processed: result.processed,
       ranAt: new Date().toISOString(),
     })
+    // Same 10-minute ping: warn students whose Canvas token expires within 3 days.
+    // Kept separate so a failure here never fails the reminders.
+    try {
+      const canvasTokens = await warnExpiringCanvasTokens()
+      if (canvasTokens.warned || canvasTokens.backfilled) logger.info('cron_canvas_token_expiry_ran', canvasTokens)
+    } catch (err) {
+      logger.error('cron_canvas_token_expiry_failed', { error: err instanceof Error ? err.message : String(err) })
+    }
     res.status(200).json({ data: { processed: result.processed } })
   } catch (err) {
     logger.error('cron_assignment_reminders_failed', {

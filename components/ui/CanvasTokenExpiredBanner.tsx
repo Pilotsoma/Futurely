@@ -4,9 +4,39 @@ import { useState, useEffect, useCallback } from 'react'
 import { api, ApiError } from '@/lib/api'
 import type { CanvasConnectionInfo } from '@/lib/api'
 
+const DAY_MS = 86_400_000
+/** How far ahead of expiry the student is told (matches the backend's notification). */
+const WARN_DAYS = 3
+
+/** The token has stopped working: a request was refused, or background sync found it revoked. */
+const isExpired = (c: CanvasConnectionInfo) => c.tokenInvalid || c.syncError === 'TOKEN_REVOKED'
+
+/** Milliseconds until the token expires, or null when unknown. */
+function msLeft(c: CanvasConnectionInfo): number | null {
+  if (!c.tokenExpiresAt) return null
+  const t = new Date(c.tokenExpiresAt).getTime()
+  return Number.isFinite(t) ? t - Date.now() : null
+}
+
+/** "today", "tomorrow" or "in 3 days". */
+function whenText(ms: number): string {
+  const days = Math.floor(ms / DAY_MS)
+  return days <= 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`
+}
+
+/** Hiding the "expires soon" notice lasts for the rest of the day, per token. */
+const snoozeKey = (c: CanvasConnectionInfo) => `ns_canvas_expiry_snooze:${c.canvasInstanceUrl}:${c.tokenExpiresAt ?? ''}`
+function isSnoozed(c: CanvasConnectionInfo): boolean {
+  try { return localStorage.getItem(snoozeKey(c)) === new Date().toDateString() } catch { return false }
+}
+
 export default function CanvasTokenExpiredBanner() {
   const [expiredConnections, setExpiredConnections] = useState<CanvasConnectionInfo[]>([])
   const [current, setCurrent] = useState<CanvasConnectionInfo | null>(null)
+  // Tokens still working but expiring within WARN_DAYS, and the one being renewed early.
+  const [expiringSoon, setExpiringSoon] = useState<CanvasConnectionInfo[]>([])
+  const [renewing, setRenewing] = useState<CanvasConnectionInfo | null>(null)
+  const [, setSnoozeTick] = useState(0)
   const [token, setToken] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -14,8 +44,13 @@ export default function CanvasTokenExpiredBanner() {
   const checkStatus = useCallback(async () => {
     try {
       const status = await api.canvasStatus()
-      const expired = status.connections.filter((c: CanvasConnectionInfo) => c.tokenInvalid)
+      const expired = status.connections.filter(isExpired)
       setExpiredConnections(expired)
+      setExpiringSoon(status.connections.filter(c => {
+        if (isExpired(c)) return false
+        const ms = msLeft(c)
+        return ms !== null && ms > 0 && ms <= WARN_DAYS * DAY_MS
+      }))
     } catch {
       // silently fail — don't interrupt the user
     }
@@ -38,14 +73,18 @@ export default function CanvasTokenExpiredBanner() {
     }
   }, [expiredConnections, current])
 
+  // The token the form is for: an expired one first, else one being renewed early.
+  const target = current ?? renewing
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!current || !token.trim()) return
+    if (!target || !token.trim()) return
     setLoading(true)
     setError(null)
     try {
-      await api.canvasRefreshToken(current.canvasInstanceUrl, token.trim())
+      await api.canvasRefreshToken(target.canvasInstanceUrl, token.trim())
       setToken('')
+      setRenewing(null)
       await checkStatus()
     } catch (err) {
       if (err instanceof ApiError) {
@@ -62,7 +101,42 @@ export default function CanvasTokenExpiredBanner() {
     }
   }
 
-  if (!current) return null
+  if (!target) {
+    const soon = expiringSoon.find(c => !isSnoozed(c))
+    if (!soon) return null
+    const ms = msLeft(soon) ?? 0
+    return (
+      <div role="status" style={{
+        position: 'fixed', right: 20, bottom: 20, zIndex: 9998, maxWidth: 360,
+        background: 'var(--surface)', border: '1px solid var(--border)', borderLeft: '4px solid var(--warning, #F59E0B)',
+        borderRadius: 12, padding: '14px 16px', boxShadow: 'var(--shadow-xl)',
+        display: 'flex', flexDirection: 'column', gap: 10,
+      }}>
+        <div>
+          <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>
+            Canvas token {soon.tokenExpiryEstimated ? 'probably expires' : 'expires'} {whenText(ms)}
+          </p>
+          <p style={{ margin: '4px 0 0', fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+            Make a new one now so {soon.canvasInstanceUrl} keeps syncing.
+            {soon.tokenExpiryEstimated ? ' Canvas did not report the exact date, so this assumes the 30-day maximum.' : ''}
+          </p>
+        </div>
+        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+          <button
+            type="button" className="ns-btn-ghost" style={{ height: 34, padding: '0 12px', fontSize: 13 }}
+            onClick={() => { try { localStorage.setItem(snoozeKey(soon), new Date().toDateString()) } catch { /* storage blocked */ } setSnoozeTick(t => t + 1) }}
+          >Later</button>
+          <button
+            type="button" className="ns-btn-primary" style={{ height: 34, padding: '0 14px', fontSize: 13 }}
+            onClick={() => { setError(null); setToken(''); setRenewing(soon) }}
+          >Renew token</button>
+        </div>
+      </div>
+    )
+  }
+
+  const early = !current
+  const earlyMs = early ? msLeft(target) : null
 
   return (
     <div style={{
@@ -97,15 +171,19 @@ export default function CanvasTokenExpiredBanner() {
             </svg>
           </div>
           <div>
-            <p style={{ margin: 0, fontSize: 16, fontWeight: 700, color: 'var(--text)' }}>Canvas token expired</p>
+            <p style={{ margin: 0, fontSize: 16, fontWeight: 700, color: 'var(--text)' }}>
+              {early ? `Canvas token expires ${earlyMs !== null ? whenText(earlyMs) : 'soon'}` : 'Canvas token expired'}
+            </p>
             <p style={{ margin: 0, fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
-              {current.canvasInstanceUrl}
+              {target.canvasInstanceUrl}
             </p>
           </div>
         </div>
 
         <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-          Your Canvas access token has expired. To continue syncing grades and assignments, generate a new token and paste it below.
+          {early
+            ? 'Make a new Canvas access token and paste it below, so grades and assignments keep syncing without a gap.'
+            : 'Your Canvas access token has expired. To continue syncing grades and assignments, generate a new token and paste it below.'}
         </p>
 
         {/* Instructions */}
@@ -141,6 +219,11 @@ export default function CanvasTokenExpiredBanner() {
           >
             {loading ? 'Verifying…' : 'Update Token'}
           </button>
+          {early ? (
+            <button type="button" className="ns-btn-ghost" style={{ height: 36 }} onClick={() => { setRenewing(null); setError(null) }} disabled={loading}>
+              Not now
+            </button>
+          ) : null}
         </form>
 
         {expiredConnections.length > 1 && (

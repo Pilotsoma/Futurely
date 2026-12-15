@@ -523,6 +523,15 @@ model CanvasConnection {
   syncError               String?
   tokenInvalid            Boolean   @default(false)
   consecutiveSyncFailures Int       @default(0)
+  // When the saved token stops working. Read from Canvas's Access Tokens API when the
+  // token is saved; if Canvas won't say, estimated as 30 days on (Canvas's maximum) and
+  // tokenExpiryEstimated is set. Null when unknown or when the token never expires.
+  tokenExpiresAt          DateTime?
+  tokenExpiryEstimated    Boolean   @default(false)
+  // When the current token was saved; null for connections saved before expiry tracking.
+  tokenSavedAt            DateTime?
+  // When the "expires soon" notification went out for the current token.
+  tokenExpiryNotifiedAt   DateTime?
   createdAt               DateTime  @default(now())
   updatedAt               DateTime  @updatedAt
   user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)

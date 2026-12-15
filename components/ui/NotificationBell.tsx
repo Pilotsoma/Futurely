@@ -203,6 +203,7 @@ export default function NotificationBell({ showToasts = false, collapsed = false
       n.type === 'LIKE' ? { icon: <HeartFilledIcon size={15}/>, iconColor: '#EF4444' } :
       n.type === 'ASSIGNMENT_CREATED' ? { icon: <BooksIcon size={15}/>, iconColor: '#2979FF' } :
       n.type === 'ASSIGNMENT_DUE_SOON' ? { icon: <BooksIcon size={15}/>, iconColor: '#F59E0B' } :
+      n.type === 'CANVAS_TOKEN_EXPIRING' ? { icon: <BooksIcon size={15}/>, iconColor: '#F59E0B' } :
       n.type === 'TEACHER_ASSIGNMENT' ? { icon: <ClipboardIcon size={15}/>, iconColor: '#2979FF' } :
       n.type === 'CLASSROOM_JOINED' ? { icon: <SchoolBuildingIcon size={15}/>, iconColor: '#10B981' } :
       n.type === 'COUNSELOR_LINKED' ? { icon: <HandshakeIcon size={15}/>, iconColor: '#3B82F6' } :
@@ -223,6 +224,9 @@ export default function NotificationBell({ showToasts = false, collapsed = false
         router.push('/my-counselor')
       } else if (n.type === 'GPA_CHECKIN') {
         router.push('/dashboard')
+      } else if (n.type === 'CANVAS_TOKEN_EXPIRING') {
+        // Settings holds the Canvas connection, where a new token is pasted.
+        router.push('/settings')
       } else {
         setProfileUserId(n.fromUserId)
       }
@@ -250,6 +254,7 @@ export default function NotificationBell({ showToasts = false, collapsed = false
     else if (n.type === 'COUNSELOR_RECOMMENDATION_ADDED') body = <>{link(name)} recommended <b>{n.preview ?? 'a course'}</b></>
     else if (n.type === 'ACTION_ITEM_CREATED') body = <>{link(name)} assigned you a task: <b>{n.preview ?? 'Action item'}</b></>
     else if (n.type === 'GPA_CHECKIN') body = n.preview ?? 'Your GPA check-in is ready'
+    else if (n.type === 'CANVAS_TOKEN_EXPIRING') body = n.preview ?? 'Your Canvas token expires soon. Make a new one so Canvas keeps syncing.'
     else body = n.preview ?? 'New notification'
     return { icon, iconColor, handleRowClick, body }
   }

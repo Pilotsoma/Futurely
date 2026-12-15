@@ -343,6 +343,44 @@ export async function verifyCanvasToken(instanceUrl: string, token: string): Pro
 }
 
 /**
+ * When a token expires, from Canvas's Access Tokens API
+ * (GET /api/v1/users/self/tokens/:id). Canvas looks a token up by its short
+ * "token hint" in place of the id, and its docs do not say how the hint is
+ * built, so the likely forms are tried in turn: the first 5 characters after
+ * the "~" (tokens look like "1234~abc..."), then the first 5 of the whole
+ * token. An answer counts only if it describes a token with that hint.
+ *
+ * Returns the expiry; null when Canvas says the token never expires; or
+ * undefined when it could not be read (school blocks the API, unknown hint
+ * format, network). Never throws.
+ */
+export async function fetchCanvasTokenExpiry(instanceUrl: string, token: string): Promise<Date | null | undefined> {
+  const tail = token.includes('~') ? token.slice(token.indexOf('~') + 1) : token
+  const hints = [...new Set([tail.slice(0, 5), token.slice(0, 5)])].filter(h => h.length === 5)
+  for (const hint of hints) {
+    try {
+      const response = await axios.get<{ expires_at?: string | null; token_hint?: string | null }>(
+        `${buildBaseUrl(instanceUrl)}/api/v1/users/self/tokens/${encodeURIComponent(hint)}`,
+        { headers: buildAuthHeaders(token), timeout: 8_000 },
+      )
+      const data = response.data
+      if (!data || typeof data !== 'object' || !('expires_at' in data)) continue
+      const shownHint = (data.token_hint ?? '').replace(/[^A-Za-z0-9~]/g, '')
+      if (shownHint && !token.includes(shownHint)) continue
+      if (data.expires_at == null) return null
+      const at = new Date(data.expires_at)
+      if (Number.isNaN(at.getTime())) continue
+      logger.info('Canvas token expiry read', { instanceUrl })
+      return at
+    } catch {
+      // Try the next hint form.
+    }
+  }
+  logger.info('Canvas token expiry unavailable', { instanceUrl })
+  return undefined
+}
+
+/**
  * Fetch active Canvas courses for the authenticated user.
  */
 export async function fetchCanvasCourses(instanceUrl: string, token: string): Promise<CanvasCourse[]> {

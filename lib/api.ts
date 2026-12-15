@@ -1560,6 +1560,10 @@ export interface CanvasConnectionInfo {
   syncStatus: string | null
   syncError: string | null
   tokenInvalid: boolean
+  /** When the saved token stops working (ISO), or null when unknown or it never expires. */
+  tokenExpiresAt?: string | null
+  /** The expiry is a 30-day estimate because Canvas wouldn't report it. */
+  tokenExpiryEstimated?: boolean
   consecutiveSyncFailures: number
   portalDown: boolean
 }
@@ -2124,7 +2128,7 @@ export interface AppNotification {
   id: number
   userId: number
   fromUserId: number
-  type: 'FOLLOW' | 'LIKE' | 'COMMENT' | 'GIVEAWAY_WIN' | 'TRADE_OFFER' | 'TRADE_ACCEPTED' | 'TRADE_DECLINED' | 'LISTING_SOLD' | 'ASSIGNMENT_CREATED' | 'ASSIGNMENT_DUE_SOON' | 'TEACHER_ASSIGNMENT' | 'CLASSROOM_JOINED' | 'COUNSELOR_LINKED' | 'COUNSELOR_NOTE_ADDED' | 'COUNSELOR_RECOMMENDATION_ADDED' | 'ACTION_ITEM_CREATED' | 'COIN_RECEIVED' | 'GPA_CHECKIN'
+  type: 'FOLLOW' | 'LIKE' | 'COMMENT' | 'GIVEAWAY_WIN' | 'TRADE_OFFER' | 'TRADE_ACCEPTED' | 'TRADE_DECLINED' | 'LISTING_SOLD' | 'ASSIGNMENT_CREATED' | 'ASSIGNMENT_DUE_SOON' | 'TEACHER_ASSIGNMENT' | 'CLASSROOM_JOINED' | 'COUNSELOR_LINKED' | 'COUNSELOR_NOTE_ADDED' | 'COUNSELOR_RECOMMENDATION_ADDED' | 'ACTION_ITEM_CREATED' | 'COIN_RECEIVED' | 'GPA_CHECKIN' | 'CANVAS_TOKEN_EXPIRING'
   postId: number | null
   preview: string | null
   read: boolean

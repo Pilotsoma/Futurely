@@ -317,6 +317,13 @@ const DATA_REPAIRS: string[] = [
   `ALTER TABLE "Profile"
     ADD COLUMN IF NOT EXISTS "courseLevelOverrides" JSONB`,
 
+  // ── Canvas token expiry tracking ─────────────────────────────────────────
+  `ALTER TABLE "CanvasConnection"
+    ADD COLUMN IF NOT EXISTS "tokenExpiresAt"        TIMESTAMP(3),
+    ADD COLUMN IF NOT EXISTS "tokenExpiryEstimated"  BOOLEAN NOT NULL DEFAULT false,
+    ADD COLUMN IF NOT EXISTS "tokenSavedAt"          TIMESTAMP(3),
+    ADD COLUMN IF NOT EXISTS "tokenExpiryNotifiedAt" TIMESTAMP(3)`,
+
   // ── Hand-set category weights for a class's What if card ─────────────────
   `ALTER TABLE "Profile"
     ADD COLUMN IF NOT EXISTS "categoryWeightOverrides" JSONB`,
@@ -371,6 +378,8 @@ export function ensureSchema(): Promise<void> {
       // Hand-set course levels for the GPA what-if — probe added 2026-12-13
       await prisma.$queryRawUnsafe(`SELECT "courseLevelOverrides" FROM "Profile" LIMIT 0`)
       // Hand-set category weights — probe added 2026-12-14
+      // Canvas token expiry tracking — probe added 2026-12-14
+      await prisma.$queryRawUnsafe(`SELECT "tokenExpiresAt", "tokenExpiryEstimated", "tokenSavedAt", "tokenExpiryNotifiedAt" FROM "CanvasConnection" LIMIT 0`)
       await prisma.$queryRawUnsafe(`SELECT "categoryWeightOverrides" FROM "Profile" LIMIT 0`)
       // Canvas assignments with no due date — probe added 2026-12-14
       await prisma.$queryRawUnsafe(`SELECT "noDueDate" FROM "Assignment" LIMIT 0`)
