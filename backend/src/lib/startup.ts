@@ -317,6 +317,10 @@ const DATA_REPAIRS: string[] = [
   `ALTER TABLE "Profile"
     ADD COLUMN IF NOT EXISTS "courseLevelOverrides" JSONB`,
 
+  // ── Hand-set category weights for a class's What if card ─────────────────
+  `ALTER TABLE "Profile"
+    ADD COLUMN IF NOT EXISTS "categoryWeightOverrides" JSONB`,
+
   // ── Canvas assignments with no due date ─────────────────────────────────
   `ALTER TABLE "Assignment"
     ADD COLUMN IF NOT EXISTS "noDueDate" BOOLEAN NOT NULL DEFAULT false`,
@@ -366,6 +370,8 @@ export function ensureSchema(): Promise<void> {
       await prisma.$queryRawUnsafe(`SELECT 1 FROM "AiChatFeedback" LIMIT 0`)
       // Hand-set course levels for the GPA what-if — probe added 2026-12-13
       await prisma.$queryRawUnsafe(`SELECT "courseLevelOverrides" FROM "Profile" LIMIT 0`)
+      // Hand-set category weights — probe added 2026-12-14
+      await prisma.$queryRawUnsafe(`SELECT "categoryWeightOverrides" FROM "Profile" LIMIT 0`)
       // Canvas assignments with no due date — probe added 2026-12-14
       await prisma.$queryRawUnsafe(`SELECT "noDueDate" FROM "Assignment" LIMIT 0`)
       // Google Calendar / Tasks integration — probe added 2026-12-14

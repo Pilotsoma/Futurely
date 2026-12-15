@@ -29,12 +29,14 @@ interface Props {
   /** The tries, owned by the class row so the assignment list can add and show them too. */
   hyps: Hyp[]
   setHyps: React.Dispatch<React.SetStateAction<Hyp[]>>
-  /** Category weights being tried, owned by the class so its grade makeup and list show them too. */
+  /** Category weights the student set, owned by the class so its grade makeup and list show them too. Saved to their account. */
   weightTry: WeightTry
   setWeightTry: (w: WeightTry) => void
+  /** The last save of the weights failed. */
+  weightSaveFailed?: boolean
 }
 
-/** Weights (0 to 1) the student is trying instead of the portal's, keyed by catKey. */
+/** Weights (0 to 1) the student set instead of the portal's, keyed by catKey. */
 export type WeightTry = Record<string, number>
 
 export interface Hyp {
@@ -76,7 +78,7 @@ const trend = (d: number) => (d > 0 ? 'cl-up' : d < 0 ? 'cl-dn' : '')
  * (or a new one), or change a grade that is already in, and see the class
  * average, and the cumulative GPA, move.
  */
-export default function ClassWhatIf({ courseName, average, assignments, categoryWeights, semester, savedLevels, hyps, setHyps, weightTry, setWeightTry }: Props) {
+export default function ClassWhatIf({ courseName, average, assignments, categoryWeights, semester, savedLevels, hyps, setHyps, weightTry, setWeightTry, weightSaveFailed }: Props) {
   const { info } = useClasses()
   const uid = useId()
   const upcoming = useMemo(
@@ -250,9 +252,14 @@ export default function ClassWhatIf({ courseName, average, assignments, category
           )
         })}
         {triedWeights.length > 0 ? (
-          <button type="button" className="t7-btn sm" onClick={resetWeights}>Reset</button>
+          <button type="button" className="t7-btn sm" onClick={resetWeights} title="Go back to the portal's weights">Reset</button>
         ) : null}
       </div>
+      {weightSaveFailed ? (
+        <p className="cl-wi-fn" role="alert">Could not save these weights. Change one again to retry.</p>
+      ) : triedWeights.length > 0 ? (
+        <p className="cl-wi-fn">Saved for this class until you change it.</p>
+      ) : null}
       {triedWeights.length > 0 && weightSum !== null && weightSum !== 100 ? (
         <p className="cl-wi-fn">These add up to {weightSum}%, so each category counts in proportion to its share.</p>
       ) : null}

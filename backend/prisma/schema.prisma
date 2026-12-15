@@ -188,6 +188,8 @@ model Profile {
   lastGpaCheckinUnweighted Float?
   // Course levels the student set by hand in the GPA what-if: { [courseName]: "Regular" | "Pre-AP" | "AP" | "Dual Credit" }.
   courseLevelOverrides     Json?
+  // Category weights the student set by hand in a class's What if card: { [courseName]: { [category]: 0..1 } }.
+  categoryWeightOverrides  Json?
   user           User    @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 

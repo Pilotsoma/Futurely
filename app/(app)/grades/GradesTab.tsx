@@ -442,8 +442,24 @@ export default function GradesTab() {
   const [savedLevels, setSavedLevels] = useState<Record<string, CourseLevel>>({})
   // What-if tries per class, shared by its assignment list and its "What if I score…" card.
   const [tries, setTries] = useState<Record<number, Hyp[]>>({})
-  // Category weights being tried per class, shared the same way.
-  const [weightTries, setWeightTries] = useState<Record<number, WeightTry>>({})
+  // Category weights the student set per class, by course name. Saved to their account
+  // (a moment after the last change) and kept across grading periods and sign-ins.
+  const [savedWeights, setSavedWeights] = useState<Record<string, WeightTry>>({})
+  const savedWeightsRef = useRef<Record<string, WeightTry>>({})
+  const weightSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [weightSaveFailed, setWeightSaveFailed] = useState(false)
+  function setWeightsFor(courseName: string, w: WeightTry) {
+    const next = { ...savedWeightsRef.current }
+    if (Object.keys(w).length) next[courseName] = w
+    else delete next[courseName]
+    savedWeightsRef.current = next
+    setSavedWeights(next)
+    setWeightSaveFailed(false)
+    if (weightSaveTimer.current) clearTimeout(weightSaveTimer.current)
+    weightSaveTimer.current = setTimeout(() => {
+      api.saveCategoryWeights(savedWeightsRef.current).catch(() => setWeightSaveFailed(true))
+    }, 600)
+  }
   const settersFor = (i: number): React.Dispatch<React.SetStateAction<Hyp[]>> =>
     action => setTries(prev => ({ ...prev, [i]: typeof action === 'function' ? action(prev[i] ?? []) : action }))
   const courses = useMemo(() => withSchedule(rawCourses, schedule), [rawCourses, schedule])
@@ -471,6 +487,20 @@ export default function GradesTab() {
     let alive = true
     api.portalSchedule()
       .then(r => { if (alive) setSchedule(r.schedule ?? []) })
+      .catch(() => { /* optional */ })
+    return () => { alive = false }
+  }, [])
+
+  // Category weights the student set before; without them each class uses the portal's.
+  useEffect(() => {
+    let alive = true
+    api.categoryWeights()
+      .then(r => {
+        // A change made before this answered wins over what was saved.
+        if (!alive || weightSaveTimer.current) return
+        savedWeightsRef.current = r.weights ?? {}
+        setSavedWeights(savedWeightsRef.current)
+      })
       .catch(() => { /* optional */ })
     return () => { alive = false }
   }, [])
@@ -524,7 +554,6 @@ export default function GradesTab() {
     loadPeriod(p)
     setActive(0)
     setTries({})
-    setWeightTries({})
   }
 
   const rows: Row[] = useMemo(() => courses.map(c => {
@@ -573,7 +602,7 @@ export default function GradesTab() {
   }
 
   function detail(r: Row, i: number) {
-    const weightTry = weightTries[i] ?? {}
+    const weightTry = savedWeights[r.c.name] ?? {}
     const tried = Object.keys(weightTry).length > 0
     // The class as the student is trying it: the makeup bar and the list show the tried weights.
     const c = tried ? withWeightTry(r.c, weightTry) : r.c
@@ -639,7 +668,8 @@ export default function GradesTab() {
               hyps={hyps}
               setHyps={setHyps}
               weightTry={weightTry}
-              setWeightTry={w => setWeightTries(prev => ({ ...prev, [i]: w }))}
+              setWeightTry={w => setWeightsFor(r.c.name, w)}
+              weightSaveFailed={weightSaveFailed}
             />
             <AiOnly>
               <div className="cg-ask">

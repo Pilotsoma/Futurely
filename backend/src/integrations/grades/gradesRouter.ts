@@ -1364,6 +1364,55 @@ router.put('/course-levels', asyncHandler(async (req: AuthRequest, res: Response
   res.json({ data: { levels } })
 }))
 
+// Category weights a student set by hand in a class's What if card, for a class
+// whose portal weights are missing or wrong. Keyed by course name, then category;
+// saved on the account like course levels.
+const categoryWeightsSchema = z.object({
+  weights: z.record(
+    z.string().trim().min(1).max(200),
+    z.record(z.string().trim().min(1).max(100), z.number().min(0).max(1))
+      .refine(r => Object.keys(r).length <= 20, 'Too many categories'),
+  ).refine(r => Object.keys(r).length <= 100, 'Too many courses'),
+})
+
+function readCategoryWeights(raw: unknown): Record<string, Record<string, number>> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
+  const out: Record<string, Record<string, number>> = {}
+  for (const [course, cats] of Object.entries(raw as Record<string, unknown>)) {
+    if (!cats || typeof cats !== 'object' || Array.isArray(cats)) continue
+    const clean: Record<string, number> = {}
+    for (const [cat, w] of Object.entries(cats as Record<string, unknown>)) {
+      if (typeof w === 'number' && Number.isFinite(w) && w >= 0 && w <= 1) clean[cat] = w
+    }
+    if (Object.keys(clean).length) out[course] = clean
+  }
+  return out
+}
+
+router.get('/category-weights', asyncHandler(async (req: AuthRequest, res: Response): Promise<void> => {
+  const profile = await prisma.profile.findUnique({
+    where: { userId: req.userId! },
+    select: { categoryWeightOverrides: true },
+  })
+  res.json({ data: { weights: readCategoryWeights(profile?.categoryWeightOverrides) } })
+}))
+
+router.put('/category-weights', asyncHandler(async (req: AuthRequest, res: Response): Promise<void> => {
+  const parsed = categoryWeightsSchema.safeParse(req.body)
+  if (!parsed.success) {
+    res.status(400).json({ data: null, error: { code: 'VALIDATION_ERROR', message: 'Invalid category weights' } })
+    return
+  }
+  // Drop classes with nothing set, so clearing a class's weights removes it.
+  const weights = Object.fromEntries(Object.entries(parsed.data.weights).filter(([, cats]) => Object.keys(cats).length > 0))
+  await prisma.profile.upsert({
+    where: { userId: req.userId! },
+    update: { categoryWeightOverrides: weights },
+    create: { userId: req.userId!, categoryWeightOverrides: weights },
+  })
+  res.json({ data: { weights } })
+}))
+
 router.get('/report-card', asyncHandler(async (req: AuthRequest, res: Response): Promise<void> => {
   const entry = await resolveSession(req.userId!, res)
   if (!entry) return

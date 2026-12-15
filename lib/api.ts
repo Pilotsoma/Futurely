@@ -561,6 +561,15 @@ export const api = {
       body: JSON.stringify({ levels }),
     }),
 
+  // Category weights the student set in a class's What if card: { [courseName]: { [category]: 0..1 } }.
+  categoryWeights: () =>
+    request<{ weights: Record<string, Record<string, number>> }>('/api/integrations/grades/category-weights'),
+  saveCategoryWeights: (weights: Record<string, Record<string, number>>) =>
+    request<{ weights: Record<string, Record<string, number>> }>('/api/integrations/grades/category-weights', {
+      method: 'PUT',
+      body: JSON.stringify({ weights }),
+    }),
+
   portalProgressReport: (date?: string) =>
     request<{
       availableDates: string[]
