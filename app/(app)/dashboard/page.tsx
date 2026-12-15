@@ -386,6 +386,13 @@ export default function DashboardPage() {
     const dueToday = open.filter(a => sameDay(dueOf(a), now))
     const dueWeek = open.filter(inWeek)
     const rows = data.assignments.filter(a => inWeek(a) && (!a.completed || touched.has(a.id))).sort(order)
+    // Not done and due in the last 7 days: listed first under "Overdue". Older ones stay
+    // out of the list (they still count in Pending). One ticked off here stays until reload.
+    const overdueStart = addDays(todayStart, -7)
+    const overdueRows = data.assignments.filter(a => {
+      const d = dueOf(a)
+      return d >= overdueStart && d < todayStart && (!a.completed || touched.has(a.id))
+    }).sort(order)
     const days = Array.from({ length: 7 }, (_, i) => {
       const date = addDays(todayStart, i)
       return { date, items: dueWeek.filter(a => sameDay(dueOf(a), date)) }
@@ -396,6 +403,8 @@ export default function DashboardPage() {
       dueToday,
       dueWeek,
       rows,
+      overdueRows,
+      listRows: [...overdueRows, ...rows],
       days,
       overdue: open.filter(a => dueOf(a) < todayStart).length,
       later: open.filter(a => dueOf(a) >= weekEnd).length,
@@ -586,8 +595,16 @@ export default function DashboardPage() {
     ? addDays(startOfDay(now), -(streakMilestone.days - 1)).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
     : ''
 
+  // When an overdue task was due: yesterday, a weekday, or the date when a week back
+  // would name today's weekday.
+  const lateLabel = (d: Date): string => {
+    const back = Math.round((view.todayStart.getTime() - startOfDay(d).getTime()) / 86_400_000)
+    if (back <= 1) return 'Due yesterday'
+    return `Due ${d.toLocaleDateString('en-US', back < 7 ? { weekday: 'short' } : { month: 'short', day: 'numeric' })}`
+  }
+
   let lastDay = ''
-  const hiddenRows = Math.max(0, view.rows.length - SHOWN_ROWS)
+  const hiddenRows = Math.max(0, view.listRows.length - SHOWN_ROWS)
 
   return (
     <div className="t7-stack td-page">
@@ -779,15 +796,18 @@ export default function DashboardPage() {
           )}
           {toggleError && <p className="td-err" role="alert">{toggleError}</p>}
 
-          {view.rows.length === 0 ? (
+          {view.listRows.length === 0 ? (
             <p className="td-note">
               Nothing due this week. <Link href="/planner">Open Plan</Link> to add a task or look ahead.
             </p>
           ) : (
-            view.rows.slice(0, SHOWN_ROWS).map(a => {
+            view.listRows.slice(0, SHOWN_ROWS).map(a => {
               const d = dueOf(a)
               const isToday = sameDay(d, now)
-              const heading = !isToday && dayHeading(d) !== lastDay ? dayHeading(d) : ''
+              const late = d < view.todayStart
+              // Today's rows go without a heading, unless overdue rows sit above them.
+              const group = late ? 'Overdue' : isToday ? (view.overdueRows.length ? 'Today' : '') : dayHeading(d)
+              const heading = group && group !== lastDay ? group : ''
               if (heading) lastDay = heading
               const detail = detailFor(a)
               return (
@@ -807,7 +827,9 @@ export default function DashboardPage() {
                       <div className="td-t">{a.title}</div>
                       <div className="td-s">{a.subject}{detail ? ` · ${detail}` : ''}</div>
                     </div>
-                    <div className={`td-w${isToday && !a.completed ? ' now' : ''}`}>{isToday ? timeLabel(d) : ''}</div>
+                    <div className={`td-w${(isToday || late) && !a.completed ? ' now' : ''}`}>
+                      {late ? lateLabel(d) : isToday ? timeLabel(d) : ''}
+                    </div>
                   </div>
                 </React.Fragment>
               )
