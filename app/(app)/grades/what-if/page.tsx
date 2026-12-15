@@ -123,7 +123,9 @@ export default function WhatIfGpaPage() {
           originalAverage: original,
           projected: original > 0 ? String(original) : '',
         }
-      }))
+      })
+        // Classes with no average go last; the rest keep the portal's order (sort is stable).
+        .sort((a, b) => Number(a.originalAverage <= 0) - Number(b.originalAverage <= 0)))
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load data')
     } finally {

@@ -566,7 +566,11 @@ export default function GradesTab() {
       next: nextDueText(c),
       ...splitAssignments(c),
     }
-  }), [courses])
+  })
+    // Classes with no grade (study hall, a class not graded yet) go last; the rest keep the portal's order.
+    .map((r, k) => ({ r, k }))
+    .sort((p, q) => Number(!Number.isFinite(p.r.avg)) - Number(!Number.isFinite(q.r.avg)) || p.k - q.k)
+    .map(x => x.r), [courses])
 
   if (loading) return <ClSkeleton rows={7} label="Opening grades" />
 

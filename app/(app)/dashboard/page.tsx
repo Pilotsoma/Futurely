@@ -494,6 +494,12 @@ export default function DashboardPage() {
     ? `Now: ${stripText(nowItem)}.${nextItem ? ` Next: ${stripText(nextItem)}.` : ''} Open Plan`
     : 'Nothing due today. Open Plan'
 
+  // Classes with a grade first, by period; classes with no grade (study hall, not graded yet) last.
+  const byGradeThenPeriod = (a: ClassRow, b: ClassRow) =>
+    Number(a.avg == null || !Number.isFinite(a.avg)) - Number(b.avg == null || !Number.isFinite(b.avg))
+    || (parseInt(a.period, 10) || 99) - (parseInt(b.period, 10) || 99)
+    || a.name.localeCompare(b.name)
+
   // Per-class "next due": Futurely assignments first, the school portal's upcoming list second.
   const classRows: ClassRow[] = (() => {
     if (portalCourses && portalCourses.length > 0) {
@@ -501,13 +507,13 @@ export default function DashboardPage() {
       return portalCourses
         .filter(c => { const k = `${normName(c.name)}|${c.period}`; if (seen.has(k)) return false; seen.add(k); return true })
         .map(c => ({ key: c.id, name: c.name, teacher: c.teacher, period: c.period, avg: c.average, letter: c.letterGrade, upcoming: c.upcomingAssignments ?? [] }))
-        .sort((a, b) => (parseInt(a.period, 10) || 99) - (parseInt(b.period, 10) || 99) || a.name.localeCompare(b.name))
+        .sort(byGradeThenPeriod)
     }
     const semKey = `${now.getFullYear()}-${now.getMonth() >= 7 ? 'FA' : 'SP'}`
     const current = data.courses.filter(c => c.semester === semKey)
     return (current.length > 0 ? current : data.courses)
       .map(c => ({ key: String(c.id), name: c.name, teacher: c.teacher, period: String(c.period), avg: c.grade ? c.grade.percentage : null, letter: c.grade ? c.grade.letterGrade : null, upcoming: [] }))
-      .sort((a, b) => (parseInt(a.period, 10) || 99) - (parseInt(b.period, 10) || 99) || a.name.localeCompare(b.name))
+      .sort(byGradeThenPeriod)
   })()
 
   const nextDueFor = (c: ClassRow): string => {
