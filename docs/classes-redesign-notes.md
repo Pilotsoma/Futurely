@@ -13,6 +13,18 @@
 - Pre-AP is detected separately from AP and shown as "Pre-AP English I", but it uses the same weight as AP (A = 5.0). Change the Pre-AP row in gpa-math.ts if the district weights it lower.
 - Raw-name tooltip only when the portal name differs from the cleaned one; the shared tooltip replaces title= (Phase 3).
 
+**Sky: one implementation**
+- The sky lives only in this worktree (classes-redesign, served on 3002): app/(app)/sky/ (SkyHeader.tsx, photos.ts, sky.css). Don't build or change a sky anywhere else, including the main checkout's dashboard files. The main checkout's Today sky experiment was reverted on 2026-12-16.
+
+**Sky: text contrast (rule)**
+- Never put a local scrim behind text over the sky photo: no patches, panels, ellipses or other shapes, in any theme. They show as a visible edge.
+- To get contrast, use these in order:
+  a. A uniform exposure change on the whole photo, set per photo in sky/photos.ts (`dim`).
+  b. A full-width, top-to-bottom gradient with no visible edge.
+  c. Moving the text block up into the smoother sky above the horizon.
+  d. A very subtle text-shadow (at most `0 1px 3px`, low opacity) on one item.
+- Text color per photo (`tone`, ink or cream) is whichever needs the least adjustment. Measure it on the photo's pixels behind the header and nav text, on desktop and phone, to 4.5:1.
+
 **Gotchas**
 - AppShell wraps each page in a motion.div keyed by pathname, so the Classes tab row remounts on every tab change. A sliding underline needs a change outside Classes: ask the user first. The fallback is a fixed underline plus a content crossfade.
 - A CSS syntax error makes Turbopack keep serving the last good stylesheet, and the open tab stays stale (Safari especially) even after the fix. Parse-check classes.css with postcss before writing it; after any error, restart 3002 and open a new tab.

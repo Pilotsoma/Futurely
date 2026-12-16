@@ -15,7 +15,12 @@ import { EVENING_START_HOUR, MORNING_START_HOUR, NIGHT_START_HOUR } from '@/lib/
  *   tone     the header and nav text over it: 'ink' (dark) or 'cream' (light).
  *   dim      an even exposure cut over the whole photo, [top, bottom] of the strip as black
  *            opacity: no shapes, at most a soft top-to-bottom ramp. The least that keeps the
- *            header and nav text at 4.5:1 (3:1 for the greeting), phone and desktop.
+ *            header and nav text at 4.5:1 (3:1 for the greeting), phone and desktop, measured on
+ *            the photo's pixels behind the text (1st/99th percentile per row). This is the only
+ *            contrast aid: no local scrims behind text (docs/classes-redesign-notes.md).
+ *            tone is whichever of ink or cream needs the smaller dim: dawn and day pass with
+ *            ink as they are; dusk and night need less for cream (0.44 and 0.42 on average)
+ *            than for ink (a 0.41 and 0.55 white wash).
  *
  * Files, in SKY_BASE, all made from <key>.jpg (the 3200px source, also the fallback). They are
  * cached for a year as immutable (vercel.json, /sky/v*), so after changing any of them, move
@@ -34,8 +39,8 @@ export type SkyPhoto = { horizon: number; focusX: number; tone: 'ink' | 'cream';
 export const SKY_PHOTOS: Record<SkyKey, SkyPhoto> = {
   dawn: { horizon: 0.3388, focusX: 0.5, tone: 'ink', dim: [0, 0] },
   day: { horizon: 0.3396, focusX: 0.5, tone: 'ink', dim: [0, 0] },
-  dusk: { horizon: 0.3386, focusX: 0.62, tone: 'cream', dim: [0.55, 0.35] },
-  night: { horizon: 0.3391, focusX: 0.5, tone: 'cream', dim: [0, 0] },
+  dusk: { horizon: 0.3386, focusX: 0.62, tone: 'cream', dim: [0.58, 0.3] },
+  night: { horizon: 0.3391, focusX: 0.5, tone: 'cream', dim: [0.58, 0.26] },
 }
 
 export const SKY_KEYS = Object.keys(SKY_PHOTOS) as SkyKey[]
@@ -55,11 +60,14 @@ export const SKY_PHONE_SIZES = '900px'
 export const skySrcSet = (k: SkyKey, part: '' | '-sea', ext: 'avif' | 'webp', widths: readonly number[] = SKY_WIDTHS) =>
   widths.map(w => `${SKY_BASE}/${k}${part}-${w}.${ext} ${w}w`).join(', ')
 
-/** The time of day, on the same hours as the greeting and daypart.ts. */
+/** Dawn is early morning only: from this hour the light theme shows day (11 AM is day). */
+export const DAY_START_HOUR = 10
+
+/** The time of day: night and dusk on the greeting's hours (lib/theme.ts), dawn until DAY_START_HOUR. */
 export function daypartOfHour(hour: number): SkyDaypart {
   if (hour >= NIGHT_START_HOUR || hour < MORNING_START_HOUR) return 'night'
   if (hour >= EVENING_START_HOUR) return 'dusk'
-  return hour < 12 ? 'dawn' : 'day'
+  return hour < DAY_START_HOUR ? 'dawn' : 'day'
 }
 
 /** Light theme: dawn, and day at midday. Navy: dusk in the evening, night otherwise. */
@@ -70,7 +78,9 @@ export function photoFor(dp: SkyDaypart, dark: boolean): SkyKey {
 
 /**
  * Dev only: ?daypart=dawn|day|dusk|night previews that time of day, as the current theme shows
- * it. Kept for the tab, so it survives moving between Today and Classes; ?daypart=auto clears it.
+ * it, for as long as the parameter is in the URL: a page without it (or ?daypart=auto) always
+ * shows the real time of day. Nothing is stored, so a preview can't leak into the normal view;
+ * SKY_OVERRIDE_KEY is only cleared, for tabs that still hold one from the older stored preview.
  */
 export const SKY_OVERRIDE_KEY = 'ns_sky_preview'
 export const SKY_DEV = process.env.NODE_ENV !== 'production'
@@ -79,11 +89,9 @@ const DAYPARTS: readonly string[] = ['dawn', 'day', 'dusk', 'night']
 export function skyOverride(): SkyDaypart | null {
   if (!SKY_DEV) return null
   try {
+    sessionStorage.removeItem(SKY_OVERRIDE_KEY)
     const q = new URLSearchParams(window.location.search).get('daypart')
-    if (q === 'auto') sessionStorage.removeItem(SKY_OVERRIDE_KEY)
-    else if (q && DAYPARTS.includes(q)) sessionStorage.setItem(SKY_OVERRIDE_KEY, q)
-    const k = sessionStorage.getItem(SKY_OVERRIDE_KEY)
-    return k && DAYPARTS.includes(k) ? (k as SkyDaypart) : null
+    return q && DAYPARTS.includes(q) ? (q as SkyDaypart) : null
   } catch { return null }
 }
 
@@ -107,14 +115,13 @@ export function applySky(k: SkyKey): void {
 export function skyBootScript(): string {
   const tones = JSON.stringify(Object.fromEntries(SKY_KEYS.map(k => [k, SKY_PHOTOS[k].tone])))
   const dev = SKY_DEV
-    ? `var q=new URLSearchParams(location.search).get('daypart'),P=${JSON.stringify(DAYPARTS)};` +
-      `if(q==='auto')sessionStorage.removeItem('${SKY_OVERRIDE_KEY}');else if(P.indexOf(q)>=0)sessionStorage.setItem('${SKY_OVERRIDE_KEY}',q);` +
-      `var o=sessionStorage.getItem('${SKY_OVERRIDE_KEY}');if(P.indexOf(o)>=0)p=o;`
+    ? `sessionStorage.removeItem('${SKY_OVERRIDE_KEY}');var q=new URLSearchParams(location.search).get('daypart');` +
+      `if(${JSON.stringify(DAYPARTS)}.indexOf(q)>=0)p=q;`
     : ''
   return (
     `(function(){try{var t=${tones},d=document.documentElement,h=new Date().getHours(),` +
     `dk=d.getAttribute('data-theme')==='dark',` +
-    `p=(h>=${NIGHT_START_HOUR}||h<${MORNING_START_HOUR})?'night':h>=${EVENING_START_HOUR}?'dusk':h<12?'dawn':'day';` +
+    `p=(h>=${NIGHT_START_HOUR}||h<${MORNING_START_HOUR})?'night':h>=${EVENING_START_HOUR}?'dusk':h<${DAY_START_HOUR}?'dawn':'day';` +
     dev +
     `var k=dk?(p==='dusk'?'dusk':'night'):(p==='day'?'day':'dawn');` +
     `d.setAttribute('data-sky',k);d.setAttribute('data-sky-tone',t[k]);` +
