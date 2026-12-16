@@ -1,0 +1,130 @@
+/* ── Sky header ───────────────────────────────────────────────────────────────
+   A real photo for the time of day and theme as a strip (SkyHeader.tsx; Today, and the compact
+   variant on Classes): it starts at the top of the page, behind the nav (--td-pull is the nav's
+   height, set by SkyHeader), and has faded into the page by the time the cards start.
+   Same layers as the sign-up art panel (app/login/login.css), slower and subtler: a still sky
+   with a 40s push-in, and a cloud sea below the horizon drifting over 70s.
+
+   Built to stay on the compositor: only transform and opacity animate, each on its own layer
+   (the scene, the sea, the sea's bob, a fading-in photo); nothing that moves is masked or
+   filtered (the sea's sky is cut away in its file, photos.ts; the fade into the page is a still
+   gradient of the page color laid over the photo); the files are sized to the strip
+   (SKY_SIZES); and the drift stops while the strip is off-screen or the tab hidden. */
+.td-sky {
+  /* The horizon sits just under the nav, so most of the strip is the cloud sea and its texture.
+     Every photo pins its own horizon (photos.ts, --ph-hz) to this line. */
+  --hz: calc(var(--td-pull, 0px) + var(--td-sky-h) * 0.1);
+  /* The fade into the page: long and eased at both ends, so there is no edge to see. */
+  --f: var(--td-sky-fade, 160px);
+  position: absolute; z-index: 0; left: 0; right: 0;
+  top: calc(-1 * var(--td-pull, 0px));
+  /* Down to where the cards start (the header's bottom, measured by SkyHeader into --td-head,
+     plus the page's gap): the fade is over by then. */
+  height: calc(var(--td-pull, 0px) + var(--td-head, var(--td-sky-h)) + var(--td-gap, 24px));
+  overflow: hidden; pointer-events: none;
+  animation: td-sky-in 1.2s var(--td-ease-in) both;
+}
+.td-sky-scene { position: absolute; inset: 0; transform-origin: 50% var(--hz); will-change: transform; animation: td-sky-push 40s ease-in-out infinite alternate; }
+/* One photo. A new one (the time of day or theme changed while the page was open) fades in on top. */
+.td-sky-ph { position: absolute; inset: 0; }
+.td-sky-ph.in { will-change: opacity; animation: td-sky-x 2s ease-in-out both; }
+/* The photo, the strip's width (at least 1100px; 900px on phones, so they see a crop around
+   its focal point, --ph-fx), with its horizon (--ph-hz) on --hz. */
+.td-sky-img {
+  --w: max(100%, 1100px);
+  position: absolute; top: var(--hz);
+  left: clamp(calc(100% - var(--w)), calc(50% - var(--ph-fx, .5) * var(--w)), 0px);
+  width: var(--w); height: auto; max-width: none;
+  transform: translateY(calc(var(--ph-hz, .34) * -100%));
+}
+/* The cloud sea: the photo's lower part again (its own file, the sky already cut away), in a
+   box 24% wider than the strip so its edges never show, lined up with the photo under it and
+   drifting: sideways on the box, a slow bob on the box inside it. */
+.td-sky-sea, .td-sky-sea-y { position: absolute; will-change: transform; }
+.td-sky-sea { inset: 0 -12%; animation: td-sea-x 70s ease-in-out infinite; animation-delay: var(--td-sky-t, 0s); }
+.td-sky-sea-y { inset: 0; animation: td-sea-y 16s ease-in-out infinite; animation-delay: var(--td-sky-t, 0s); }
+.td-sky-img.sea {
+  --sw: calc(100% / 1.24); /* the strip's width, in the sea's box */
+  --w: max(var(--sw), 1100px);
+  left: calc((100% - var(--sw)) / 2 + clamp(calc(var(--sw) - var(--w)), calc(var(--sw) / 2 - var(--ph-fx, .5) * var(--w)), 0px));
+  transform: translateY(calc(var(--ph-shz, .036) * -100%)) scale(1.12);
+  transform-origin: 50% calc(var(--ph-shz, .036) * 100%);
+}
+/* Dusk and night: the whole photo evenly darker, at most a soft ramp from top to bottom
+   (photos.ts, dim). No shapes, so no dark patches behind the text. */
+.td-sky-dim {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, var(--ph-dim0, 0)), rgba(0, 0, 0, var(--ph-dim1, 0)));
+}
+.td-sky-ph:is([data-sky="dawn"], [data-sky="day"]) .td-sky-dim { display: none; }
+/* Into the page's color over the last --f px: 1 - smoothstep, so it starts and ends without an edge. */
+.td-sky-fade {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg,
+    transparent calc(100% - var(--f)),
+    color-mix(in srgb, var(--td-bg) 3%, transparent) calc(100% - var(--f) * .9),
+    color-mix(in srgb, var(--td-bg) 10%, transparent) calc(100% - var(--f) * .8),
+    color-mix(in srgb, var(--td-bg) 22%, transparent) calc(100% - var(--f) * .7),
+    color-mix(in srgb, var(--td-bg) 35%, transparent) calc(100% - var(--f) * .6),
+    color-mix(in srgb, var(--td-bg) 50%, transparent) calc(100% - var(--f) * .5),
+    color-mix(in srgb, var(--td-bg) 65%, transparent) calc(100% - var(--f) * .4),
+    color-mix(in srgb, var(--td-bg) 78%, transparent) calc(100% - var(--f) * .3),
+    color-mix(in srgb, var(--td-bg) 90%, transparent) calc(100% - var(--f) * .2),
+    color-mix(in srgb, var(--td-bg) 97%, transparent) calc(100% - var(--f) * .1),
+    var(--td-bg) 100%);
+}
+
+@keyframes td-sky-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes td-sky-x { from { opacity: 0; } to { opacity: 1; } }
+@keyframes td-sky-push { from { transform: scale(1); } to { transform: scale(1.05); } }
+@keyframes td-sea-x { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-6%); } }
+@keyframes td-sea-y { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+.td-sky[data-paused] *, .td-sky[data-paused] { animation-play-state: paused; }
+
+/* Reduced motion: still, and a new photo simply replaces the old one. */
+@media (prefers-reduced-motion: reduce) {
+  .td-sky, .td-sky-scene, .td-sky-sea, .td-sky-sea-y, .td-sky-ph.in { animation: none; }
+}
+html.reduce-motion :is(.td-sky, .td-sky-scene, .td-sky-sea, .td-sky-sea-y, .td-sky-ph.in) { animation: none; }
+
+/* ── Text over the photo ──────────────────────────────────────────────────────
+   The header takes the photo's tone (photos.ts, data-sky-tone on <html>): ink over dawn and
+   day (the light theme), cream over dusk and night (Navy). The pill flips with it. Each page
+   puts these on its own header: .td-hello on Today, .cl-ph on Classes. */
+html[data-sky-tone="ink"] :is(.td-hello, .td-hello-sk, .cl-page > .cl-ph) {
+  --td-ink: #12141A; --td-ink-soft: #262A33; --td-grey: #262A33;
+  --td-peri: #1F2A66; --td-on-ink: #F4F1EA;
+  --td-line-strong: rgba(18, 20, 26, 0.22); --td-tint: rgba(18, 20, 26, 0.04); --td-tint-2: rgba(18, 20, 26, 0.07);
+}
+html[data-sky-tone="cream"] :is(.td-hello, .td-hello-sk, .cl-page > .cl-ph) {
+  --td-ink: #F7F4EC; --td-ink-soft: #E4E8F0; --td-grey: #E4E8F0;
+  --td-peri: #C9D3FA; --td-on-ink: #12141A;
+  --td-line-strong: rgba(240, 244, 255, 0.4); --td-tint: rgba(240, 244, 255, 0.08); --td-tint-2: rgba(240, 244, 255, 0.14);
+}
+/* Links in the header are underlined: over a photo, color alone doesn't set them apart. */
+:is(.td-hello, .cl-page > .cl-ph) a:not([class]) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+
+/* ── Compact: a short strip behind a page header ─────────────────────────────
+   Gone by the element after the header (SkyHeader's until, measured into --td-head): the tab
+   row, where the page's content starts. The page sets its header's padding so that lands about
+   200px below the nav (160px on phones; --td-sky-h is the fallback before the measure). Edge to
+   edge out of the page's side padding (--td-sky-x, --td-sky-w). The same drift 1.5x slower,
+   carried across remounts by one shared negative delay (--td-sky-t). No fade-in: the page fades in. */
+:where(:has(> .td-sky.compact)) { position: relative; isolation: isolate; --td-sky-h: 200px; }
+:where(:has(> .td-sky.compact)) > :not(.td-sky) { position: relative; z-index: 1; }
+.td-sky.compact {
+  --f: var(--td-sky-fade, 120px);
+  left: calc(-1 * var(--td-sky-x, 0px)); right: auto; width: var(--td-sky-w, 100%);
+  height: calc(var(--td-pull, 0px) + var(--td-head, var(--td-sky-h)));
+  animation: none;
+}
+.td-sky.compact .td-sky-scene { animation-duration: 60s; animation-delay: var(--td-sky-t, 0s); }
+.td-sky.compact .td-sky-sea { animation-duration: 105s; }
+.td-sky.compact .td-sky-sea-y { animation-duration: 24s; }
+
+@media (max-width: 767.98px) {
+  :where(:has(> .td-sky.compact)) { --td-sky-h: 160px; }
+  .td-sky.compact { --f: var(--td-sky-fade, 96px); }
+  .td-sky-img { --w: max(100%, 900px); }
+  .td-sky-img.sea { --w: max(var(--sw), 900px); }
+}

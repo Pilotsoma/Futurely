@@ -15,7 +15,7 @@ import {
 } from '@/components/v7/icons'
 import '../ink-tokens.css'
 import './today.css'
-import SkyHeader from './SkyHeader'
+import SkyHeader from '../sky/SkyHeader'
 import { teacherName } from '../grades/cl-shared'
 import {
   STREAK_MILESTONES, addDays, briefing, className, cleanClass, firstNameOf, greeting, minutesLabel, normName,

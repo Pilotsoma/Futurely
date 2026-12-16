@@ -714,13 +714,18 @@ function ExpandInner({ open, render }: { open: boolean; render: () => React.Reac
   const ref = useRef<HTMLDivElement>(null)
   const [present, setPresent] = useState(open)
   if (open && !present) setPresent(true)
+  // Mounted open (the first class on load): no scroll; only when the student opens one.
+  const wasOpen = useRef(open)
 
   useEffect(() => {
     const rm = reducedMotion()
+    const opening = open && !wasOpen.current
+    wasOpen.current = open
     if (!open) {
       const t = window.setTimeout(() => setPresent(false), rm ? 0 : toMs(token('--td-dur-panel', '300ms')) + 40)
       return () => window.clearTimeout(t)
     }
+    if (!opening) return
     const t = window.setTimeout(() => {
       const el = ref.current
       if (!el) return

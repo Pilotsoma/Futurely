@@ -5,9 +5,13 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { LightningBoltIcon } from '@/components/icons'
 
-// Trigger if more than half of frames in a 1-second window take > 33ms (< 30fps effective)
+// Trigger if more than half of frames in a 1-second window take > 40ms (< 25fps effective)
 // and that condition holds for 2 consecutive windows.
-const SLOW_FRAME_MS    = 33   // frame gap that counts as "slow"
+// Not 33ms: Safari's Low Power Mode and Chrome's Energy Saver (a MacBook on battery) run
+// animation frames at a steady 30fps, 33.3ms apart, which a 33ms cutoff counted as all slow.
+const SLOW_FRAME_MS    = 40   // frame gap that counts as "slow"
+// The page's own load (hydration, first data, images decoding) is not animation lag.
+const WARMUP_MS        = 3000
 const SLOW_RATIO       = 0.5  // fraction of frames that must be slow
 const SLOW_WINDOWS     = 2    // consecutive slow windows needed
 const FRAMES_PER_WINDOW = 30  // sample this many frames per window
@@ -27,10 +31,15 @@ export default function LagDetector() {
     let slowWindows = 0
     let stopped = false
 
+    const start = performance.now()
+    // A hidden tab gets no frames; the gap on coming back is not lag.
+    const onVis = () => { lastFrame = 0; slowFrames = 0; totalFrames = 0; slowWindows = 0 }
+    document.addEventListener('visibilitychange', onVis)
+
     function tick(now: number) {
       if (stopped) return
 
-      if (lastFrame > 0) {
+      if (lastFrame > 0 && now - start > WARMUP_MS) {
         totalFrames++
         if (now - lastFrame > SLOW_FRAME_MS) slowFrames++
 
@@ -57,6 +66,7 @@ export default function LagDetector() {
     rafRef.current = requestAnimationFrame(tick)
     return () => {
       stopped = true
+      document.removeEventListener('visibilitychange', onVis)
       cancelAnimationFrame(rafRef.current)
     }
   }, [])

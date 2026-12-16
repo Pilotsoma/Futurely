@@ -42,6 +42,13 @@ html:has(.cl-page), html:has(.cl-page) body { background: var(--td-bg); }
 /* ── Header ───────────────────────────────────────────────────────────────── */
 .cl-ph { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; }
 .cl-ph-t { min-width: 0; }
+/* Under the sky (SkyHeader compact, sky.css): the tab row starts about 200px below the nav, where
+   the sky has faded. No scrim: the photo itself is tuned so the header text reads on it
+   (sky/photos.ts, dim). */
+.cl-page:has(> .td-sky) > .cl-ph { padding-top: 48px; }
+@media (max-width: 767.98px) {
+  .cl-page:has(> .td-sky) > .cl-ph { padding-top: 12px; }
+}
 .cl-ph h1 {
   margin: 0; color: var(--td-ink);
   font: 500 clamp(32px, 3.4vw, 44px)/1.1 var(--td-font); letter-spacing: -0.025em;
@@ -69,7 +76,7 @@ html:has(.cl-page), html:has(.cl-page) body { background: var(--td-bg); }
 .cl-eye {
   display: grid; place-items: center; width: 32px; height: 32px; flex: none; margin-left: -16px;
   border: 0; border-radius: 50%; background: none; color: var(--td-grey); cursor: pointer;
-  transition: background-color 0var(--td-dur-hover) var(--td-ease-out), color 0var(--td-dur-hover) var(--td-ease-out);
+  transition: background-color var(--td-dur-hover) var(--td-ease-out), color var(--td-dur-hover) var(--td-ease-out);
 }
 .cl-eye:hover { background: var(--td-tint-2); color: var(--td-ink); }
 .cl-eye svg { width: 18px; height: 18px; }
