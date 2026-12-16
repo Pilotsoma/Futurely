@@ -14,7 +14,7 @@ html:has(.td-page), html:has(.td-page) body { background: var(--td-bg); }
 /* Today sets its own side padding (48px, max 1200px of content); the sky runs edge to edge. */
 .t7-main:has(.td-root) { padding-left: 0; padding-right: 0; padding-top: 0; }
 /* --td-gap: the page's gap, where the cards start and the sky (sky.css) has fully faded. */
-.td-root { position: relative; isolation: isolate; --td-sky-h: 280px; --td-fade: 48px; --td-sky-fade: 160px; --td-gap: 24px; }
+.td-root { position: relative; isolation: isolate; --td-sky-h: 280px; --td-fade: 48px; --td-sky-fade: 220px; --td-gap: 24px; }
 /* A sync banner under the nav stays above the sky, inside the same 1200px column as the page. */
 .t7-app:has(.td-root) .t7-bn {
   position: relative; z-index: 2;
@@ -79,7 +79,7 @@ html[data-theme="dark"] .td-toast-b:hover { background: rgba(18, 20, 26, .08); }
   min-height: calc(var(--td-sky-h) - var(--td-fade)); padding: 48px 0 0;
   position: relative;
 }
-/* No scrim: the sky photo itself is tuned so the header text reads on it (sky/photos.ts, dim). */
+/* Header text contrast on the sky photo: sky.css (text panel) and sky/photos.ts (dim). */
 /* The briefing line, with Add task on the same line at the content's right edge. */
 .td-brief-row { display: flex; justify-content: space-between; align-items: center; gap: 24px; margin-top: 12px; }
 .td-hello-r { display: flex; gap: 10px; align-items: center; flex: none; }
@@ -369,7 +369,7 @@ html.reduce-motion .td-pill:hover { transform: none; }
   .td-headed .t7-wk { min-height: 60px; }
 }
 @media (max-width: 767.98px) {
-  .td-root { --td-sky-h: 200px; --td-sky-fade: 120px; --td-gap: 16px; }
+  .td-root { --td-sky-h: 200px; --td-sky-fade: 160px; --td-gap: 16px; }
   .td-hello { padding-top: 24px; }
   /* Above the tab bar */
   .td-toast-at { bottom: calc(96px + env(safe-area-inset-bottom)); }

@@ -35,7 +35,7 @@ export const SKY_PHOTOS: Record<SkyKey, SkyPhoto> = {
   dawn: { horizon: 0.3388, focusX: 0.5, tone: 'ink', dim: [0, 0] },
   day: { horizon: 0.3396, focusX: 0.5, tone: 'ink', dim: [0, 0] },
   dusk: { horizon: 0.3386, focusX: 0.62, tone: 'cream', dim: [0.55, 0.35] },
-  night: { horizon: 0.3391, focusX: 0.5, tone: 'cream', dim: [0.4, 0.4] },
+  night: { horizon: 0.3391, focusX: 0.5, tone: 'cream', dim: [0, 0] },
 }
 
 export const SKY_KEYS = Object.keys(SKY_PHOTOS) as SkyKey[]
@@ -44,10 +44,10 @@ export const SKY_WIDTHS = [1200, 1800, 2400, 3200] as const
 export const SKY_SEA_TOP = 0.025
 export const SKY_BASE = '/sky/v2'
 /**
- * The photo's width in the strip: the strip's, at least 1100px; 2x screens get the full 3200px
+ * The photo's width in the strip: 1.4x the strip's (sky.css, --td-sky-zoom), at least 1100px; 2x screens get the full 3200px
  * file. Phones (SKY_PHONE) choose only between the 1200 and 1800px files, for a 900px-wide photo.
  */
-export const SKY_SIZES = 'max(100vw, 1100px)'
+export const SKY_SIZES = 'calc(max(100vw, 1100px) * 1.4)'
 export const SKY_PHONE = '(max-width: 767.98px)'
 export const SKY_PHONE_WIDTHS = [1200, 1800] as const
 export const SKY_PHONE_SIZES = '900px'
