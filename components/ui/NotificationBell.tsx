@@ -72,6 +72,7 @@ function ToastStack({ toasts, onDismiss, nav = false }: { toasts: Toast[]; onDis
           case 'ACTION_ITEM_CREATED':             return { icon: <CheckCircleIcon size={20}/>, accent: '#22C55E', text: `${name} assigned you: ${t.notif.preview ?? 'a task'}` }
           case 'GPA_CHECKIN':                      return { icon: <BarChartIcon size={20}/>, accent: '#10B981', text: t.notif.preview ?? 'Your GPA check-in is ready' }
           case 'CANVAS_ANNOUNCEMENT':             return { icon: <BellIcon size={20}/>, accent: '#2979FF', text: t.notif.postId && t.notif.preview ? `New announcement in ${t.notif.preview}` : (t.notif.preview ?? 'New Canvas announcement') }
+          case 'CANVAS_MESSAGE':                  return { icon: <ChatBubbleIcon size={20}/>, accent: '#2979FF', text: t.notif.postId && t.notif.preview ? `New Canvas message from ${t.notif.preview}` : (t.notif.preview ?? 'New Canvas message') }
           default:                                return { icon: <BellIcon size={20}/>, accent: 'var(--primary)', text: t.notif.preview ?? 'New notification' }
         }
       })()
@@ -213,6 +214,7 @@ export default function NotificationBell({ showToasts = false, collapsed = false
       n.type === 'ACTION_ITEM_CREATED' ? { icon: <CheckCircleIcon size={15}/>, iconColor: '#22C55E' } :
       n.type === 'GPA_CHECKIN' ? { icon: <BarChartIcon size={15}/>, iconColor: '#10B981' } :
       n.type === 'CANVAS_ANNOUNCEMENT' ? { icon: <BellIcon size={15}/>, iconColor: '#2979FF' } :
+      n.type === 'CANVAS_MESSAGE' ? { icon: <ChatBubbleIcon size={15}/>, iconColor: '#2979FF' } :
       { icon: <ChatBubbleIcon size={15}/>, iconColor: '#3B82F6' }
 
     // Row-level navigation: where clicking the notification takes you
@@ -229,6 +231,18 @@ export default function NotificationBell({ showToasts = false, collapsed = false
       } else if (n.type === 'CANVAS_ANNOUNCEMENT') {
         // postId holds the Canvas course: open its Announcements tab.
         router.push(n.postId ? `/grades/canvas?course=${n.postId}&tab=announcements` : '/grades/canvas')
+      } else if (n.type === 'CANVAS_MESSAGE') {
+        // The message itself stays in Canvas: open the Canvas Inbox in a new tab.
+        // The tab opens now (inside the click) so a popup blocker allows it.
+        const tab = window.open('about:blank', '_blank')
+        api.canvasStatus()
+          .then(s => {
+            const host = (s.canvasInstanceUrl ?? s.connections?.[0]?.canvasInstanceUrl ?? '').replace(/^https?:\/\//, '').replace(/\/+$/, '')
+            if (!host) throw new Error('no Canvas instance')
+            if (tab) tab.location.href = `https://${host}/conversations`
+            else window.open(`https://${host}/conversations`, '_blank', 'noopener')
+          })
+          .catch(() => { tab?.close(); router.push('/grades/canvas') })
       } else if (n.type === 'CANVAS_TOKEN_EXPIRING') {
         // Settings holds the Canvas connection, where a new token is pasted.
         router.push('/settings')
@@ -260,6 +274,7 @@ export default function NotificationBell({ showToasts = false, collapsed = false
     else if (n.type === 'ACTION_ITEM_CREATED') body = <>{link(name)} assigned you a task: <b>{n.preview ?? 'Action item'}</b></>
     else if (n.type === 'GPA_CHECKIN') body = n.preview ?? 'Your GPA check-in is ready'
     else if (n.type === 'CANVAS_ANNOUNCEMENT') body = n.postId && n.preview ? <>New announcement in <b>{n.preview}</b></> : (n.preview ?? 'New Canvas announcement')
+    else if (n.type === 'CANVAS_MESSAGE') body = n.postId && n.preview ? <>New Canvas message from <b>{n.preview}</b></> : (n.preview ?? 'New Canvas message')
     else if (n.type === 'CANVAS_TOKEN_EXPIRING') body = n.preview ?? 'Your Canvas token expires soon. Make a new one so Canvas keeps syncing.'
     else body = n.preview ?? 'New notification'
     return { icon, iconColor, handleRowClick, body }

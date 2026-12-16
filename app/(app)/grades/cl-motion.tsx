@@ -539,7 +539,7 @@ function TipInner({ text, children, describe = true }: TipProps) {
   )
 }
 
-/** A class name, cleaned; hover shows the portal's raw name when it differs. */
+/** A class name as the portal gives it (displayClass); hover shows the raw name only if it ever differs. */
 export function ClassName({ raw, className, as: Tag = 'span' }: {
   raw: string | null | undefined
   className?: string

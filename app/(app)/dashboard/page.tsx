@@ -780,7 +780,7 @@ function SkyToday() {
                     <li key={c.key}>
                       <Link href={`/grades?class=${encodeURIComponent(c.name)}`} className={`td-row td-cls${belowB(c) ? ' low' : ''}`} title={c.name}>
                         <span>
-                          <span className="td-t">{cleanClass(c.name).name}</span>
+                          <span className="td-t">{className(c.name)}</span>
                           <span className="td-s">{[c.period ? `Period ${c.period}` : '', c.teacher].filter(Boolean).join(' · ')}</span>
                         </span>
                         <span className="td-a">

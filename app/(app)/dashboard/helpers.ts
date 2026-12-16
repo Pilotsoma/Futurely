@@ -294,5 +294,8 @@ export function cleanClass(raw: string | null | undefined): CleanClass {
   return { name, period }
 }
 
-/** Just the clean name. */
-export const className = (raw: string | null | undefined): string => cleanClass(raw).name
+/**
+ * A class name to show: exactly as the school portal (HAC) gives it, only extra spaces collapsed.
+ * Names are not shortened or renamed anywhere in the app (cleanClass is kept for its period).
+ */
+export const className = (raw: string | null | undefined): string => (raw ?? '').replace(/\s+/g, ' ').trim()

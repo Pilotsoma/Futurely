@@ -4,10 +4,10 @@ import React from 'react'
 import Link from 'next/link'
 import { WarnIcon7, ChevIcon7 } from '@/components/v7/icons'
 import GradeLetter from '@/components/ui/GradeLetter'
-import { cleanClass } from '../dashboard/helpers'
+import { className } from '../dashboard/helpers'
 
-/** A portal class name as people read it: "0277A - 13 APCALCAB A" to "AP Calculus AB". Same as Today. */
-export const displayClass = (raw: string | null | undefined): string => cleanClass(raw).name || (raw ?? '')
+/** A class name exactly as the portal gives it ("0277A - 13 APCALCAB A"), extra spaces collapsed. Same as Today. */
+export const displayClass = (raw: string | null | undefined): string => className(raw)
 
 // ── Grades ───────────────────────────────────────────────────────────────────
 /** Below a B: shown in amber, the same rule as Today. Reads the average when there is one, else the letter. */
