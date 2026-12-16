@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
+import { useRouter } from 'next/navigation'
 import { api, ApiError } from '@/lib/api'
 import type { CanvasConnectionInfo } from '@/lib/api'
 
@@ -24,15 +25,25 @@ function whenText(ms: number): string {
   return days <= 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`
 }
 
-/** Hiding the "expires soon" notice lasts for the rest of the day, per token. */
-const snoozeKey = (c: CanvasConnectionInfo) => `ns_canvas_expiry_snooze:${c.canvasInstanceUrl}:${c.tokenExpiresAt ?? ''}`
+/** "Later" hides a notice for the rest of the day, per token (expired and expiring apart). */
+const snoozeKey = (c: CanvasConnectionInfo) =>
+  `ns_canvas_expiry_snooze:${c.canvasInstanceUrl}:${isExpired(c) ? 'expired' : c.tokenExpiresAt ?? ''}`
 function isSnoozed(c: CanvasConnectionInfo): boolean {
   try { return localStorage.getItem(snoozeKey(c)) === new Date().toDateString() } catch { return false }
 }
+function snooze(c: CanvasConnectionInfo): void {
+  try { localStorage.setItem(snoozeKey(c), new Date().toDateString()) } catch { /* storage blocked */ }
+}
+
+/**
+ * Canvas token notices. Never blocking: a small card in the corner the student can put off
+ * ("Later", for the rest of the day). An expired token's card opens Settings → Canvas, where
+ * the new token is pasted; an expiring one can also be renewed here in a dialog that closes.
+ */
 
 export default function CanvasTokenExpiredBanner() {
+  const router = useRouter()
   const [expiredConnections, setExpiredConnections] = useState<CanvasConnectionInfo[]>([])
-  const [current, setCurrent] = useState<CanvasConnectionInfo | null>(null)
   // Tokens still working but expiring within WARN_DAYS, and the one being renewed early.
   const [expiringSoon, setExpiringSoon] = useState<CanvasConnectionInfo[]>([])
   const [renewing, setRenewing] = useState<CanvasConnectionInfo | null>(null)
@@ -62,19 +73,16 @@ export default function CanvasTokenExpiredBanner() {
     return () => clearInterval(interval)
   }, [checkStatus])
 
-  // Keep current in sync with expiredConnections list
-  useEffect(() => {
-    if (expiredConnections.length === 0) {
-      setCurrent(null)
-      return
-    }
-    if (!current || !expiredConnections.find(c => c.canvasInstanceUrl === current.canvasInstanceUrl)) {
-      setCurrent(expiredConnections[0])
-    }
-  }, [expiredConnections, current])
+  // The token the renew dialog is for (only opened on purpose, from an "expires soon" card).
+  const target = renewing
 
-  // The token the form is for: an expired one first, else one being renewed early.
-  const target = current ?? renewing
+  // The dialog closes with Escape.
+  useEffect(() => {
+    if (!renewing) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !loading) { setRenewing(null); setError(null) } }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [renewing, loading])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -102,6 +110,34 @@ export default function CanvasTokenExpiredBanner() {
   }
 
   if (!target) {
+    const expired = expiredConnections.find(c => !isSnoozed(c))
+    if (expired) {
+      return (
+        <div role="status" style={{
+          position: 'fixed', right: 20, bottom: 20, zIndex: 9998, maxWidth: 360,
+          background: 'var(--surface)', border: '1px solid var(--border)', borderLeft: '4px solid var(--error, #EF4444)',
+          borderRadius: 12, padding: '14px 16px', boxShadow: 'var(--shadow-xl)',
+          display: 'flex', flexDirection: 'column', gap: 10,
+        }}>
+          <div>
+            <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>Canvas token expired</p>
+            <p style={{ margin: '4px 0 0', fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+              Canvas stopped syncing{expiredConnections.length > 1 ? ` for ${expiredConnections.length} accounts` : ''}. Add a new token in Settings whenever you are ready.
+            </p>
+          </div>
+          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+            <button
+              type="button" className="ns-btn-ghost" style={{ height: 34, padding: '0 12px', fontSize: 13 }}
+              onClick={() => { expiredConnections.forEach(snooze); setSnoozeTick(t => t + 1) }}
+            >Later</button>
+            <button
+              type="button" className="ns-btn-primary" style={{ height: 34, padding: '0 14px', fontSize: 13 }}
+              onClick={() => { expiredConnections.forEach(snooze); setSnoozeTick(t => t + 1); router.push('/settings#canvas') }}
+            >Add</button>
+          </div>
+        </div>
+      )
+    }
     const soon = expiringSoon.find(c => !isSnoozed(c))
     if (!soon) return null
     const ms = msLeft(soon) ?? 0
@@ -124,7 +160,7 @@ export default function CanvasTokenExpiredBanner() {
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <button
             type="button" className="ns-btn-ghost" style={{ height: 34, padding: '0 12px', fontSize: 13 }}
-            onClick={() => { try { localStorage.setItem(snoozeKey(soon), new Date().toDateString()) } catch { /* storage blocked */ } setSnoozeTick(t => t + 1) }}
+            onClick={() => { snooze(soon); setSnoozeTick(t => t + 1) }}
           >Later</button>
           <button
             type="button" className="ns-btn-primary" style={{ height: 34, padding: '0 14px', fontSize: 13 }}
@@ -135,11 +171,11 @@ export default function CanvasTokenExpiredBanner() {
     )
   }
 
-  const early = !current
-  const earlyMs = early ? msLeft(target) : null
+  const earlyMs = msLeft(target)
+  const close = () => { if (!loading) { setRenewing(null); setError(null) } }
 
   return (
-    <div style={{
+    <div role="dialog" aria-modal="true" aria-label="Renew Canvas token" onClick={e => { if (e.target === e.currentTarget) close() }} style={{
       position: 'fixed', inset: 0, zIndex: 9999,
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       background: 'rgba(0, 0, 0, 0.65)', backdropFilter: 'blur(4px)',
@@ -172,7 +208,7 @@ export default function CanvasTokenExpiredBanner() {
           </div>
           <div>
             <p style={{ margin: 0, fontSize: 16, fontWeight: 700, color: 'var(--text)' }}>
-              {early ? `Canvas token expires ${earlyMs !== null ? whenText(earlyMs) : 'soon'}` : 'Canvas token expired'}
+              {`Canvas token expires ${earlyMs !== null ? whenText(earlyMs) : 'soon'}`}
             </p>
             <p style={{ margin: 0, fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
               {target.canvasInstanceUrl}
@@ -181,9 +217,7 @@ export default function CanvasTokenExpiredBanner() {
         </div>
 
         <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-          {early
-            ? 'Make a new Canvas access token and paste it below, so grades and assignments keep syncing without a gap.'
-            : 'Your Canvas access token has expired. To continue syncing grades and assignments, generate a new token and paste it below.'}
+          Make a new Canvas access token and paste it below, so grades and assignments keep syncing without a gap.
         </p>
 
         {/* Instructions */}
@@ -219,18 +253,11 @@ export default function CanvasTokenExpiredBanner() {
           >
             {loading ? 'Verifying…' : 'Update Token'}
           </button>
-          {early ? (
-            <button type="button" className="ns-btn-ghost" style={{ height: 36 }} onClick={() => { setRenewing(null); setError(null) }} disabled={loading}>
-              Not now
-            </button>
-          ) : null}
+          <button type="button" className="ns-btn-ghost" style={{ height: 36 }} onClick={close} disabled={loading}>
+            Not now
+          </button>
         </form>
 
-        {expiredConnections.length > 1 && (
-          <p style={{ margin: 0, fontSize: 11, color: 'var(--text-muted)', textAlign: 'center' }}>
-            {expiredConnections.length - 1} other Canvas connection{expiredConnections.length > 2 ? 's' : ''} also need{expiredConnections.length === 2 ? 's' : ''} a new token. You&apos;ll be prompted for each one.
-          </p>
-        )}
       </div>
     </div>
   )

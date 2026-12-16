@@ -784,6 +784,7 @@ router.get('/me', requireAuth, async (req: AuthRequest, res: Response): Promise<
           dobCorrectionAttempts: true,
           hacDateOfBirth: true,
           isDemoAccount: true,
+          uiLook: true,
         },
       }),
       prisma.schoolConnection.findUnique({ where: { userId: req.userId }, select: { id: true } }),
@@ -816,6 +817,28 @@ router.get('/me', requireAuth, async (req: AuthRequest, res: Response): Promise<
       data: null,
       error: { code: 'INTERNAL_ERROR', message: 'Internal server error' },
     })
+  }
+})
+
+// ── PATCH /auth/ui-look ─────────────────────────────────────────────────────
+// Settings → Appearance: the look the student chose, saved to the account so it
+// follows them to every device and browser (the web app also keeps it locally
+// to paint it before the first render).
+
+const uiLookSchema = z.object({ look: z.enum(['classic', 'sky']) })
+
+router.patch('/ui-look', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
+  const parsed = uiLookSchema.safeParse(req.body)
+  if (!parsed.success) {
+    res.status(400).json({ data: null, error: { code: 'VALIDATION_ERROR', message: 'look must be "classic" or "sky"' } })
+    return
+  }
+  try {
+    await prisma.user.update({ where: { id: req.userId }, data: { uiLook: parsed.data.look } })
+    res.json({ data: { look: parsed.data.look }, error: null })
+  } catch (e) {
+    logger.error('auth.error', { event: 'ui-look', error: e instanceof Error ? e.message : String(e) })
+    res.status(500).json({ data: null, error: { code: 'INTERNAL_ERROR', message: 'Internal server error' } })
   }
 })
 

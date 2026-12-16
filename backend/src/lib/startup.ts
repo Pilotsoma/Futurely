@@ -257,6 +257,9 @@ const PATCHES: string[] = [
   `CREATE UNIQUE INDEX IF NOT EXISTS "Assignment_userId_source_externalId_partial_key"
     ON "Assignment" ("userId", "source", "externalId")
     WHERE "externalId" IS NOT NULL`,
+
+  // Settings → Appearance look, saved to the account (2026-12-16).
+  `ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "uiLook" TEXT`,
 ]
 
 // Data-level repairs that are always idempotent and safe to re-run on every cold start.
@@ -375,6 +378,8 @@ export function ensureSchema(): Promise<void> {
       await prisma.$queryRawUnsafe(`SELECT "isDemoAccount" FROM "User" LIMIT 0`)
       // AI chat thumbs feedback — probe added 2026-12-12
       await prisma.$queryRawUnsafe(`SELECT 1 FROM "AiChatFeedback" LIMIT 0`)
+      // Appearance look saved to the account — probe added 2026-12-16
+      await prisma.$queryRawUnsafe(`SELECT "uiLook" FROM "User" LIMIT 0`)
       // Hand-set course levels for the GPA what-if — probe added 2026-12-13
       await prisma.$queryRawUnsafe(`SELECT "courseLevelOverrides" FROM "Profile" LIMIT 0`)
       // Hand-set category weights — probe added 2026-12-14

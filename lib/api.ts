@@ -331,7 +331,12 @@ export const api = {
       hasSchoolConnection: boolean
       hasSchoolRecord: boolean
       isDemoAccount: boolean
+      /** Settings → Appearance, saved to the account; null if never chosen. */
+      uiLook?: 'classic' | 'sky' | null
     }>('/api/auth/me'),
+
+  saveUiLook: (look: 'classic' | 'sky') =>
+    request<{ look: 'classic' | 'sky' }>('/api/auth/ui-look', { method: 'PATCH', body: JSON.stringify({ look }) }),
 
   updateDob: (dateOfBirth: string) =>
     request<{ accountStatus: string; bannedUntilDate: string | null }>('/api/auth/dob', {
