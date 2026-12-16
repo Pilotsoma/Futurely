@@ -5,7 +5,7 @@ import crypto from 'crypto'
 import { promises as dnsPromises } from 'dns'
 import rateLimit from 'express-rate-limit'
 import { z } from 'zod'
-import { AccountStatus } from '@prisma/client'
+import { AccountStatus, type User } from '@prisma/client'
 import { waitUntil } from '@vercel/functions'
 import { prisma } from '../lib/prisma'
 import { requireAuth, AuthRequest } from '../middleware/auth'
@@ -178,6 +178,68 @@ async function sendPasswordResetEmail(email: string, token: string, appUrl: stri
   await sendEmail({ to: email, ...resetEmail(link, RESET_TOKEN_EXPIRY_MINUTES) })
 }
 
+// ── Email matching ────────────────────────────────────────────────────────────
+// One address is one account, whatever its case. Google and Microsoft hand back
+// lowercase addresses and Postgres compares text case-sensitively, so a
+// password account saved as "Name@Gmail.com" and a Google sign-in as
+// "name@gmail.com" used to be treated as two people: Google made a second
+// (student) account for the same inbox. New accounts are saved lowercase;
+// accounts saved before that can still hold mixed case, so lookups ignore case.
+
+function normalizeEmail(email: string): string {
+  return email.trim().toLowerCase()
+}
+
+async function findUserByEmail(email: string): Promise<User | null> {
+  const typed = email.trim()
+  const exact = await prisma.user.findUnique({ where: { email: typed } })
+  if (exact) return exact
+  const normalized = typed.toLowerCase()
+  // Raw SQL, not Prisma's `mode: 'insensitive'`, which becomes ILIKE on
+  // Postgres and would treat "_" and "%" in an address as wildcards.
+  const rows = await prisma.$queryRaw<Array<{ id: number }>>`
+    SELECT id FROM "User" WHERE lower(email) = ${normalized}
+    ORDER BY (email = ${normalized}) DESC, id ASC
+    LIMIT 1`
+  return rows.length > 0 ? prisma.user.findUnique({ where: { id: rows[0].id } }) : null
+}
+
+// ── Account type (Student / Parent) ───────────────────────────────────────────
+// The sign-in page makes people choose Student or Parent, and the choice has to
+// hold: signing up as a parent makes a parent account, and signing in as a
+// student never opens a parent's account (or the reverse). Only those two
+// roles are checked. Teachers, counselors and admins sign in from either side,
+// and a client that sends no account type (the mobile app) is not checked.
+
+type AccountType = 'STUDENT' | 'PARENT'
+
+function parseAccountType(raw: unknown): AccountType | null {
+  if (typeof raw !== 'string') return null
+  const value = raw.trim().toUpperCase()
+  return value === 'PARENT' || value === 'STUDENT' ? value : null
+}
+
+function isWrongAccountType(role: string, chosen: AccountType | null): boolean {
+  if (!chosen) return false
+  if (role !== 'STUDENT' && role !== 'PARENT') return false
+  return role !== chosen
+}
+
+function wrongAccountTypeMessage(role: string): string {
+  return role === 'PARENT'
+    ? 'This email belongs to a parent account. Choose Parent to log in.'
+    : 'This email belongs to a student account. Choose Student to log in.'
+}
+
+// Where each role lands after signing in. Parents have their own area
+// (/parent); sending them to /dashboard put them in the student app.
+function homePathFor(role: string): string {
+  if (role === 'PARENT') return '/parent/dashboard'
+  if (role === 'TEACHER') return '/teacher/dashboard'
+  if (role === 'COUNSELOR') return '/counselor/dashboard'
+  return '/dashboard'
+}
+
 // ── POST /auth/register ───────────────────────────────────────────────────────
 
 router.post('/register', registerLimiter, async (req: Request, res: Response): Promise<void> => {
@@ -189,7 +251,8 @@ router.post('/register', registerLimiter, async (req: Request, res: Response): P
     res.status(400).json({ data: null, error: { code: 'VALIDATION_ERROR', message } })
     return
   }
-  const { email, password, otp, name, role: roleInput, dateOfBirth } = bodyParse.data
+  const { password, otp, name, role: roleInput, dateOfBirth } = bodyParse.data
+  const email = normalizeEmail(bodyParse.data.email)
 
   const domainValid = await hasValidMailDomain(email)
   if (!domainValid) {
@@ -236,7 +299,7 @@ router.post('/register', registerLimiter, async (req: Request, res: Response): P
 
   try {
     const [emailTaken, nameTaken] = await Promise.all([
-      prisma.user.findUnique({ where: { email } }),
+      findUserByEmail(email),
       displayName ? prisma.user.findFirst({ where: { name: displayName } }) : Promise.resolve(null),
     ])
     if (emailTaken) {
@@ -340,18 +403,19 @@ router.post('/register', registerLimiter, async (req: Request, res: Response): P
 // ── POST /auth/login ──────────────────────────────────────────────────────────
 
 router.post('/login', loginLimiter, async (req: Request, res: Response): Promise<void> => {
-  const { email, password } = req.body as { email?: string; password?: string }
+  const { email, password, accountType: rawAccountType } = req.body as { email?: string; password?: string; accountType?: unknown }
 
-  if (!email || !password) {
+  if (!email || !password || typeof email !== 'string' || typeof password !== 'string') {
     res.status(400).json({
       data: null,
       error: { code: 'VALIDATION_ERROR', message: 'email and password required' },
     })
     return
   }
+  const accountType = parseAccountType(rawAccountType)
 
   try {
-    const user = await prisma.user.findUnique({ where: { email } })
+    const user = await findUserByEmail(email)
 
     // Always run bcrypt regardless of whether user exists — prevents timing-based
     // user enumeration (attacker can't tell if email is registered from response time)
@@ -412,6 +476,17 @@ router.post('/login', loginLimiter, async (req: Request, res: Response): Promise
           code: 'INVALID_CREDENTIALS',
           message: `Invalid email or password. ${attemptsLeft} attempt${attemptsLeft === 1 ? '' : 's'} remaining before lockout.`,
         },
+      })
+      return
+    }
+
+    // Checked only after the password is right, so the response never tells a
+    // stranger what kind of account an email has.
+    if (isWrongAccountType(user.role, accountType)) {
+      logger.info('auth.login_wrong_account_type', { userId: user.id })
+      res.status(403).json({
+        data: null,
+        error: { code: 'WRONG_ACCOUNT_TYPE', message: wrongAccountTypeMessage(user.role) },
       })
       return
     }
@@ -569,7 +644,7 @@ router.post('/forgot-password', passwordResetLimiter, async (req: Request, res: 
   // killed immediately after res.json(), so fire-and-forget after the response
   // is unreliable. Always return the same generic message to prevent enumeration.
   try {
-    const user = await prisma.user.findUnique({ where: { email } })
+    const user = await findUserByEmail(email)
 
     if (!user) {
       res.status(404).json({ data: null, error: { code: 'NOT_FOUND', message: 'No account found with that email address.' } })
@@ -590,7 +665,7 @@ router.post('/forgot-password', passwordResetLimiter, async (req: Request, res: 
     await prisma.passwordResetToken.create({ data: { userId: user.id, tokenHash, expiresAt } })
     logger.info('auth.password_reset_requested', { userId: user.id })
 
-    await sendPasswordResetEmail(email, rawToken, appUrlFor(req.headers))
+    await sendPasswordResetEmail(user.email, rawToken, appUrlFor(req.headers))
   } catch (e) {
     logger.error('auth.error', { event: 'forgot_password', error: e instanceof Error ? e.message : String(e) })
     res.status(500).json({ data: null, error: { code: 'INTERNAL_ERROR', message: 'Something went wrong. Please try again.' } })
@@ -996,93 +1071,118 @@ async function finishOAuth(
   res: Response,
   provider: string,
   providerId: string,
-  email: string,
+  rawEmail: string,
   name: string | undefined,
   intent: string,
+  accountType: AccountType | null,
   appUrl: string,
 ): Promise<void> {
+  const email = normalizeEmail(rawEmail)
 
-  let existing = await prisma.oAuthAccount.findFirst({ where: { provider, providerId } })
-  let userId: number
+  const link = await prisma.oAuthAccount.findFirst({ where: { provider, providerId } })
+  let user: User | null = link
+    ? await prisma.user.findUnique({ where: { id: link.userId } })
+    : await findUserByEmail(email)
   let isNew = false
 
-  if (existing) {
-    userId = existing.userId
-  } else {
-    // Check if a user with this email already exists — link accounts
-    let user = await prisma.user.findUnique({ where: { email } })
-    if (!user) {
-      // No existing account found for this identity. If the user initiated
-      // OAuth from the login tab (intent === 'login'), do NOT auto-create an
-      // account — redirect back to the login page carrying the verified email
-      // and name so the signup form can be prefilled. No cookies, no tokens.
-      if (intent === 'login') {
-        const nameParam = name ? `&name=${encodeURIComponent(name)}` : ''
-        res.redirect(
-          `${appUrl}/login?oauth=needs_signup&email=${encodeURIComponent(email)}${nameParam}`,
-        )
-        return
-      }
-
-      // OAuth signup never collects a date of birth (no form step — it's a
-      // redirect-based provider flow), so a brand-new OAuth user cannot pass
-      // the COPPA 13+ gate at creation time the way email/password signup
-      // does. Fail closed: start them in DOB_MISMATCH_LOCKED (same state as
-      // "no self-reported DOB on file" everywhere else in this module) so
-      // requireActiveAccount blocks them until they submit a DOB via
-      // PATCH /auth/dob, which enforces the same validateDobInput() 13+
-      // check. Never default a new user to ACTIVE without a DOB on file.
-      //
-      // Connecting a school portal is NOT required to leave this state —
-      // PATCH /auth/dob activates the account as soon as a valid 13+ DOB is
-      // submitted, since there is no hacDateOfBirth yet to contradict it.
-      // Real verification against the school's record happens later, in the
-      // background, whenever (if ever) the user connects a school portal —
-      // see dobVerification.ts's sync-time comparison in gradesRouter.ts,
-      // which can still re-lock (mismatch) or ban (mismatch + under 13) the
-      // account after the fact.
-
-      // Guard against a unique-constraint violation on User.name: if the
-      // provider-supplied display name is already taken by another account,
-      // create the account with name: null rather than crashing. The user
-      // can set a display name later via their profile settings. This mirrors
-      // the explicit nameTaken check in the email/password /register handler,
-      // but here we fall back silently to null instead of rejecting, because
-      // the OAuth redirect flow has no form the user can immediately correct.
-      let resolvedName: string | null = name ?? null
-      if (resolvedName !== null) {
-        const nameTaken = await prisma.user.findFirst({ where: { name: resolvedName }, select: { id: true } })
-        if (nameTaken) {
-          resolvedName = null
-        }
-      }
-
-      user = await prisma.user.create({
-        data: {
-          email,
-          passwordHash: null,
-          name: resolvedName,
-          emailVerified: true,
-          accountStatus: AccountStatus.DOB_MISMATCH_LOCKED,
-        },
-      })
-      isNew = true
+  if (user) {
+    // Same rule as password login: choosing Parent never opens a student's
+    // account, and the reverse. Checked before linking, so a refused sign-in
+    // leaves no Google link behind on the account.
+    if (isWrongAccountType(user.role, accountType)) {
+      logger.info('auth.oauth_wrong_account_type', { userId: user.id, provider })
+      res.redirect(`${appUrl}/login?oauth=wrong_type&type=${user.role === 'PARENT' ? 'parent' : 'student'}`)
+      return
     }
-    await prisma.oAuthAccount.create({ data: { userId: user.id, provider, providerId, email } })
-    userId = user.id
+    // An account with this email already exists: link this sign-in to it, so
+    // Google and the password open the same account.
+    if (!link) {
+      await prisma.oAuthAccount.create({ data: { userId: user.id, provider, providerId, email } })
+    }
+  } else {
+    // No existing account found for this identity. If the user initiated
+    // OAuth from the login tab (intent === 'login'), do NOT auto-create an
+    // account — redirect back to the login page carrying the verified email
+    // and name so the signup form can be prefilled. No cookies, no tokens.
+    if (intent === 'login') {
+      const nameParam = name ? `&name=${encodeURIComponent(name)}` : ''
+      const typeParam = `&type=${accountType === 'PARENT' ? 'parent' : 'student'}`
+      res.redirect(
+        `${appUrl}/login?oauth=needs_signup&email=${encodeURIComponent(email)}${nameParam}${typeParam}`,
+      )
+      return
+    }
+
+    const role: AccountType = accountType ?? 'STUDENT'
+
+    // Students: OAuth signup never collects a date of birth (no form step —
+    // it's a redirect-based provider flow), so a brand-new OAuth student
+    // cannot pass the COPPA 13+ gate at creation time the way email/password
+    // signup does. Fail closed: start them in DOB_MISMATCH_LOCKED (same state
+    // as "no self-reported DOB on file" everywhere else in this module) so
+    // requireActiveAccount blocks them until they submit a DOB via
+    // PATCH /auth/dob, which enforces the same validateDobInput() 13+
+    // check. Never default a new student to ACTIVE without a DOB on file.
+    //
+    // Connecting a school portal is NOT required to leave this state —
+    // PATCH /auth/dob activates the account as soon as a valid 13+ DOB is
+    // submitted, since there is no hacDateOfBirth yet to contradict it.
+    // Real verification against the school's record happens later, in the
+    // background, whenever (if ever) the user connects a school portal —
+    // see dobVerification.ts's sync-time comparison in gradesRouter.ts,
+    // which can still re-lock (mismatch) or ban (mismatch + under 13) the
+    // account after the fact.
+    //
+    // Parents: email/password parent signup collects no date of birth (DOB
+    // is only reconciled against a student's own school record), and its
+    // accounts start ACTIVE. A Google parent account matches it. Both still
+    // have to accept the terms and confirm age 13+ in the consent step
+    // (requireConsent) before any parent route answers.
+
+    // Guard against a unique-constraint violation on User.name: if the
+    // provider-supplied display name is already taken by another account,
+    // create the account with name: null rather than crashing. The user
+    // can set a display name later via their profile settings. This mirrors
+    // the explicit nameTaken check in the email/password /register handler,
+    // but here we fall back silently to null instead of rejecting, because
+    // the OAuth redirect flow has no form the user can immediately correct.
+    let resolvedName: string | null = name ?? null
+    if (resolvedName !== null) {
+      const nameTaken = await prisma.user.findFirst({ where: { name: resolvedName }, select: { id: true } })
+      if (nameTaken) {
+        resolvedName = null
+      }
+    }
+
+    user = await prisma.user.create({
+      data: {
+        email,
+        passwordHash: null,
+        name: resolvedName,
+        role,
+        emailVerified: true,
+        accountStatus: role === 'PARENT' ? AccountStatus.ACTIVE : AccountStatus.DOB_MISMATCH_LOCKED,
+        oauthAccounts: { create: { provider, providerId, email } },
+      },
+    })
+    isNew = true
+    logger.info('auth.oauth_registered', { userId: user.id, provider, role })
   }
 
-  const [oauthUser, refreshToken, hasSchool] = await Promise.all([
-    prisma.user.findUnique({ where: { id: userId }, select: { role: true, accountStatus: true } }),
+  const userId = user.id
+  const [refreshToken, hasSchool] = await Promise.all([
     issueRefreshToken(userId),
-    prisma.schoolConnection.findUnique({ where: { userId } }),
+    user.role === 'STUDENT' ? prisma.schoolConnection.findUnique({ where: { userId }, select: { id: true } }) : Promise.resolve(null),
   ])
-  const accessToken = issueAccessToken(userId, oauthUser?.role ?? 'STUDENT', oauthUser?.accountStatus)
+  const accessToken = issueAccessToken(userId, user.role, user.accountStatus)
   setAuthCookies(res, accessToken, refreshToken)
   if (isNew) {
+    // The sign-in page shows the terms, then sends the person to their home.
     res.redirect(`${appUrl}/login?oauth=new`)
-  } else {
+  } else if (user.role === 'STUDENT') {
     res.redirect(`${appUrl}/dashboard${!hasSchool ? '?connect=1' : ''}`)
+  } else {
+    res.redirect(`${appUrl}${homePathFor(user.role)}`)
   }
 }
 
@@ -1098,7 +1198,10 @@ router.get('/oauth/google', (req: Request, res: Response): void => {
   // a legitimate new-account creation (fail toward the less-restrictive path).
   const rawIntent = (req.query.intent as string | undefined) ?? ''
   const intent: 'login' | 'signup' = rawIntent === 'login' ? 'login' : 'signup'
-  const state = jwt.sign({ ts: Date.now(), intent }, process.env.JWT_SECRET!, { expiresIn: '10m' })
+  // Student or Parent, from the switch on the sign-in page. Signed into the
+  // state so the callback creates (or opens) the kind of account chosen.
+  const accountType = parseAccountType(req.query.role)
+  const state = jwt.sign({ ts: Date.now(), intent, accountType }, process.env.JWT_SECRET!, { expiresIn: '10m' })
   const url = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&redirect_uri=${redirect}&response_type=code&scope=openid%20email%20profile&state=${state}`
   res.redirect(url)
 })
@@ -1108,8 +1211,9 @@ router.get('/oauth/google/callback', async (req: Request, res: Response): Promis
   try {
     const { code, state } = req.query as { code?: string; state?: string }
     if (!code || !state) { res.redirect(`${appUrl}/login?error=oauth_cancelled`); return }
-    const statePayload = jwt.verify(state, process.env.JWT_SECRET!) as { intent?: string }
+    const statePayload = jwt.verify(state, process.env.JWT_SECRET!) as { intent?: string; accountType?: unknown }
     const intent = statePayload.intent === 'login' ? 'login' : 'signup'
+    const accountType = parseAccountType(statePayload.accountType)
 
     const redirect = encodeURIComponent(`${appUrl}/api/auth/oauth/google/callback`)
     // Vercel logs showed this handler hanging up to the full 60s function
@@ -1134,10 +1238,13 @@ router.get('/oauth/google/callback', async (req: Request, res: Response): Promis
       headers: { Authorization: `Bearer ${tokens.access_token}` },
       signal: AbortSignal.timeout(10000),
     })
-    const info = await userRes.json() as { sub?: string; email?: string; name?: string }
+    const info = await userRes.json() as { sub?: string; email?: string; email_verified?: boolean; name?: string }
     if (!info.sub || !info.email) { res.redirect(`${appUrl}/login?error=oauth_failed`); return }
+    // An existing account is matched by email, so only an address Google has
+    // verified may open one.
+    if (info.email_verified === false) { res.redirect(`${appUrl}/login?error=oauth_failed`); return }
 
-    await finishOAuth(res, 'google', info.sub, info.email, info.name, intent, appUrl)
+    await finishOAuth(res, 'google', info.sub, info.email, info.name, intent, accountType, appUrl)
   } catch (e) {
     logger.error('auth.error', { event: 'oauth_google_callback', error: e instanceof Error ? e.message : String(e) })
     res.redirect(`${appUrl}/login?error=oauth_failed`)
@@ -1154,7 +1261,10 @@ router.get('/oauth/microsoft', (req: Request, res: Response): void => {
   // a legitimate new-account creation (fail toward the less-restrictive path).
   const rawIntent = (req.query.intent as string | undefined) ?? ''
   const intent: 'login' | 'signup' = rawIntent === 'login' ? 'login' : 'signup'
-  const state = jwt.sign({ ts: Date.now(), intent }, process.env.JWT_SECRET!, { expiresIn: '10m' })
+  // Student or Parent, from the switch on the sign-in page. Signed into the
+  // state so the callback creates (or opens) the kind of account chosen.
+  const accountType = parseAccountType(req.query.role)
+  const state = jwt.sign({ ts: Date.now(), intent, accountType }, process.env.JWT_SECRET!, { expiresIn: '10m' })
   const url = `https://login.microsoftonline.com/common/oauth2/v2.0/authorize?client_id=${clientId}&redirect_uri=${redirect}&response_type=code&scope=openid%20email%20profile&state=${state}`
   res.redirect(url)
 })
@@ -1164,8 +1274,9 @@ router.get('/oauth/microsoft/callback', async (req: Request, res: Response): Pro
   try {
     const { code, state } = req.query as { code?: string; state?: string }
     if (!code || !state) { res.redirect(`${appUrl}/login?error=oauth_cancelled`); return }
-    const statePayload = jwt.verify(state, process.env.JWT_SECRET!) as { intent?: string }
+    const statePayload = jwt.verify(state, process.env.JWT_SECRET!) as { intent?: string; accountType?: unknown }
     const intent = statePayload.intent === 'login' ? 'login' : 'signup'
+    const accountType = parseAccountType(statePayload.accountType)
 
     const redirect = encodeURIComponent(`${appUrl}/api/auth/oauth/microsoft/callback`)
     // See the matching comment in the Google callback above — an explicit
@@ -1191,7 +1302,7 @@ router.get('/oauth/microsoft/callback', async (req: Request, res: Response): Pro
     const email = info.mail ?? info.userPrincipalName
     if (!info.id || !email) { res.redirect(`${appUrl}/login?error=oauth_failed`); return }
 
-    await finishOAuth(res, 'microsoft', info.id, email, info.displayName, intent, appUrl)
+    await finishOAuth(res, 'microsoft', info.id, email, info.displayName, intent, accountType, appUrl)
   } catch (e) {
     logger.error('auth.error', { event: 'oauth_microsoft_callback', error: e instanceof Error ? e.message : String(e) })
     res.redirect(`${appUrl}/login?error=oauth_failed`)
@@ -1205,7 +1316,8 @@ router.post('/send-otp', otpLimiter, async (req: Request, res: Response): Promis
     res.status(400).json({ data: null, error: { code: 'VALIDATION_ERROR', message: 'Valid email required.' } })
     return
   }
-  const { email } = otpBodyParse.data
+  // Saved lowercase so /check-otp and /register find it however the address is typed.
+  const email = normalizeEmail(otpBodyParse.data.email)
 
   const domainValid = await hasValidMailDomain(email)
   if (!domainValid) {
@@ -1213,7 +1325,7 @@ router.post('/send-otp', otpLimiter, async (req: Request, res: Response): Promis
     return
   }
 
-  const existing = await prisma.user.findUnique({ where: { email } })
+  const existing = await findUserByEmail(email)
   if (existing) {
     res.status(409).json({ data: null, error: { code: 'CONFLICT', message: 'An account with this email already exists.' } })
     return
@@ -1266,7 +1378,8 @@ router.post('/check-otp', checkOtpIpLimiter, checkOtpEmailLimiter, async (req: R
     res.status(400).json({ data: null, error: { code: 'VALIDATION_ERROR', message: parsed.error.errors[0]?.message ?? 'Validation error' } })
     return
   }
-  const { email, otp } = parsed.data
+  const { otp } = parsed.data
+  const email = normalizeEmail(parsed.data.email)
   try {
     const codeHash = crypto.createHash('sha256').update(otp).digest('hex')
     const record = await prisma.emailOTP.findFirst({
