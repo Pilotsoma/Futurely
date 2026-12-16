@@ -1,3 +1,5 @@
+/* Every selector here is scoped to the sky look (Settings → Appearance; lib/uiLook.ts) with :where(),
+   which adds no specificity: keep that prefix on any rule added here. */
 /* ── Sky header ───────────────────────────────────────────────────────────────
    A real photo for the time of day and theme as a strip (SkyHeader.tsx; Today, and the compact
    variant on Classes): it starts at the top of the page, behind the nav (--td-pull is the nav's
@@ -10,7 +12,7 @@
    filtered (the sea's sky is cut away in its file, photos.ts; the fade into the page is a still
    gradient of the page color laid over the photo); the files are sized to the strip
    (SKY_SIZES); and the drift stops while the strip is off-screen or the tab hidden. */
-.td-sky {
+:where(html[data-ui="sky"]) .td-sky {
   /* The horizon: just under the nav (--td-sky-above), so the header sits over the near, bright
      clouds of the cloud sea. Measured from the nav's bottom (--td-nav, SkyHeader) and never from a
      banner under it, so every student sees the same crop. Every photo pins its own horizon
@@ -28,13 +30,13 @@
   overflow: hidden; pointer-events: none;
   animation: td-sky-in 1.2s var(--td-ease-in) both;
 }
-.td-sky-scene { position: absolute; inset: 0; transform-origin: 50% var(--hz); will-change: transform; animation: td-sky-push 40s ease-in-out infinite alternate; }
+:where(html[data-ui="sky"]) .td-sky-scene { position: absolute; inset: 0; transform-origin: 50% var(--hz); will-change: transform; animation: td-sky-push 40s ease-in-out infinite alternate; }
 /* One photo. A new one (the time of day or theme changed while the page was open) fades in on top. */
-.td-sky-ph { position: absolute; inset: 0; }
-.td-sky-ph.in { will-change: opacity; animation: td-sky-x 2s ease-in-out both; }
+:where(html[data-ui="sky"]) .td-sky-ph { position: absolute; inset: 0; }
+:where(html[data-ui="sky"]) .td-sky-ph.in { will-change: opacity; animation: td-sky-x 2s ease-in-out both; }
 /* The photo, the strip's width (at least 1100px; 900px on phones, so they see a crop around
    its focal point, --ph-fx), with its horizon (--ph-hz) on --hz. */
-.td-sky-img {
+:where(html[data-ui="sky"]) .td-sky-img {
   --w: calc(max(100%, 1100px) * var(--td-sky-zoom, 1));
   position: absolute; top: var(--hz);
   left: clamp(calc(100% - var(--w)), calc(50% - var(--ph-fx, .5) * var(--w)), 0px);
@@ -44,10 +46,10 @@
 /* The cloud sea: the photo's lower part again (its own file, the sky already cut away), in a
    box 24% wider than the strip so its edges never show, lined up with the photo under it and
    drifting: sideways on the box, a slow bob on the box inside it. */
-.td-sky-sea, .td-sky-sea-y { position: absolute; will-change: transform; }
-.td-sky-sea { inset: 0 -12%; animation: td-sea-x 70s ease-in-out infinite; animation-delay: var(--td-sky-t, 0s); }
-.td-sky-sea-y { inset: 0; animation: td-sea-y 16s ease-in-out infinite; animation-delay: var(--td-sky-t, 0s); }
-.td-sky-img.sea {
+:where(html[data-ui="sky"]) .td-sky-sea, :where(html[data-ui="sky"]) .td-sky-sea-y { position: absolute; will-change: transform; }
+:where(html[data-ui="sky"]) .td-sky-sea { inset: 0 -12%; animation: td-sea-x 70s ease-in-out infinite; animation-delay: var(--td-sky-t, 0s); }
+:where(html[data-ui="sky"]) .td-sky-sea-y { inset: 0; animation: td-sea-y 16s ease-in-out infinite; animation-delay: var(--td-sky-t, 0s); }
+:where(html[data-ui="sky"]) .td-sky-img.sea {
   --sw: calc(100% / 1.24); /* the strip's width, in the sea's box */
   --w: calc(max(var(--sw), 1100px) * var(--td-sky-zoom, 1));
   left: calc((100% - var(--sw)) / 2 + clamp(calc(var(--sw) - var(--w)), calc(var(--sw) / 2 - var(--ph-fx, .5) * var(--w)), 0px));
@@ -56,13 +58,13 @@
 }
 /* Dusk and night: the whole photo evenly darker, at most a soft ramp from top to bottom
    (photos.ts, dim). No shapes, so no dark patches behind the text. */
-.td-sky-dim {
+:where(html[data-ui="sky"]) .td-sky-dim {
   position: absolute; inset: 0;
   background: linear-gradient(180deg, rgba(0, 0, 0, var(--ph-dim0, 0)), rgba(0, 0, 0, var(--ph-dim1, 0)));
 }
-.td-sky-ph:is([data-sky="dawn"], [data-sky="day"]) .td-sky-dim { display: none; }
+:where(html[data-ui="sky"]) .td-sky-ph:is([data-sky="dawn"], [data-sky="day"]) .td-sky-dim { display: none; }
 /* Into the page's color over the last --f px: 1 - smoothstep, so it starts and ends without an edge. */
-.td-sky-fade {
+:where(html[data-ui="sky"]) .td-sky-fade {
   position: absolute; inset: 0;
   background: linear-gradient(180deg,
     transparent calc(100% - var(--f)),
@@ -83,24 +85,24 @@
 @keyframes td-sky-push { from { transform: scale(1); } to { transform: scale(1.05); } }
 @keyframes td-sea-x { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-6%); } }
 @keyframes td-sea-y { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
-.td-sky[data-paused] *, .td-sky[data-paused] { animation-play-state: paused; }
+:where(html[data-ui="sky"]) .td-sky[data-paused] *, :where(html[data-ui="sky"]) .td-sky[data-paused] { animation-play-state: paused; }
 
 /* Reduced motion: still, and a new photo simply replaces the old one. */
 @media (prefers-reduced-motion: reduce) {
-  .td-sky, .td-sky-scene, .td-sky-sea, .td-sky-sea-y, .td-sky-ph.in { animation: none; }
+  :where(html[data-ui="sky"]) .td-sky, :where(html[data-ui="sky"]) .td-sky-scene, :where(html[data-ui="sky"]) .td-sky-sea, :where(html[data-ui="sky"]) .td-sky-sea-y, :where(html[data-ui="sky"]) .td-sky-ph.in { animation: none; }
 }
-html.reduce-motion :is(.td-sky, .td-sky-scene, .td-sky-sea, .td-sky-sea-y, .td-sky-ph.in) { animation: none; }
+html:where([data-ui="sky"]).reduce-motion :is(.td-sky, .td-sky-scene, .td-sky-sea, .td-sky-sea-y, .td-sky-ph.in) { animation: none; }
 
 /* ── Text over the photo ──────────────────────────────────────────────────────
    The header takes the photo's tone (photos.ts, data-sky-tone on <html>): ink over dawn and
    day (the light theme), cream over dusk and night (Navy). The pill flips with it. Each page
    puts these on its own header: .td-hello on Today, .cl-ph on Classes. */
-html[data-sky-tone="ink"] :is(.td-hello, .td-hello-sk, .cl-page > .cl-ph) {
+html:where([data-ui="sky"])[data-sky-tone="ink"] :is(.td-hello, .td-hello-sk, .cl-page > .cl-ph) {
   --td-ink: #12141A; --td-ink-soft: #262A33; --td-grey: #262A33;
   --td-peri: #1F2A66; --td-on-ink: #F4F1EA;
   --td-line-strong: rgba(18, 20, 26, 0.22); --td-tint: rgba(18, 20, 26, 0.04); --td-tint-2: rgba(18, 20, 26, 0.07);
 }
-html[data-sky-tone="cream"] :is(.td-hello, .td-hello-sk, .cl-page > .cl-ph) {
+html:where([data-ui="sky"])[data-sky-tone="cream"] :is(.td-hello, .td-hello-sk, .cl-page > .cl-ph) {
   --td-ink: #F7F4EC; --td-ink-soft: #E4E8F0; --td-grey: #E4E8F0;
   --td-peri: #C9D3FA; --td-on-ink: #12141A;
   --td-line-strong: rgba(240, 244, 255, 0.4); --td-tint: rgba(240, 244, 255, 0.08); --td-tint-2: rgba(240, 244, 255, 0.14);
@@ -110,9 +112,9 @@ html[data-sky-tone="cream"] :is(.td-hello, .td-hello-sk, .cl-page > .cl-ph) {
    everywhere else keep their full brightness. Its strength per photo is --sky-veil, the least that
    keeps every header line at 4.5:1. Dusk has none: its bright sunset band sits behind the nav,
    so that photo is darkened evenly instead (photos.ts, dim). Soft on every side. */
-html[data-sky="night"] { --sky-veil: .5; }
-html[data-sky-tone="cream"] :is(.td-hello, .cl-page:has(> .td-sky) > .cl-ph) { position: relative; isolation: isolate; }
-html[data-sky-tone="cream"] :is(.td-hello, .cl-page:has(> .td-sky) > .cl-ph)::before {
+html:where([data-ui="sky"])[data-sky="night"] { --sky-veil: .5; }
+html:where([data-ui="sky"])[data-sky-tone="cream"] :is(.td-hello, .cl-page:has(> .td-sky) > .cl-ph) { position: relative; isolation: isolate; }
+html:where([data-ui="sky"])[data-sky-tone="cream"] :is(.td-hello, .cl-page:has(> .td-sky) > .cl-ph)::before {
   --s: rgba(13, 24, 41, var(--sky-veil, 0));
   content: ""; position: absolute; z-index: -1; pointer-events: none;
   top: 12px; bottom: -24px; left: -120px; width: calc(min(100%, 600px) + 340px);
@@ -121,16 +123,16 @@ html[data-sky-tone="cream"] :is(.td-hello, .cl-page:has(> .td-sky) > .cl-ph)::be
           mask-image: linear-gradient(180deg, transparent 0, #000 40%, #000 calc(100% - 24px), transparent 100%);
 }
 /* Classes: the GPA figures sit at the row's right end, so the panel spans the whole row. */
-html[data-sky-tone="cream"] .cl-page:has(> .td-sky) > .cl-ph::before { width: calc(100% + 240px); top: 0; }
+html:where([data-ui="sky"])[data-sky-tone="cream"] .cl-page:has(> .td-sky) > .cl-ph::before { width: calc(100% + 240px); top: 0; }
 @media (max-width: 767.98px) {
   /* Text runs the full width on a phone: the panel does too. */
-  html[data-sky-tone="cream"] :is(.td-hello, .cl-page:has(> .td-sky) > .cl-ph)::before {
+  html:where([data-ui="sky"])[data-sky-tone="cream"] :is(.td-hello, .cl-page:has(> .td-sky) > .cl-ph)::before {
     top: -16px; left: -16px; width: calc(100% + 32px); background: var(--s);
     -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 32px, #000 calc(100% - 24px), transparent 100%);
             mask-image: linear-gradient(180deg, transparent 0, #000 32px, #000 calc(100% - 24px), transparent 100%);
   }
 }
-:is(.td-hello, .cl-page > .cl-ph) a:not([class]) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+:where(html[data-ui="sky"]) :is(.td-hello, .cl-page > .cl-ph) a:not([class]) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 
 /* ── Compact: a short strip behind a page header ─────────────────────────────
    Gone by the element after the header (SkyHeader's until, measured into --td-head): the tab
@@ -138,22 +140,22 @@ html[data-sky-tone="cream"] .cl-page:has(> .td-sky) > .cl-ph::before { width: ca
    200px below the nav (160px on phones; --td-sky-h is the fallback before the measure). Edge to
    edge out of the page's side padding (--td-sky-x, --td-sky-w). The same drift 1.5x slower,
    carried across remounts by one shared negative delay (--td-sky-t). No fade-in: the page fades in. */
-:where(:has(> .td-sky.compact)) { position: relative; isolation: isolate; --td-sky-h: 200px; }
-:where(:has(> .td-sky.compact)) > :not(.td-sky) { position: relative; z-index: 1; }
-.td-sky.compact {
+:where(html[data-ui="sky"]) :where(:has(> .td-sky.compact)) { position: relative; isolation: isolate; --td-sky-h: 200px; }
+:where(html[data-ui="sky"]) :where(:has(> .td-sky.compact)) > :not(.td-sky) { position: relative; z-index: 1; }
+:where(html[data-ui="sky"]) .td-sky.compact {
   --f: var(--td-sky-fade, 120px);
   left: calc(-1 * var(--td-sky-x, 0px)); right: auto; width: var(--td-sky-w, 100%);
   height: calc(var(--td-pull, 0px) + var(--td-head, var(--td-sky-h)));
   animation: none;
 }
-.td-sky.compact .td-sky-scene { animation-duration: 60s; animation-delay: var(--td-sky-t, 0s); }
-.td-sky.compact .td-sky-sea { animation-duration: 105s; }
-.td-sky.compact .td-sky-sea-y { animation-duration: 24s; }
+:where(html[data-ui="sky"]) .td-sky.compact .td-sky-scene { animation-duration: 60s; animation-delay: var(--td-sky-t, 0s); }
+:where(html[data-ui="sky"]) .td-sky.compact .td-sky-sea { animation-duration: 105s; }
+:where(html[data-ui="sky"]) .td-sky.compact .td-sky-sea-y { animation-duration: 24s; }
 
 @media (max-width: 767.98px) {
-  :where(:has(> .td-sky.compact)) { --td-sky-h: 160px; }
-  .td-sky { --td-sky-above: 20px; }
-  .td-sky.compact { --f: var(--td-sky-fade, 96px); }
-  .td-sky-img { --w: max(100%, 900px); }
-  .td-sky-img.sea { --w: max(var(--sw), 900px); }
+  :where(html[data-ui="sky"]) :where(:has(> .td-sky.compact)) { --td-sky-h: 160px; }
+  :where(html[data-ui="sky"]) .td-sky { --td-sky-above: 20px; }
+  :where(html[data-ui="sky"]) .td-sky.compact { --f: var(--td-sky-fade, 96px); }
+  :where(html[data-ui="sky"]) .td-sky-img { --w: max(100%, 900px); }
+  :where(html[data-ui="sky"]) .td-sky-img.sea { --w: max(var(--sw), 900px); }
 }

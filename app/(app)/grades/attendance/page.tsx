@@ -3,6 +3,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { api } from '@/lib/api'
 import { ChevIcon7, ClEmpty, ClError, ClSkeleton, monthDay } from '../cl-shared'
+import ClassicAttendancePage from '../_classic/AttendancePage'
+import { useUiLook } from '@/lib/uiLook'
 
 interface AttendancePeriod { period: string; status: string }
 
@@ -64,7 +66,12 @@ function pillText(d: AttendanceDay, cat: Cat): string {
   return `${CAT_LABEL[cat]} · ${when}`
 }
 
+/** The classic look by default, the sky look when chosen in Settings (lib/uiLook.ts). */
 export default function AttendancePage() {
+  return useUiLook() === 'sky' ? <SkyAttendancePage /> : <ClassicAttendancePage />
+}
+
+function SkyAttendancePage() {
   const [data, setData] = useState<AttendanceData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)

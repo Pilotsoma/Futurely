@@ -10,6 +10,7 @@ import { clearWebAuth } from '../../../lib/authState'
 import { SORTED_ISD_LIST, isCollegeIsd } from '../../../lib/isds'
 import { CHANGELOG, CURRENT_VERSION } from '../../../lib/changelog'
 import { setReducedMotionEnabled, usePerformanceMode } from '../../../lib/performanceMode'
+import { setUiLook, useUiLook } from '../../../lib/uiLook'
 import { ChevIcon7 } from '../../../components/v7/icons'
 import { Section, Row, Switch } from './parts'
 import { useAiEnabled, useIsSchoolSite } from '../../../components/providers/SiteModeProvider'
@@ -19,8 +20,10 @@ type SystemType = 'HAC' | 'PowerSchool'
 interface PortalStatus { connected: boolean; systemType: string | null; districtUrl: string | null; sessionExpiresIn: number; lastSynced: string | null }
 type Isd = (typeof SORTED_ISD_LIST)[0]
 
-// Ink for A and B, muted amber below a B: the same as --gc-* in globals.css (light theme).
-const DEFAULT_GRADE_COLORS = { A: '#12141A', B: '#12141A', C: '#7A4E0E', D: '#7A4E0E', F: '#7A4E0E' }
+// The default grade colours for each look: the same as --gc-* in globals.css (light theme).
+// Classic: green, blue, amber, orange, red. Sky: ink for A and B, muted amber below a B.
+const CLASSIC_GRADE_COLORS = { A: '#10B981', B: '#2979FF', C: '#F59E0B', D: '#F97316', F: '#EF4444' }
+const SKY_GRADE_COLORS = { A: '#12141A', B: '#12141A', C: '#7A4E0E', D: '#7A4E0E', F: '#7A4E0E' }
 const SUPPORT_EMAIL = 'support@myfuturely.ai'
 const FUTURE_PLANS = ['Four-year college', 'Community college', 'Trade or technical school', 'Work', 'Military', 'Not sure yet']
 // Older stored values can be enum-style ("COLLEGE"); show them as words, keep the stored value.
@@ -163,7 +166,11 @@ export default function SettingsPage() {
   const [theme, setTheme]                   = useState<ThemePref>('auto')
   const [reduceMotion, setReduceMotion]     = useState(false)
 
-  const [gradeColors, setGradeColors]       = useState<Record<string, string>>(DEFAULT_GRADE_COLORS)
+  const uiLook = useUiLook()
+  const defaultGradeColors: Record<string, string> = uiLook === 'sky' ? SKY_GRADE_COLORS : CLASSIC_GRADE_COLORS
+  // The student's own colours (ns_grade_colors_v2), or null for the look's defaults.
+  const [customGradeColors, setCustomGradeColors] = useState<Record<string, string> | null>(null)
+  const gradeColors = customGradeColors ?? defaultGradeColors
   const [data, setData]                     = useState<StudentData | null>(null)
   const [portalStatus, setPortalStatus]     = useState<PortalStatus | null>(null)
   const [portalLoading, setPortalLoading]   = useState(true)
@@ -254,7 +261,7 @@ export default function SettingsPage() {
       const saved = localStorage.getItem('ns_grade_colors_v2')
       if (saved) {
         const colors = JSON.parse(saved) as Record<string, string>
-        setGradeColors(colors)
+        setCustomGradeColors(colors)
         applyGradeColors(colors)
       }
     } catch {}
@@ -271,13 +278,13 @@ export default function SettingsPage() {
 
   function handleGradeColorChange(grade: string, color: string) {
     const next = { ...gradeColors, [grade]: color }
-    setGradeColors(next)
+    setCustomGradeColors(next)
     localStorage.setItem('ns_grade_colors_v2', JSON.stringify(next))
     applyGradeColors(next)
   }
 
   function handleResetGradeColors() {
-    setGradeColors(DEFAULT_GRADE_COLORS)
+    setCustomGradeColors(null)
     localStorage.removeItem('ns_grade_colors_v2')
     // Drop the inline colours so globals.css's defaults apply, which differ by theme (light and Navy).
     const root = document.documentElement
@@ -291,7 +298,7 @@ export default function SettingsPage() {
   }
 
   const isDefaultGradeColors = Object.entries(gradeColors).every(
-    ([g, c]) => c === DEFAULT_GRADE_COLORS[g as keyof typeof DEFAULT_GRADE_COLORS]
+    ([g, c]) => c === defaultGradeColors[g]
   )
 
   function loadMeData() {
@@ -996,6 +1003,9 @@ export default function SettingsPage() {
                   </button>
                 ))}
               </div>
+            </Row>
+            <Row title="Sky look" desc="Try the new look: a sky photo that follows the time of day on Today and Classes, and a lighter nav. Off keeps the classic look.">
+              <Switch checked={uiLook === 'sky'} label="Sky look" onChange={next => setUiLook(next ? 'sky' : 'classic')} />
             </Row>
             <Row title="Reduce motion" desc="Turn off the line draw, count up and sliding panels. Helps on slower computers.">
               <Switch

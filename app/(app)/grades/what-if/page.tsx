@@ -14,6 +14,8 @@ import {
   findSameClass, parseAvg, periodValues, periodsEdited, resetPeriods, semesterAverage, semesterPeriods,
   withSemesterAverage, type PeriodGrade,
 } from '../semester-math'
+import ClassicWhatIfPage from '../_classic/WhatIfPage'
+import { useUiLook } from '@/lib/uiLook'
 
 interface SimCourse {
   id: string
@@ -98,7 +100,12 @@ function GpaScale({ from, to, max }: { from: number; to: number; max: number }) 
   )
 }
 
+/** The classic look by default, the sky look when chosen in Settings (lib/uiLook.ts). */
 export default function WhatIfGpaPage() {
+  return useUiLook() === 'sky' ? <SkyWhatIfGpaPage /> : <ClassicWhatIfPage />
+}
+
+function SkyWhatIfGpaPage() {
   const [simCourses, setSimCourses] = useState<SimCourse[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)

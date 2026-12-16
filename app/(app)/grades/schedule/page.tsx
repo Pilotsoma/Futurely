@@ -6,6 +6,8 @@ import { getSemester } from '@/components/v7/Throughline'
 import { TabControl } from '../classes-context'
 import { ClSeg, ClassName } from '../cl-motion'
 import { ClEmpty, ClError, ClSkeleton, displayClass, teacherName } from '../cl-shared'
+import ClassicSchedulePage from '../_classic/SchedulePage'
+import { useUiLook } from '@/lib/uiLook'
 
 type ScheduleRow = Record<string, string>
 
@@ -102,7 +104,12 @@ const periodNum = (p: string): number => {
 
 const roomLabel = (r: string) => (!r ? '' : /^\d/.test(r) ? `Rm ${r}` : r)
 
+/** The classic look by default, the sky look when chosen in Settings (lib/uiLook.ts). */
 export default function SchedulePage() {
+  return useUiLook() === 'sky' ? <SkySchedulePage /> : <ClassicSchedulePage />
+}
+
+function SkySchedulePage() {
   const [schedule, setSchedule] = useState<ScheduleRow[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)

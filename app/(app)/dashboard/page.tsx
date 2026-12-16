@@ -15,6 +15,8 @@ import {
 } from '@/components/v7/icons'
 import '../ink-tokens.css'
 import './today.css'
+import TodayClassic from './TodayClassic'
+import { useUiLook } from '@/lib/uiLook'
 import SkyHeader from '../sky/SkyHeader'
 import { teacherName } from '../grades/cl-shared'
 import {
@@ -67,7 +69,12 @@ interface ClassRow {
   letter: string | null
 }
 
+/** Today: the classic dashboard by default, the sky look when chosen in Settings (lib/uiLook.ts). */
 export default function DashboardPage() {
+  return useUiLook() === 'sky' ? <SkyToday /> : <TodayClassic />
+}
+
+function SkyToday() {
   const router = useRouter()
   // The school site (myfuturely.app) has no school portal: the GPA is the one
   // the student saved, and a Tools list takes the place of the classes.

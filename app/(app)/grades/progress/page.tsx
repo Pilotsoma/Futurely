@@ -6,6 +6,8 @@ import { api } from '@/lib/api'
 import { getSemester } from '@/components/v7/Throughline'
 import { ClassName, SlideMark } from '../cl-motion'
 import { ClEmpty, ClError, ClSkeleton, GradeText, teacherName } from '../cl-shared'
+import ClassicProgressPage from '../_classic/ProgressPage'
+import { useUiLook } from '@/lib/uiLook'
 
 interface IPRCourse {
   name: string
@@ -32,7 +34,12 @@ function weekOf(label: string): string {
   return wk >= 1 && wk <= sem.weeks ? `Week ${wk}` : ''
 }
 
+/** The classic look by default, the sky look when chosen in Settings (lib/uiLook.ts). */
 export default function ProgressReportPage() {
+  return useUiLook() === 'sky' ? <SkyProgressReportPage /> : <ClassicProgressPage />
+}
+
+function SkyProgressReportPage() {
   const [data, setData] = useState<IPRData | null>(null)
   const [selectedDate, setSelectedDate] = useState('')
   const [loading, setLoading] = useState(true)

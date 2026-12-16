@@ -119,7 +119,13 @@ html[data-theme="dark"] .t7-school { color: #A9C1FF; background: rgba(169,193,25
 .t7-nav .t7-menu :focus-visible,
 .t7-nav .t7-ntf :focus-visible { outline-color: var(--blue); }
 
-/* ── The nav (both themes): the landing look. A clear bar over the page, ink text (cream in
+/* Classic look (the default, lib/uiLook.ts): in Navy the nav needs a border to stand off the page. */
+html:not([data-ui="sky"])[data-theme="dark"] .t7-nav {
+  border: 1px solid #2F4D80;
+  box-shadow: 0 18px 40px -14px rgba(0,0,0,.8);
+}
+
+/* ── Sky look only (Settings → Appearance, lib/uiLook.ts: data-ui="sky"). The nav (both themes): the landing look. A clear bar over the page, ink text (cream in
    Navy), the active tab as a faint pill. A soft blur and a hairline only once the page has
    scrolled (TopNav sets data-scrolled). Colors are the --nv-* below; over a sky photo (Today,
    Classes) the unscrolled bar takes the photo's tone instead (app/(app)/sky/photos.ts). ── */
@@ -149,9 +155,9 @@ html[data-sky-tone="cream"]:has(.td-sky) .t7-navw:not([data-scrolled]) {
   --nv-ring: rgba(240,244,255,.20); --nv-focus: #C9D3FA; --nv-ava: #F7F4EC; --nv-ava-t: #12141A;
   --nv-ok: #7BE0AC; --nv-warn: #F0C67E;
 }
-html .t7-navw { padding: 0 48px; transition: background-color .3s ease, box-shadow .3s ease; }
-html .t7-navw::before { display: none; }
-html .t7-navw[data-scrolled] {
+html[data-ui="sky"] .t7-navw { padding: 0 48px; transition: background-color .3s ease, box-shadow .3s ease; }
+html[data-ui="sky"] .t7-navw::before { display: none; }
+html[data-ui="sky"] .t7-navw[data-scrolled] {
   background: color-mix(in srgb, var(--t7-page-bg, var(--bg)) 82%, transparent);
   -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
   box-shadow: 0 1px 0 var(--nv-line);
@@ -162,27 +168,27 @@ html:has(.td-sky) .t7-navw[data-scrolled] {
   background: color-mix(in srgb, var(--t7-page-bg, var(--bg)) 94%, transparent);
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
-html .t7-nav {
+html[data-ui="sky"] .t7-nav {
   /* The same 1200px column as Today's content, so the logo lines up with the greeting. */
   max-width: 1200px; margin: 0 auto;
   height: 72px; padding: 0; border: 0; border-radius: 0;
   background: transparent; color: var(--nv-ink); box-shadow: none;
 }
-html .t7-lm { box-shadow: inset 0 0 0 1px var(--nv-ring); }
-html .t7-wm { font-weight: 600; }
-html .t7-links a { color: var(--nv-soft); }
-html .t7-links a:hover { background: var(--nv-hover); color: var(--nv-ink); }
-html .t7-links a.on { color: var(--nv-ink); font-weight: 500; }
-html .t7-nmk { background: var(--nv-pill); box-shadow: none; }
-html .t7-upd { color: var(--nv-soft); }
-html .t7-upd i { background: var(--nv-ok); }
-html .t7-upd.warn i { background: var(--nv-warn); }
-html .t7-ib { background: transparent; color: var(--nv-ink); }
-html .t7-ib:hover { background: var(--nv-hover); }
-html .t7-ib.on { background: var(--nv-on); color: var(--nv-ink); }
-html .t7-dot { box-shadow: 0 0 0 2px var(--t7-page-bg, var(--bg)); background: var(--nv-warn); }
-html .t7-nav .t7-ava { background: var(--nv-ava); color: var(--nv-ava-t); }
-html .t7-nav :focus-visible { outline-color: var(--nv-focus); }
+html[data-ui="sky"] .t7-lm { box-shadow: inset 0 0 0 1px var(--nv-ring); }
+html[data-ui="sky"] .t7-wm { font-weight: 600; }
+html[data-ui="sky"] .t7-links a { color: var(--nv-soft); }
+html[data-ui="sky"] .t7-links a:hover { background: var(--nv-hover); color: var(--nv-ink); }
+html[data-ui="sky"] .t7-links a.on { color: var(--nv-ink); font-weight: 500; }
+html[data-ui="sky"] .t7-nmk { background: var(--nv-pill); box-shadow: none; }
+html[data-ui="sky"] .t7-upd { color: var(--nv-soft); }
+html[data-ui="sky"] .t7-upd i { background: var(--nv-ok); }
+html[data-ui="sky"] .t7-upd.warn i { background: var(--nv-warn); }
+html[data-ui="sky"] .t7-ib { background: transparent; color: var(--nv-ink); }
+html[data-ui="sky"] .t7-ib:hover { background: var(--nv-hover); }
+html[data-ui="sky"] .t7-ib.on { background: var(--nv-on); color: var(--nv-ink); }
+html[data-ui="sky"] .t7-dot { box-shadow: 0 0 0 2px var(--t7-page-bg, var(--bg)); background: var(--nv-warn); }
+html[data-ui="sky"] .t7-nav .t7-ava { background: var(--nv-ava); color: var(--nv-ava-t); }
+html[data-ui="sky"] .t7-nav :focus-visible { outline-color: var(--nv-focus); }
 
 /* Avatar menu */
 .t7-menu {
@@ -631,16 +637,17 @@ html[data-theme="dark"] .t7-car { background: var(--band); border-color: var(--b
   .t7-tbar a.on { opacity: 1; font-weight: 600; background: #fff; color: #0D1829; }
   .t7-tbar a:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 
-  html .t7-navw { padding: calc(4px + env(safe-area-inset-top)) 32px 0; }
-  html .t7-nav { height: 56px; }
-  html .t7-tbar {
+  html:not([data-ui="sky"])[data-theme="dark"] .t7-tbar { border: 1px solid #2F4D80; box-shadow: 0 18px 40px -14px rgba(0,0,0,.8); }
+  html[data-ui="sky"] .t7-navw { padding: calc(4px + env(safe-area-inset-top)) 32px 0; }
+  html[data-ui="sky"] .t7-nav { height: 56px; }
+  html[data-ui="sky"] .t7-tbar {
     background: var(--nv-bar); color: var(--nv-ink);
     border: 1px solid var(--nv-line);
     box-shadow: 0 8px 24px rgba(18,20,26,.08);
     -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
   }
-  html .t7-tbar a { color: var(--nv-soft); opacity: 1; }
-  html .t7-tbar a.on { background: var(--nv-pill); color: var(--nv-ink); font-weight: 500; }
+  html[data-ui="sky"] .t7-tbar a { color: var(--nv-soft); opacity: 1; }
+  html[data-ui="sky"] .t7-tbar a.on { background: var(--nv-pill); color: var(--nv-ink); font-weight: 500; }
 
   .t7-bn { margin: 10px 12px 0; flex-wrap: wrap; }
   .t7-main { padding: 18px 14px calc(104px + env(safe-area-inset-bottom)); --t7-main-pt: 18px; }
@@ -666,7 +673,7 @@ html[data-theme="dark"] .t7-car { background: var(--band); border-color: var(--b
   .t7-j.slim { display: none; }
 }
 @media (max-width: 767.98px) {
-  html .t7-navw { padding-left: 16px; padding-right: 16px; }
+  html[data-ui="sky"] .t7-navw { padding-left: 16px; padding-right: 16px; }
   /* KPIs: two compact columns, the streak spans the row under them. */
   .t7-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .t7-kpis > :last-child:nth-child(odd) { grid-column: 1 / -1; }

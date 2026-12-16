@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useState } from 'react'
 import { api } from '@/lib/api'
 import { ClassName, SlideMark } from '../cl-motion'
 import { ClEmpty, ClError, ClSkeleton, GradeText, letterFromAvg, teacherName } from '../cl-shared'
+import ClassicReportCardPage from '../_classic/ReportCardPage'
+import { useUiLook } from '@/lib/uiLook'
 
 interface RCCourse {
   name: string
@@ -52,7 +54,12 @@ function toSemesters(rows: ReportCardRow[]): ReportCardData['semesters'] {
   return { sem1: forSem(r => r.semester1), sem2: forSem(r => r.semester2) }
 }
 
+/** The classic look by default, the sky look when chosen in Settings (lib/uiLook.ts). */
 export default function ReportCardPage() {
+  return useUiLook() === 'sky' ? <SkyReportCardPage /> : <ClassicReportCardPage />
+}
+
+function SkyReportCardPage() {
   const [data, setData] = useState<ReportCardData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)

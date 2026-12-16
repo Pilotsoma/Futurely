@@ -15,6 +15,8 @@ import {
 import '../ink-tokens.css'
 import './classes.css'
 import SkyHeader from '../sky/SkyHeader'
+import ClassicClassesLayout from './_classic/ClassesLayout'
+import { useUiLook } from '@/lib/uiLook'
 
 type TabKey = 'grades' | 'whatif' | 'reports' | 'schedule' | 'attendance' | 'transcript' | 'teachers'
 
@@ -55,7 +57,12 @@ function syncedLabel(iso: string | null): string | null {
   return today ? t : `${d.toLocaleDateString([], { month: 'short', day: 'numeric' })}, ${t}`
 }
 
+/** Classes: the classic look by default, the sky look when chosen in Settings (lib/uiLook.ts). */
 export default function GradesLayout({ children }: { children: React.ReactNode }) {
+  return useUiLook() === 'sky' ? <SkyGradesLayout>{children}</SkyGradesLayout> : <ClassicClassesLayout>{children}</ClassicClassesLayout>
+}
+
+function SkyGradesLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const schoolSite = useIsSchoolSite()
   const tab = tabFor(pathname)

@@ -6,6 +6,8 @@ import { useClasses } from '../classes-context'
 import { ClassName } from '../cl-motion'
 import { ClEmpty, ClError, ClSkeleton, letterFromAvg } from '../cl-shared'
 import { detectLevel } from '../gpa-math'
+import ClassicTranscriptPage from '../_classic/TranscriptPage'
+import { useUiLook } from '@/lib/uiLook'
 
 type TranscriptCourse = { name: string; grade: string; credits: string }
 type Semester = { year: string; semester: string; courses: TranscriptCourse[] }
@@ -44,7 +46,12 @@ const termLabel = (s: string, i: number): string => {
   return /^\d$/.test(t) ? `Semester ${t}` : t
 }
 
+/** The classic look by default, the sky look when chosen in Settings (lib/uiLook.ts). */
 export default function TranscriptPage() {
+  return useUiLook() === 'sky' ? <SkyTranscriptPage /> : <ClassicTranscriptPage />
+}
+
+function SkyTranscriptPage() {
   const { info } = useClasses()
   const [data, setData] = useState<TranscriptData | null>(null)
   const [loading, setLoading] = useState(true)

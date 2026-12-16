@@ -119,7 +119,7 @@ export function skyBootScript(): string {
     `var k=dk?(p==='dusk'?'dusk':'night'):(p==='day'?'day':'dawn');` +
     `d.setAttribute('data-sky',k);d.setAttribute('data-sky-tone',t[k]);` +
     // One preload per file and screen class; the media query keeps only the matching pair.
-    `if(/^\\/(dashboard|grades)(\\/|$)/.test(location.pathname))[` +
+    `if(d.getAttribute('data-ui')==='sky'&&/^\\/(dashboard|grades)(\\/|$)/.test(location.pathname))[` +
     `[${JSON.stringify(SKY_PHONE)},[${SKY_PHONE_WIDTHS.join(',')}],${JSON.stringify(SKY_PHONE_SIZES)}],` +
     `['(min-width: 768px)',[${SKY_WIDTHS.join(',')}],${JSON.stringify(SKY_SIZES)}]` +
     `].forEach(function(m){['','-sea'].forEach(function(s){var l=document.createElement('link');` +

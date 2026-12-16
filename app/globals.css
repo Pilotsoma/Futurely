@@ -26,12 +26,12 @@
   --purple:       #7C3AED;
   --sidebar-w:    260px;
   --page-px:      44px;
-  /* Grade colours (Settings can change them): ink for A and B, muted amber below a B. */
-  --gc-a: #12141A;
-  --gc-b: #12141A;
-  --gc-c: #7A4E0E;
-  --gc-d: #7A4E0E;
-  --gc-f: #7A4E0E;
+  /* Grade colours (Settings can change them). The sky look's are below (data-ui="sky"). */
+  --gc-a: #10B981;
+  --gc-b: #2979FF;
+  --gc-c: #F59E0B;
+  --gc-d: #F97316;
+  --gc-f: #EF4444;
 
   /* v7 additions */
   --blue:        #2979FF;
@@ -92,11 +92,11 @@ html[data-theme="dark"] {
   --error:        #EF4444;
   --info:         #00E5FF;
   --purple:       #7C3AED;
-  --gc-a: #F1EEE6;
-  --gc-b: #F1EEE6;
-  --gc-c: #E2B66C;
-  --gc-d: #E2B66C;
-  --gc-f: #E2B66C;
+  --gc-a: #10B981;
+  --gc-b: #2979FF;
+  --gc-c: #F59E0B;
+  --gc-d: #F97316;
+  --gc-f: #EF4444;
 
   --blue:        #2979FF;
   --blue-deep:   #B9D4FF;
@@ -1012,3 +1012,8 @@ a:focus-visible > .ns-nav-link { box-shadow: 0 0 0 2px rgba(41, 121, 255, 0.45);
   animation: none !important;
   transition: none !important;
 }
+
+/* The sky look's grade colours (Settings → Appearance, lib/uiLook.ts): ink for A and B, muted amber
+   below a B; cream and soft amber in Navy. */
+html[data-ui="sky"] { --gc-a: #12141A; --gc-b: #12141A; --gc-c: #7A4E0E; --gc-d: #7A4E0E; --gc-f: #7A4E0E; }
+html[data-ui="sky"][data-theme="dark"] { --gc-a: #F1EEE6; --gc-b: #F1EEE6; --gc-c: #E2B66C; --gc-d: #E2B66C; --gc-f: #E2B66C; }

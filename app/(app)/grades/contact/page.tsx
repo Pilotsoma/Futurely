@@ -5,6 +5,8 @@ import { api } from '@/lib/api'
 import { CheckIcon7 } from '@/components/v7/icons'
 import { ClassName } from '../cl-motion'
 import { ClEmpty, ClError, ClSkeleton, CopyIcon, displayClass, teacherName } from '../cl-shared'
+import ClassicContactPage from '../_classic/ContactPage'
+import { useUiLook } from '@/lib/uiLook'
 
 interface TeacherCourse { courseName: string; period: string }
 
@@ -41,7 +43,12 @@ function CopyEmail({ email, who }: { email: string; who: string }) {
   )
 }
 
+/** The classic look by default, the sky look when chosen in Settings (lib/uiLook.ts). */
 export default function ContactTeachersPage() {
+  return useUiLook() === 'sky' ? <SkyContactTeachersPage /> : <ClassicContactPage />
+}
+
+function SkyContactTeachersPage() {
   const [teachers, setTeachers] = useState<Teacher[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)

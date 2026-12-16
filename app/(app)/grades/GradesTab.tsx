@@ -15,6 +15,8 @@ import {
 
 const AgentPanel = dynamic(() => import('@/components/agent/AgentPanel'))
 import { AiOnly } from '@/components/providers/SiteModeProvider'
+import ClassicGradesTab from './_classic/GradesTab'
+import { useUiLook } from '@/lib/uiLook'
 
 interface Assignment {
   name: string
@@ -452,7 +454,12 @@ interface Row {
   ungraded: Indexed[]
 }
 
+/** The classic look by default, the sky look when chosen in Settings (lib/uiLook.ts). */
 export default function GradesTab() {
+  return useUiLook() === 'sky' ? <SkyGradesTab /> : <ClassicGradesTab />
+}
+
+function SkyGradesTab() {
   const [rawCourses, setCourses] = useState<Course[]>([])
   const [availablePeriods, setAvailablePeriods] = useState<string[]>([])
   const [selectedPeriod, setSelectedPeriod] = useState('')
