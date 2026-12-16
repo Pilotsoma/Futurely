@@ -11,9 +11,11 @@
    gradient of the page color laid over the photo); the files are sized to the strip
    (SKY_SIZES); and the drift stops while the strip is off-screen or the tab hidden. */
 .td-sky {
-  /* The horizon sits just under the nav, so most of the strip is the cloud sea and its texture.
-     Every photo pins its own horizon (photos.ts, --ph-hz) to this line. */
-  --hz: calc(var(--td-pull, 0px) + var(--td-sky-h) * 0.1);
+  /* The horizon: a band of sky under the nav (--td-sky-above: enough for night's stars and
+     dusk's sunset), then the cloud sea. Measured from the nav's bottom (--td-nav, SkyHeader)
+     and never from a banner under it, so every student sees the same crop. Every photo pins
+     its own horizon (photos.ts, --ph-hz) to this line. */
+  --hz: calc(var(--td-nav, var(--td-pull, 0px)) + var(--td-sky-above, 88px));
   /* The fade into the page: long and eased at both ends, so there is no edge to see. */
   --f: var(--td-sky-fade, 160px);
   position: absolute; z-index: 0; left: 0; right: 0;
@@ -124,6 +126,7 @@ html[data-sky-tone="cream"] :is(.td-hello, .td-hello-sk, .cl-page > .cl-ph) {
 
 @media (max-width: 767.98px) {
   :where(:has(> .td-sky.compact)) { --td-sky-h: 160px; }
+  .td-sky { --td-sky-above: 64px; }
   .td-sky.compact { --f: var(--td-sky-fade, 96px); }
   .td-sky-img { --w: max(100%, 900px); }
   .td-sky-img.sea { --w: max(var(--sw), 900px); }

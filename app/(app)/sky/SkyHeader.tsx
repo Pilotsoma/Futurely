@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { applyDaypart } from '@/app/_landing/daypart'
-import { SKY_PHOTOS, SKY_SEA_TOP, SKY_SIZES, applySky, currentSkyKey, skySrcSet, type SkyKey } from './photos'
+import { SKY_BASE, SKY_PHONE, SKY_PHONE_SIZES, SKY_PHONE_WIDTHS, SKY_PHOTOS, SKY_SEA_TOP, SKY_SIZES, applySky, currentSkyKey, skySrcSet, type SkyKey } from './photos'
 import './sky.css'
 
 type Props = {
@@ -55,6 +55,13 @@ export default function SkyHeader({ variant = 'full', until = '.td-hello, .td-he
       const zoom = shell ? parseFloat(getComputedStyle(shell).getPropertyValue('--ui-zoom')) || 1 : 1
       const box = root.getBoundingClientRect()
       el.style.setProperty('--td-pull', `${Math.max(0, Math.round((box.top + window.scrollY) / zoom))}px`)
+      // The nav's bottom, from the top of the page: the horizon is placed from this alone
+      // (sky.css, --hz), so a banner under the nav (test account, sync notices) doesn't move it.
+      const navw = shell?.querySelector<HTMLElement>(':scope > .t7-navw')
+      if (navw) {
+        const app = navw.parentElement!.getBoundingClientRect()
+        el.style.setProperty('--td-nav', `${Math.round((app.top + window.scrollY + navw.getBoundingClientRect().height) / zoom)}px`)
+      }
       // The header's bottom (full) or where the sky must be gone (compact): sky.css, --td-head.
       const head = root.querySelector(until)
       if (head) el.style.setProperty('--td-head', `${Math.round((head.getBoundingClientRect()[compact ? 'top' : 'bottom'] - box.top) / zoom)}px`)
@@ -131,16 +138,20 @@ export default function SkyHeader({ variant = 'full', until = '.td-hello, .td-he
           return (
             <div key={l.id} className={i > 0 ? 'td-sky-ph in' : 'td-sky-ph'} data-sky={l.k} style={style}>
               <picture>
+                <source media={SKY_PHONE} type="image/avif" srcSet={skySrcSet(l.k, '', 'avif', SKY_PHONE_WIDTHS)} sizes={SKY_PHONE_SIZES} />
+                <source media={SKY_PHONE} type="image/webp" srcSet={skySrcSet(l.k, '', 'webp', SKY_PHONE_WIDTHS)} sizes={SKY_PHONE_SIZES} />
                 <source type="image/avif" srcSet={skySrcSet(l.k, '', 'avif')} sizes={SKY_SIZES} />
                 <source type="image/webp" srcSet={skySrcSet(l.k, '', 'webp')} sizes={SKY_SIZES} />
-                <img className="td-sky-img" src={`/sky/${l.k}.jpg`} alt="" width={3200} height={2135} decoding="async" fetchPriority="high" />
+                <img className="td-sky-img" src={`${SKY_BASE}/${l.k}.jpg`} alt="" width={3200} height={2135} decoding="async" fetchPriority="high" />
               </picture>
               <div className="td-sky-sea">
                 <div className="td-sky-sea-y">
                   <picture>
+                    <source media={SKY_PHONE} type="image/avif" srcSet={skySrcSet(l.k, '-sea', 'avif', SKY_PHONE_WIDTHS)} sizes={SKY_PHONE_SIZES} />
+                    <source media={SKY_PHONE} type="image/webp" srcSet={skySrcSet(l.k, '-sea', 'webp', SKY_PHONE_WIDTHS)} sizes={SKY_PHONE_SIZES} />
                     <source type="image/avif" srcSet={skySrcSet(l.k, '-sea', 'avif')} sizes={SKY_SIZES} />
                     <source type="image/webp" srcSet={skySrcSet(l.k, '-sea', 'webp')} sizes={SKY_SIZES} />
-                    <img className="td-sky-img sea" src={`/sky/${l.k}-sea-1800.webp`} alt="" decoding="async" fetchPriority="high" />
+                    <img className="td-sky-img sea" src={`${SKY_BASE}/${l.k}-sea-1800.webp`} alt="" decoding="async" fetchPriority="high" />
                   </picture>
                 </div>
               </div>

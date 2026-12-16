@@ -5,6 +5,7 @@
   ],
   "routes": [
     { "src": "/api/(.*)", "dest": "backend/api/index.ts" },
+    { "src": "/sky/v[0-9]+/(.*)", "headers": { "Cache-Control": "public, max-age=31536000, immutable" }, "continue": true },
     { "handle": "filesystem" }
   ]
 }

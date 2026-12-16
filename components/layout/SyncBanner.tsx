@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { CloseIcon7, PlugIcon7, WarnIcon7 } from '@/components/v7/icons'
 
@@ -21,6 +21,7 @@ interface Props {
 export default function SyncBanner({ kind, syncedAt, systemName, onResync, onRetry, onDismiss }: Props) {
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
+  const devHidden = useDevNoBanner()
 
   async function run(fn: () => Promise<boolean | void>) {
     if (busy) return
@@ -35,6 +36,8 @@ export default function SyncBanner({ kind, syncedAt, systemName, onResync, onRet
       setBusy(false)
     }
   }
+
+  if (devHidden) return null
 
   if (kind === 'demo') {
     return (
@@ -94,4 +97,22 @@ export default function SyncBanner({ kind, syncedAt, systemName, onResync, onRet
       <button type="button" className="t7-x" onClick={onDismiss} aria-label="Dismiss"><CloseIcon7 /></button>
     </div>
   )
+}
+
+/**
+ * Dev only: ?nobanner=1 hides this banner slot, to see a page as a student with no notices
+ * does (the test account always has one). Kept for the tab; ?nobanner=0 shows it again.
+ */
+function useDevNoBanner(): boolean {
+  const [hidden, setHidden] = useState(false)
+  useEffect(() => {
+    if (process.env.NODE_ENV === 'production') return
+    try {
+      const q = new URLSearchParams(window.location.search).get('nobanner')
+      if (q === '1') sessionStorage.setItem('ns_nobanner', '1')
+      else if (q === '0') sessionStorage.removeItem('ns_nobanner')
+      setHidden(sessionStorage.getItem('ns_nobanner') === '1')
+    } catch { /* storage blocked */ }
+  }, [])
+  return hidden
 }
