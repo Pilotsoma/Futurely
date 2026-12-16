@@ -16,7 +16,7 @@ html:where([data-ui="sky"]):has(.td-page), html:where([data-ui="sky"]):has(.td-p
 /* Today sets its own side padding (48px, max 1200px of content); the sky runs edge to edge. */
 :where(html[data-ui="sky"]) .t7-main:has(.td-root) { padding-left: 0; padding-right: 0; padding-top: 0; }
 /* --td-gap: the page's gap, where the cards start and the sky (sky.css) has fully faded. */
-:where(html[data-ui="sky"]) .td-root { position: relative; isolation: isolate; --td-sky-h: 280px; --td-fade: 48px; --td-sky-fade: 220px; --td-gap: 24px; }
+:where(html[data-ui="sky"]) .td-root { position: relative; isolation: isolate; --td-sky-h: 280px; --td-fade: 48px; --td-sky-fade: 280px; --td-sky-reach: calc(var(--td-gap) + 140px); --td-gap: 24px; }
 /* A sync banner under the nav stays above the sky, inside the same 1200px column as the page. */
 :where(html[data-ui="sky"]) .t7-app:has(.td-root) .t7-bn {
   position: relative; z-index: 2;
@@ -40,9 +40,9 @@ html:where([data-ui="sky"])[data-theme="dark"] .td-card { box-shadow: none; }
 /* ── Type ─────────────────────────────────────────────────────────────────── */
 :where(html[data-ui="sky"]) .td-h1 {
   margin: 0; color: var(--td-ink);
-  font: 500 clamp(32px, 3.4vw, 44px)/1.1 var(--td-font); letter-spacing: -0.025em;
+  font: 600 clamp(32px, 3.4vw, 44px)/1.1 var(--td-font); letter-spacing: -0.025em;
 }
-:where(html[data-ui="sky"]) .td-h2 { margin: 0; color: var(--td-ink); font: 500 19px/1.3 var(--td-font); letter-spacing: -0.01em; }
+:where(html[data-ui="sky"]) .td-h2 { margin: 0; color: var(--td-ink); font: 600 19px/1.3 var(--td-font); letter-spacing: -0.01em; }
 :where(html[data-ui="sky"]) .td-date { margin: 0 0 10px; color: var(--td-ink-soft); font-size: 14px; }
 :where(html[data-ui="sky"]) .td-s { display: block; color: var(--td-grey); font-size: 13.5px; line-height: 1.4; }
 :where(html[data-ui="sky"]) .td-note { margin: 0; padding: 10px 0 4px; color: var(--td-ink-soft); font-size: 15px; }
@@ -121,7 +121,7 @@ html:where([data-ui="sky"])[data-theme="dark"] .td-toast-b:hover { background: r
 :where(html[data-ui="sky"]) .td-dayh {
   display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
   margin: 0; padding: 20px 0 6px;
-  color: var(--td-ink); font: 500 14px/1.3 var(--td-font);
+  color: var(--td-ink); font: 600 14px/1.3 var(--td-font);
 }
 :where(html[data-ui="sky"]) .td-dayh span { color: var(--td-grey); font-size: 13.5px; font-weight: 400; }
 :where(html[data-ui="sky"]) .td-dayh.td-late { color: var(--td-amber); }
@@ -175,10 +175,10 @@ html:where([data-ui="sky"])[data-theme="dark"] .td-toast-b:hover { background: r
 /* ── Where you stand ──────────────────────────────────────────────────────── */
 :where(html[data-ui="sky"]) .td-gpa { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding-top: 16px; }
 :where(html[data-ui="sky"]) .td-gpa-n { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
-:where(html[data-ui="sky"]) .td-gpa-big { color: var(--td-ink); font: 500 56px/1 var(--td-font); letter-spacing: -0.03em; }
+:where(html[data-ui="sky"]) .td-gpa-big { color: var(--td-ink); font: 600 56px/1 var(--font-n); letter-spacing: -0.03em; }
 :where(html[data-ui="sky"]) .td-gpa-n small { color: var(--td-ink-soft); font-size: 14px; }
 :where(html[data-ui="sky"]) .td-g2 { flex-basis: 100%; color: var(--td-ink-soft); font-size: 15px; }
-:where(html[data-ui="sky"]) .td-g2 b { color: var(--td-ink); font-weight: 500; }
+:where(html[data-ui="sky"]) .td-g2 b { color: var(--td-ink); font-weight: 600; font-family: var(--font-n); }
 :where(html[data-ui="sky"]) .td-hid .td-gv { filter: blur(9px); user-select: none; }
 :where(html[data-ui="sky"]) .td-gpa-c { margin: 6px 0 12px; }
 :where(html[data-ui="sky"]) .td-eye {
@@ -197,7 +197,7 @@ html:where([data-ui="sky"])[data-theme="dark"] .td-toast-b:hover { background: r
 :where(html[data-ui="sky"]) .td-stand .td-list > li + li::before { left: 0; right: 0; }
 :where(html[data-ui="sky"]) .td-cls > span:first-child { display: grid; gap: 2px; min-width: 0; }
 :where(html[data-ui="sky"]) .td-cls .td-t { font-size: 15px; }
-:where(html[data-ui="sky"]) .td-a { color: var(--td-ink); font: 500 16px/1 var(--font-n); font-variant-numeric: tabular-nums; white-space: nowrap; }
+:where(html[data-ui="sky"]) .td-a { color: var(--td-ink); font: 600 16px/1 var(--font-n); font-variant-numeric: tabular-nums; white-space: nowrap; }
 :where(html[data-ui="sky"]) .td-l { color: var(--td-ink-soft); font: 500 13px/1 var(--td-font); margin-left: 4px; }
 :where(html[data-ui="sky"]) .td-cls.low .td-a, :where(html[data-ui="sky"]) .td-cls.low .td-l { color: var(--td-amber); }
 
@@ -218,7 +218,7 @@ html:where([data-ui="sky"])[data-theme="dark"] .td-toast-b:hover { background: r
 :where(html[data-ui="sky"]) .td-ci {
   margin: -8px 32px 20px; height: 34px; padding: 0 14px;
   border: 0; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--td-line-strong);
-  background: none; color: var(--td-ink); font: 500 13.5px/1 var(--td-font); cursor: pointer;
+  background: none; color: var(--td-ink); font: 600 13.5px/1 var(--td-font); cursor: pointer;
 }
 :where(html[data-ui="sky"]) .td-ci:hover { background: var(--td-tint); }
 
@@ -251,9 +251,9 @@ html:where([data-ui="sky"])[data-theme="dark"] .td-toast-b:hover { background: r
   animation: td-fade-up 0.5s var(--td-ease-in) both;
 }
 :where(html[data-ui="sky"]) .td-ms-t { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-:where(html[data-ui="sky"]) .td-ms h3 { margin: 0; font: 500 24px/1.15 var(--td-font); letter-spacing: -0.02em; }
+:where(html[data-ui="sky"]) .td-ms h3 { margin: 0; font: 600 24px/1.15 var(--td-font); letter-spacing: -0.02em; }
 :where(html[data-ui="sky"]) .td-ms p { margin: 0; color: var(--td-ink-soft); font-size: 14.5px; }
-:where(html[data-ui="sky"]) .td-ms p .n { color: var(--td-ink); font-weight: 500; }
+:where(html[data-ui="sky"]) .td-ms p .n { color: var(--td-ink); font-weight: 600; font-family: var(--font-n); }
 :where(html[data-ui="sky"]) .td-ms .t7-x { color: var(--td-grey); }
 :where(html[data-ui="sky"]) .td-ms .t7-x:hover { background: var(--td-tint-2); color: var(--td-ink); }
 :where(html[data-ui="sky"]) .td-ms .t7-x:focus-visible { outline: 2px solid var(--td-peri); }
@@ -266,7 +266,7 @@ html:where([data-ui="sky"])[data-theme="dark"] .td-toast-b:hover { background: r
   border-radius: var(--td-radius); background: var(--td-tint-2); color: var(--td-ink);
 }
 :where(html[data-ui="sky"]) .td-mo-i svg { width: 24px; height: 24px; }
-:where(html[data-ui="sky"]) .td-mo h3 { margin: 0 0 8px; color: var(--td-ink); font: 500 22px/1.2 var(--td-font); letter-spacing: -0.02em; }
+:where(html[data-ui="sky"]) .td-mo h3 { margin: 0 0 8px; color: var(--td-ink); font: 600 22px/1.2 var(--td-font); letter-spacing: -0.02em; }
 :where(html[data-ui="sky"]) .td-mo p { margin: 0 0 18px; color: var(--td-ink-soft); font-size: 14.5px; line-height: 1.55; }
 :where(html[data-ui="sky"]) .td-mo .t7-btn {
   width: 100%; height: 48px; border: 0; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--td-line-strong);
@@ -283,7 +283,7 @@ html:where([data-ui="sky"])[data-theme="dark"] .td-toast-b:hover { background: r
 }
 :where(html[data-ui="sky"]) .td-mo-c { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 14px; color: var(--td-ink-soft); font-size: 13.5px; cursor: pointer; }
 :where(html[data-ui="sky"]) .td-mo-c input { width: 16px; height: 16px; cursor: pointer; accent-color: var(--td-ink); }
-:where(html[data-ui="sky"]) .td-mo-n { color: var(--td-ink); font: 500 64px/1 var(--td-font); letter-spacing: -0.04em; }
+:where(html[data-ui="sky"]) .td-mo-n { color: var(--td-ink); font: 600 64px/1 var(--font-n); letter-spacing: -0.04em; }
 :where(html[data-ui="sky"]) .td-mo-n + .sub { margin: 6px 0 10px; color: var(--td-ink-soft); font-size: 14px; }
 :where(html[data-ui="sky"]) .td-ml { margin: 4px 0 18px; padding: 0; list-style: none; text-align: left; }
 :where(html[data-ui="sky"]) .td-ml li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--td-line); font-size: 14px; }
@@ -291,8 +291,8 @@ html:where([data-ui="sky"])[data-theme="dark"] .td-toast-b:hover { background: r
 :where(html[data-ui="sky"]) .td-ml .c { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--td-box); color: var(--td-on-ink); }
 :where(html[data-ui="sky"]) .td-ml .c svg { width: 12px; height: 12px; }
 :where(html[data-ui="sky"]) .td-ml li.on .c { background: var(--td-ink); border-color: var(--td-ink); }
-:where(html[data-ui="sky"]) .td-ml li.on b { font-weight: 500; }
-:where(html[data-ui="sky"]) .td-ml li:not(.on) b { font-weight: 400; color: var(--td-ink-soft); }
+:where(html[data-ui="sky"]) .td-ml li.on b { font-weight: 600; }
+:where(html[data-ui="sky"]) .td-ml li:not(.on) b { font-weight: 500; color: var(--td-ink-soft); }
 
 /* ── Loading: still blocks the size of what's coming (no shimmer) ─────────── */
 :where(html[data-ui="sky"]) .td-sk { border-radius: 8px; background: var(--td-tint-2); }
@@ -315,7 +315,7 @@ html:where([data-ui="sky"])[data-theme="dark"] .td-toast-b:hover { background: r
 :where(html[data-ui="sky"]) .td-headed .t7-j-in { padding-top: 52px; overflow-x: auto; scrollbar-width: thin; }
 :where(html[data-ui="sky"]) .td-headed .t7-st::before, :where(html[data-ui="sky"]) .td-headed .t7-fill { height: 2px; background: var(--td-ink); animation: none; }
 :where(html[data-ui="sky"]) .td-headed .t7-st > i { width: 10px; height: 10px; top: -4px; background: var(--td-ink); box-shadow: 0 0 0 3px var(--td-card); }
-:where(html[data-ui="sky"]) .td-headed .t7-st b { color: var(--td-ink); font: 500 17px/1.2 var(--td-font); letter-spacing: -0.01em; }
+:where(html[data-ui="sky"]) .td-headed .t7-st b { color: var(--td-ink); font: 600 17px/1.2 var(--td-font); letter-spacing: -0.01em; }
 :where(html[data-ui="sky"]) .td-headed .t7-st span { color: var(--td-grey); font-size: 13px; }
 :where(html[data-ui="sky"]) .td-headed .t7-st.nx::before { height: 0; top: 0; background: none; border-top: 2px dashed var(--td-line-strong); }
 :where(html[data-ui="sky"]) .td-headed .t7-st.nx > i { background: var(--td-card); box-shadow: inset 0 0 0 1.5px var(--td-box), 0 0 0 3px var(--td-card); }
@@ -371,7 +371,7 @@ html:where([data-ui="sky"]).reduce-motion .td-pill:hover { transform: none; }
   :where(html[data-ui="sky"]) .td-headed .t7-wk { min-height: 60px; }
 }
 @media (max-width: 767.98px) {
-  :where(html[data-ui="sky"]) .td-root { --td-sky-h: 200px; --td-sky-fade: 160px; --td-gap: 16px; }
+  :where(html[data-ui="sky"]) .td-root { --td-sky-h: 200px; --td-sky-fade: 220px; --td-sky-reach: calc(var(--td-gap) + 100px); --td-gap: 16px; }
   :where(html[data-ui="sky"]) .td-hello { padding-top: 24px; }
   /* Above the tab bar */
   :where(html[data-ui="sky"]) .td-toast-at { bottom: calc(96px + env(safe-area-inset-bottom)); }

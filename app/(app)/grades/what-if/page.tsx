@@ -5,6 +5,7 @@ import { api } from '@/lib/api'
 import { TabControl } from '../classes-context'
 import { ClListbox, ClSeg, ClassName, DeltaFlash, GpaHide, GrowBar, Roll, Tip, useArmed } from '../cl-motion'
 import { ClEmpty, ClError, ClSkeleton, displayClass, fmtAvg, isLowGrade, letterFromAvg } from '../cl-shared'
+import GradeLetter from '@/components/ui/GradeLetter'
 import { CloseIcon7, PlusIcon7 } from '@/components/v7/icons'
 import {
   LEVELS, detectLevel, fmt2, gpaWithSemester, gradePoints, portalGpaHasSemester,
@@ -488,7 +489,7 @@ function SkyWhatIfGpaPage() {
                         onKeyDown={e => { if (e.key === 'Enter') commitDraft(c.id); else if (e.key === 'Escape') dropDraft(c.id) }}
                       />
                     )}
-                    <span className={`cw-lt${counts && isLowGrade(eff) ? ' low' : ''}`}>{counts ? letterFromAvg(eff) : ''}</span>
+                    <span className={`cw-lt${counts && isLowGrade(eff) ? ' low' : ''}`}>{counts ? <GradeLetter grade={letterFromAvg(eff)} avg={eff} empty="" /> : ''}</span>
                     {edited && !c.added ? (
                       <button type="button" className="cw-undo" onClick={() => resetOne(c.id)} aria-label={`Put ${label} back to ${fmtAvg(round2(orig))}`}>
                         was {fmtAvg(round2(orig))}

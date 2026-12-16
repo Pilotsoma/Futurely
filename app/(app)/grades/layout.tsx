@@ -14,7 +14,6 @@ import {
 } from './classes-context'
 import '../ink-tokens.css'
 import './classes.css'
-import SkyHeader from '../sky/SkyHeader'
 import ClassicClassesLayout from './_classic/ClassesLayout'
 import { useUiLook } from '@/lib/uiLook'
 
@@ -137,7 +136,6 @@ function ClassesFrame({ tab, pathname, children }: { tab: TabKey; pathname: stri
 
   return (
     <div className={`cl-page${hideGpa ? ' cl-hid' : ''}`}>
-      <SkyHeader variant="compact" until=".cl-tabr" />
       <div className="cl-ph">
         <div className="cl-ph-t">
           <h1>Classes</h1>

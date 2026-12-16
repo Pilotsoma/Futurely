@@ -1013,7 +1013,6 @@ a:focus-visible > .ns-nav-link { box-shadow: 0 0 0 2px rgba(41, 121, 255, 0.45);
   transition: none !important;
 }
 
-/* The sky look's grade colours (Settings → Appearance, lib/uiLook.ts): ink for A and B, muted amber
-   below a B; cream and soft amber in Navy. */
-html[data-ui="sky"] { --gc-a: #12141A; --gc-b: #12141A; --gc-c: #7A4E0E; --gc-d: #7A4E0E; --gc-f: #7A4E0E; }
-html[data-ui="sky"][data-theme="dark"] { --gc-a: #F1EEE6; --gc-b: #F1EEE6; --gc-c: #E2B66C; --gc-d: #E2B66C; --gc-f: #E2B66C; }
+/* The sky look uses the same grade colours as the classic look (--gc-*, above): green, blue,
+   amber, orange, red. Its letter boxes (.gl) take the sky look's ink and font. */
+:where(html[data-ui="sky"]) .gl { color: var(--td-ink, var(--text)); font: 600 12px/1 var(--td-font, var(--font-sans)); }

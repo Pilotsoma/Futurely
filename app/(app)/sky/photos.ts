@@ -1,7 +1,7 @@
 import { EVENING_START_HOUR, MORNING_START_HOUR, NIGHT_START_HOUR } from '@/lib/theme'
 
 /**
- * The sky photos behind Today's and Classes' headers (public/sky/), and everything the page
+ * The sky photos behind Today's header (public/sky/), and everything the page
  * needs to place them and keep the header and nav text readable over them.
  * Read by SkyHeader (layers, crossfade) and by the boot script in app/layout.tsx (first paint).
  *
@@ -21,6 +21,19 @@ import { EVENING_START_HOUR, MORNING_START_HOUR, NIGHT_START_HOUR } from '@/lib/
  *            tone is whichever of ink or cream needs the smaller dim: dawn and day pass with
  *            ink as they are; dusk and night need less for cream (0.44 and 0.42 on average)
  *            than for ink (a 0.41 and 0.55 white wash).
+ *   page     the page's background under this photo (--sky-page on <html>, which becomes --td-bg
+ *            on every app page), so the sky fades into a color of its own: day a cool
+ *            off-white, dawn a warm cream, dusk and night a deep tone from their lower clouds,
+ *            darkened to Navy's depth. Every text color on the page keeps 4.5:1 on it (within
+ *            0.3 of its ratio on the old cream and navy); cards keep their own color.
+ *   atmo     the top of the atmosphere on every page but Today (--sky-atmo; atmosphere.css),
+ *            easing down into page: the photo's own sky above the horizon, so these pages carry
+ *            Today's sky color. Light theme: the sample lightened just enough, dawn's peach-pink
+ *            (#E3D2CF) and day's sky blue (#62A0D1); Navy: kept deep, dusk's mauve-violet
+ *            (#A39AAE) and night's deep blue (#142C49). Each is as strong as the text allows: the
+ *            grey on the grading-period control (--td-grey over the control's tint) at 4.5:1,
+ *            and every other header, tab, GPA and nav text above that. The light theme's
+ *            --text-muted (other pages) is at 4.2:1 on it, 4.35:1 on the old --bg.
  *
  * Files, in SKY_BASE, all made from <key>.jpg (the 3200px source, also the fallback). They are
  * cached for a year as immutable (vercel.json, /sky/v*), so after changing any of them, move
@@ -34,13 +47,13 @@ export type SkyKey = 'dawn' | 'day' | 'dusk' | 'night'
 /** The time of day, as the ?daypart= preview names it. */
 export type SkyDaypart = 'dawn' | 'day' | 'dusk' | 'night'
 
-export type SkyPhoto = { horizon: number; focusX: number; tone: 'ink' | 'cream'; dim: [number, number] }
+export type SkyPhoto = { horizon: number; focusX: number; tone: 'ink' | 'cream'; dim: [number, number]; page: string; atmo: string }
 
 export const SKY_PHOTOS: Record<SkyKey, SkyPhoto> = {
-  dawn: { horizon: 0.3388, focusX: 0.5, tone: 'ink', dim: [0, 0] },
-  day: { horizon: 0.3396, focusX: 0.5, tone: 'ink', dim: [0, 0] },
-  dusk: { horizon: 0.3386, focusX: 0.62, tone: 'cream', dim: [0.58, 0.3] },
-  night: { horizon: 0.3391, focusX: 0.5, tone: 'cream', dim: [0.58, 0.26] },
+  dawn: { horizon: 0.3388, focusX: 0.5, tone: 'ink', dim: [0, 0], page: '#FAF4EA', atmo: '#F4EDEC' },
+  day: { horizon: 0.3396, focusX: 0.5, tone: 'ink', dim: [0, 0], page: '#EEF2F6', atmo: '#E7F1F8' },
+  dusk: { horizon: 0.3386, focusX: 0.62, tone: 'cream', dim: [0.58, 0.3], page: '#121822', atmo: '#2A2536' },
+  night: { horizon: 0.3391, focusX: 0.5, tone: 'cream', dim: [0.58, 0.26], page: '#0C1626', atmo: '#132A45' },
 }
 
 export const SKY_KEYS = Object.keys(SKY_PHOTOS) as SkyKey[]
@@ -105,28 +118,32 @@ export function applySky(k: SkyKey): void {
   const h = document.documentElement
   h.setAttribute('data-sky', k)
   h.setAttribute('data-sky-tone', SKY_PHOTOS[k].tone)
+  h.style.setProperty('--sky-page', SKY_PHOTOS[k].page)
+  h.style.setProperty('--sky-atmo', SKY_PHOTOS[k].atmo)
 }
 
 /**
  * Inlined in app/layout.tsx after the theme script, so the header text has the right color on
  * the first paint, and the current photo (only that one: its photo and sea files) starts loading
- * before the page's JS, on Today and Classes. Same rules as currentSkyKey.
+ * before the page's JS, on Today. Same rules as currentSkyKey.
  */
 export function skyBootScript(): string {
   const tones = JSON.stringify(Object.fromEntries(SKY_KEYS.map(k => [k, SKY_PHOTOS[k].tone])))
+  const pages = JSON.stringify(Object.fromEntries(SKY_KEYS.map(k => [k, SKY_PHOTOS[k].page])))
+  const atmos = JSON.stringify(Object.fromEntries(SKY_KEYS.map(k => [k, SKY_PHOTOS[k].atmo])))
   const dev = SKY_DEV
     ? `sessionStorage.removeItem('${SKY_OVERRIDE_KEY}');var q=new URLSearchParams(location.search).get('daypart');` +
       `if(${JSON.stringify(DAYPARTS)}.indexOf(q)>=0)p=q;`
     : ''
   return (
-    `(function(){try{var t=${tones},d=document.documentElement,h=new Date().getHours(),` +
+    `(function(){try{var t=${tones},g=${pages},a=${atmos},d=document.documentElement,h=new Date().getHours(),` +
     `dk=d.getAttribute('data-theme')==='dark',` +
     `p=(h>=${NIGHT_START_HOUR}||h<${MORNING_START_HOUR})?'night':h>=${EVENING_START_HOUR}?'dusk':h<${DAY_START_HOUR}?'dawn':'day';` +
     dev +
     `var k=dk?(p==='dusk'?'dusk':'night'):(p==='day'?'day':'dawn');` +
-    `d.setAttribute('data-sky',k);d.setAttribute('data-sky-tone',t[k]);` +
+    `d.setAttribute('data-sky',k);d.setAttribute('data-sky-tone',t[k]);d.style.setProperty('--sky-page',g[k]);d.style.setProperty('--sky-atmo',a[k]);` +
     // One preload per file and screen class; the media query keeps only the matching pair.
-    `if(d.getAttribute('data-ui')==='sky'&&/^\\/(dashboard|grades)(\\/|$)/.test(location.pathname))[` +
+    `if(d.getAttribute('data-ui')==='sky'&&/^\\/dashboard(\\/|$)/.test(location.pathname))[` +
     `[${JSON.stringify(SKY_PHONE)},[${SKY_PHONE_WIDTHS.join(',')}],${JSON.stringify(SKY_PHONE_SIZES)}],` +
     `['(min-width: 768px)',[${SKY_WIDTHS.join(',')}],${JSON.stringify(SKY_SIZES)}]` +
     `].forEach(function(m){['','-sea'].forEach(function(s){var l=document.createElement('link');` +

@@ -1,8 +1,8 @@
 /* Every selector here is scoped to the sky look (Settings → Appearance; lib/uiLook.ts) with :where(),
    which adds no specificity: keep that prefix on any rule added here. */
 /* ── Sky header ───────────────────────────────────────────────────────────────
-   A real photo for the time of day and theme as a strip (SkyHeader.tsx; Today, and the compact
-   variant on Classes): it starts at the top of the page, behind the nav (--td-pull is the nav's
+   A real photo for the time of day and theme as a strip (SkyHeader.tsx; Today only, the other
+   pages get the plain atmosphere, atmosphere.css): it starts at the top of the page, behind the nav (--td-pull is the nav's
    height, set by SkyHeader), and has faded into the page by the time the cards start.
    Same layers as the sign-up art panel (app/login/login.css), slower and subtler: a still sky
    with a 40s push-in, and a cloud sea below the horizon drifting over 70s.
@@ -24,9 +24,10 @@
   --td-sky-zoom: 1.4;
   position: absolute; z-index: 0; left: 0; right: 0;
   top: calc(-1 * var(--td-pull, 0px));
-  /* Past the header's bottom (measured by SkyHeader into --td-head) by the fade: the clouds run
-     on behind the cards and show between and around them as they fade into the page. */
-  height: calc(var(--td-pull, 0px) + var(--td-head, var(--td-sky-h)) + var(--f));
+  /* Past the header's bottom (measured by SkyHeader into --td-head) by --td-sky-reach at full
+     strength (on Today: the page's gap plus about 140px into the cards), then the fade: the clouds
+     run on behind the cards and show between and around them as they fade into the page. */
+  height: calc(var(--td-pull, 0px) + var(--td-head, var(--td-sky-h)) + var(--td-sky-reach, 0px) + var(--f));
   overflow: hidden; pointer-events: none;
   animation: td-sky-in 1.2s var(--td-ease-in) both;
 }
@@ -64,20 +65,22 @@
   background: linear-gradient(180deg, rgba(0, 0, 0, var(--ph-dim0, 0)), rgba(0, 0, 0, var(--ph-dim1, 0)));
 }
 :where(html[data-ui="sky"]) .td-sky-ph:is([data-sky="dawn"], [data-sky="day"]) .td-sky-dim { display: none; }
-/* Into the page's color over the last --f px: 1 - smoothstep, so it starts and ends without an edge. */
+/* Into the page's color over the last --f px: smootherstep (6t^5 - 15t^4 + 10t^3), flat at both
+   ends so there is no line where it starts or ends. It ends in the photo's own page color
+   (photos.ts, page), so the clouds don't pass through a grey-beige on the way. */
 :where(html[data-ui="sky"]) .td-sky-fade {
   position: absolute; inset: 0;
   background: linear-gradient(180deg,
     transparent calc(100% - var(--f)),
-    color-mix(in srgb, var(--td-bg) 3%, transparent) calc(100% - var(--f) * .9),
-    color-mix(in srgb, var(--td-bg) 10%, transparent) calc(100% - var(--f) * .8),
-    color-mix(in srgb, var(--td-bg) 22%, transparent) calc(100% - var(--f) * .7),
-    color-mix(in srgb, var(--td-bg) 35%, transparent) calc(100% - var(--f) * .6),
-    color-mix(in srgb, var(--td-bg) 50%, transparent) calc(100% - var(--f) * .5),
-    color-mix(in srgb, var(--td-bg) 65%, transparent) calc(100% - var(--f) * .4),
-    color-mix(in srgb, var(--td-bg) 78%, transparent) calc(100% - var(--f) * .3),
-    color-mix(in srgb, var(--td-bg) 90%, transparent) calc(100% - var(--f) * .2),
-    color-mix(in srgb, var(--td-bg) 97%, transparent) calc(100% - var(--f) * .1),
+    color-mix(in srgb, var(--td-bg) 0.9%, transparent) calc(100% - var(--f) * 0.9),
+    color-mix(in srgb, var(--td-bg) 5.8%, transparent) calc(100% - var(--f) * 0.8),
+    color-mix(in srgb, var(--td-bg) 16.3%, transparent) calc(100% - var(--f) * 0.7),
+    color-mix(in srgb, var(--td-bg) 31.7%, transparent) calc(100% - var(--f) * 0.6),
+    color-mix(in srgb, var(--td-bg) 50.0%, transparent) calc(100% - var(--f) * 0.5),
+    color-mix(in srgb, var(--td-bg) 68.3%, transparent) calc(100% - var(--f) * 0.4),
+    color-mix(in srgb, var(--td-bg) 83.7%, transparent) calc(100% - var(--f) * 0.3),
+    color-mix(in srgb, var(--td-bg) 94.2%, transparent) calc(100% - var(--f) * 0.2),
+    color-mix(in srgb, var(--td-bg) 99.1%, transparent) calc(100% - var(--f) * 0.1),
     var(--td-bg) 100%);
 }
 
@@ -97,44 +100,29 @@ html:where([data-ui="sky"]).reduce-motion :is(.td-sky, .td-sky-scene, .td-sky-se
 /* ── Text over the photo ──────────────────────────────────────────────────────
    The header takes the photo's tone (photos.ts, data-sky-tone on <html>): ink over dawn and
    day (the light theme), cream over dusk and night (Navy). The pill flips with it. Each page
-   puts these on its own header: .td-hello on Today, .cl-ph on Classes. */
-html:where([data-ui="sky"])[data-sky-tone="ink"] :is(.td-hello, .td-hello-sk, .cl-page > .cl-ph) {
+   puts these on its own header: .td-hello on Today. */
+html:where([data-ui="sky"])[data-sky-tone="ink"] :is(.td-hello, .td-hello-sk) {
   --td-ink: #12141A; --td-ink-soft: #262A33; --td-grey: #262A33;
   --td-peri: #1F2A66; --td-on-ink: #F4F1EA;
   --td-line-strong: rgba(18, 20, 26, 0.22); --td-tint: rgba(18, 20, 26, 0.04); --td-tint-2: rgba(18, 20, 26, 0.07);
 }
-html:where([data-ui="sky"])[data-sky-tone="cream"] :is(.td-hello, .td-hello-sk, .cl-page > .cl-ph) {
+html:where([data-ui="sky"])[data-sky-tone="cream"] :is(.td-hello, .td-hello-sk) {
   --td-ink: #F7F4EC; --td-ink-soft: #E4E8F0; --td-grey: #E4E8F0;
   --td-peri: #C9D3FA; --td-on-ink: #12141A;
   --td-line-strong: rgba(240, 244, 255, 0.4); --td-tint: rgba(240, 244, 255, 0.08); --td-tint-2: rgba(240, 244, 255, 0.14);
 }
+/* The page under the sky takes the photo's own color (photos.ts, page; --sky-page from applySky
+   and the boot script), so the fade ends in a color that belongs to the photo, the same color the
+   other pages' atmosphere eases into (atmosphere.css). Cards keep theirs. */
+html:where([data-ui="sky"])[data-sky]:has(.t7-app) { --td-bg: var(--sky-page); }
+
 /* No local scrim behind the text, in any theme (docs/classes-redesign-notes.md): the photo's own
    even dim (photos.ts) is what keeps the header and nav text readable. */
 /* Links in the header are underlined: over a photo, color alone doesn't set them apart. */
-:where(html[data-ui="sky"]) :is(.td-hello, .cl-page > .cl-ph) a:not([class]) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-
-/* ── Compact: a short strip behind a page header ─────────────────────────────
-   Gone by the element after the header (SkyHeader's until, measured into --td-head): the tab
-   row, where the page's content starts. The page sets its header's padding so that lands about
-   200px below the nav (160px on phones; --td-sky-h is the fallback before the measure). Edge to
-   edge out of the page's side padding (--td-sky-x, --td-sky-w). The same drift 1.5x slower,
-   carried across remounts by one shared negative delay (--td-sky-t). No fade-in: the page fades in. */
-:where(html[data-ui="sky"]) :where(:has(> .td-sky.compact)) { position: relative; isolation: isolate; --td-sky-h: 200px; }
-:where(html[data-ui="sky"]) :where(:has(> .td-sky.compact)) > :not(.td-sky) { position: relative; z-index: 1; }
-:where(html[data-ui="sky"]) .td-sky.compact {
-  --f: var(--td-sky-fade, 120px);
-  left: calc(-1 * var(--td-sky-x, 0px)); right: auto; width: var(--td-sky-w, 100%);
-  height: calc(var(--td-pull, 0px) + var(--td-head, var(--td-sky-h)));
-  animation: none;
-}
-:where(html[data-ui="sky"]) .td-sky.compact .td-sky-scene { animation-duration: 60s; animation-delay: var(--td-sky-t, 0s); }
-:where(html[data-ui="sky"]) .td-sky.compact .td-sky-sea { animation-duration: 105s; }
-:where(html[data-ui="sky"]) .td-sky.compact .td-sky-sea-y { animation-duration: 24s; }
+:where(html[data-ui="sky"]) .td-hello a:not([class]) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 
 @media (max-width: 767.98px) {
-  :where(html[data-ui="sky"]) :where(:has(> .td-sky.compact)) { --td-sky-h: 160px; }
   :where(html[data-ui="sky"]) .td-sky { --td-sky-above: 20px; }
-  :where(html[data-ui="sky"]) .td-sky.compact { --f: var(--td-sky-fade, 96px); }
   :where(html[data-ui="sky"]) .td-sky-img { --w: max(100%, 900px); }
   :where(html[data-ui="sky"]) .td-sky-img.sea { --w: max(var(--sw), 900px); }
 }

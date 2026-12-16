@@ -21,9 +21,9 @@ interface PortalStatus { connected: boolean; systemType: string | null; district
 type Isd = (typeof SORTED_ISD_LIST)[0]
 
 // The default grade colours for each look: the same as --gc-* in globals.css (light theme).
-// Classic: green, blue, amber, orange, red. Sky: ink for A and B, muted amber below a B.
+// Both looks: green, blue, amber, orange, red.
 const CLASSIC_GRADE_COLORS = { A: '#10B981', B: '#2979FF', C: '#F59E0B', D: '#F97316', F: '#EF4444' }
-const SKY_GRADE_COLORS = { A: '#12141A', B: '#12141A', C: '#7A4E0E', D: '#7A4E0E', F: '#7A4E0E' }
+const SKY_GRADE_COLORS = CLASSIC_GRADE_COLORS
 const SUPPORT_EMAIL = 'support@myfuturely.ai'
 const FUTURE_PLANS = ['Four-year college', 'Community college', 'Trade or technical school', 'Work', 'Military', 'Not sure yet']
 // Older stored values can be enum-style ("COLLEGE"); show them as words, keep the stored value.

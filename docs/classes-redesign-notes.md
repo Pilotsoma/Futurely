@@ -15,6 +15,7 @@
 
 **Sky: one implementation**
 - The sky lives only in this worktree (classes-redesign, served on 3002): app/(app)/sky/ (SkyHeader.tsx, photos.ts, sky.css). Don't build or change a sky anywhere else, including the main checkout's dashboard files. The main checkout's Today sky experiment was reverted on 2026-12-16.
+- The sky photo is on Today only. Every other app page (Classes, Plan, My Future, Futurely AI, Settings) gets the plain atmosphere: a barely-there fixed gradient with 2.5% grain (sky/atmosphere.css, kept current by SkyAtmosphere.tsx). Its colors are per photo in photos.ts (atmo at the top, page at the bottom), and Today's page under its sky uses the same page color, so the pages read as one.
 
 **Sky: text contrast (rule)**
 - Never put a local scrim behind text over the sky photo: no patches, panels, ellipses or other shapes, in any theme. They show as a visible edge.
