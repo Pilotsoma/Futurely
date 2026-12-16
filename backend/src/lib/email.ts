@@ -101,19 +101,19 @@ export async function sendEmail(opts: MailOptions): Promise<void> {
     process.env.SMTP_HOST === 'smtp.resend.com' ||
     (process.env.SMTP_PASS ?? '').startsWith('re_')
 
-  // Brevo first when its key is set; if it fails or does not answer, Resend when that is set too.
-  if (process.env.BREVO_API_KEY) {
+  // Resend first when it is set; if it fails or does not answer, Brevo when that is set too.
+  if (useResend) {
     try {
-      await sendViaBrevo(opts)
+      await sendViaResend(opts)
       return
     } catch (err) {
-      if (!useResend) throw err
-      console.warn(`[EMAIL] ${err instanceof Error ? err.message : 'Brevo failed'}; trying Resend`)
+      if (!process.env.BREVO_API_KEY) throw err
+      console.warn(`[EMAIL] ${err instanceof Error ? err.message : 'Resend failed'}; trying Brevo`)
     }
   }
 
-  if (useResend) {
-    await sendViaResend(opts)
+  if (process.env.BREVO_API_KEY) {
+    await sendViaBrevo(opts)
     return
   }
 
