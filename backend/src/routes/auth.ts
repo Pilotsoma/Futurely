@@ -10,7 +10,7 @@ import { waitUntil } from '@vercel/functions'
 import { prisma } from '../lib/prisma'
 import { requireAuth, AuthRequest } from '../middleware/auth'
 import { filterUsername } from '../lib/contentFilter'
-import { sendEmail } from '../lib/email'
+import { sendEmail, EmailSendError } from '../lib/email'
 import { codeEmail, verifyEmail, resetEmail } from '../lib/emailTemplate'
 import { logger } from '../common/logger'
 import { appUrlFor } from '../lib/siteMode'
@@ -1249,7 +1249,21 @@ router.post('/send-otp', otpLimiter, async (req: Request, res: Response): Promis
   await prisma.emailOTP.updateMany({ where: { email, usedAt: null }, data: { usedAt: new Date() } })
   await prisma.emailOTP.create({ data: { email, codeHash, expiresAt } })
 
-  await sendEmail({ to: email, ...codeEmail(code, OTP_EXPIRY_MINUTES) })
+  try {
+    await sendEmail({ to: email, ...codeEmail(code, OTP_EXPIRY_MINUTES) })
+  } catch (e) {
+    // Answer at once instead of hanging the sign-up form. Never log the address.
+    const timedOut = e instanceof EmailSendError && e.timedOut
+    logger.error('auth.error', { event: 'send_otp_email', error: e instanceof Error ? e.message : String(e) })
+    res.status(503).json({
+      data: null,
+      error: {
+        code: timedOut ? 'EMAIL_TIMEOUT' : 'EMAIL_FAILED',
+        message: "We couldn't send your code right now. Please try again in a minute.",
+      },
+    })
+    return
+  }
 
   res.json({ data: { sent: true } })
 })
