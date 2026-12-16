@@ -199,7 +199,6 @@ html:where([data-ui="sky"])[data-theme="dark"] .td-toast-b:hover { background: r
 :where(html[data-ui="sky"]) .td-cls .td-t { font-size: 15px; }
 :where(html[data-ui="sky"]) .td-a { color: var(--td-ink); font: 600 16px/1 var(--font-n); font-variant-numeric: tabular-nums; white-space: nowrap; }
 :where(html[data-ui="sky"]) .td-l { color: var(--td-ink-soft); font: 500 13px/1 var(--td-font); margin-left: 4px; }
-:where(html[data-ui="sky"]) .td-cls.low .td-a, :where(html[data-ui="sky"]) .td-cls.low .td-l { color: var(--td-amber); }
 
 :where(html[data-ui="sky"]) .td-ql { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--td-line); }
 :where(html[data-ui="sky"]) .td-ql a { font-size: 14px; }

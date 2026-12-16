@@ -17,7 +17,7 @@ export function isLowGrade(avg: string | number | null | undefined, letter?: str
   return /^[CDF]/i.test((letter ?? '').trim())
 }
 
-/** An average and its letter as Today shows them: "92" and the letter in its grade-coloured box (GradeLetter); the number amber below a B. */
+/** An average and its letter as Today shows them: "92" in ink and the letter in its grade-coloured box (GradeLetter). */
 export function GradeText({ avg, letter }: { avg?: string | number | null; letter?: string | null }) {
   const n = typeof avg === 'number' ? avg : parseFloat(String(avg ?? ''))
   const shown = avg === null || avg === undefined || avg === '' ? '' : fmtAvg(avg)
