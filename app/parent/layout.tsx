@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import { initWebAuth, clearWebAuth } from '../../lib/authState'
+import { api } from '../../lib/api'
 import TopNav, { type NavItem } from '../../components/layout/TopNav'
 import { ChatIcon7, GearIcon7, StudentsIcon7 } from '../../components/v7/icons'
 import './parent.css'
@@ -23,7 +24,12 @@ export default function ParentLayout({ children }: { children: React.ReactNode }
     async function checkAuth() {
       const ok = await initWebAuth()
       if (!ok) { router.replace('/login'); return }
-      const user = JSON.parse(localStorage.getItem('ns_user') ?? 'null') as { role?: string; name?: string | null } | null
+      // Ask the server who this is. The copy in localStorage can be missing
+      // (Google sign-in lands here without one) or left from someone else.
+      const cached = JSON.parse(localStorage.getItem('ns_user') ?? 'null') as { role?: string; name?: string | null } | null
+      const fresh = await api.authMe().catch(() => null)
+      if (fresh) localStorage.setItem('ns_user', JSON.stringify({ ...cached, ...fresh }))
+      const user = fresh ?? cached
       if (user?.role !== 'PARENT') { router.replace('/dashboard'); return }
       setChecked(true)
       if (user?.name) setFullName(user.name)

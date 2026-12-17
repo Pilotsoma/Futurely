@@ -311,10 +311,12 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ agreedTos: true, agreedPrivacy: true, agreedAge: true }),
     }),
-  login: (email: string, password: string) =>
+  // accountType is the Student / Parent switch on the sign-in page; the server
+  // refuses (WRONG_ACCOUNT_TYPE) when it doesn't match the account.
+  login: (email: string, password: string, accountType?: 'student' | 'parent') =>
     request<LoginResult>('/api/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email, password, ...(accountType ? { accountType } : {}) }),
     }),
   logout: () =>
     request<{ ok: boolean }>('/api/auth/logout', { method: 'POST' }),

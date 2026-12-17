@@ -17,8 +17,19 @@ import './login.css'
 
 type Mode = 'login' | 'register-student' | 'register-parent' | 'register-teacher'
 type RegisterStep = 'form' | 'otp'
+type AccountType = 'student' | 'parent'
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? ''
+// The Student / Parent switch is remembered, so a parent doesn't have to pick
+// Parent on every visit.
+const ACCOUNT_TYPE_KEY = 'ns_account_type'
+
+function homeFor(role: string | undefined): string {
+  if (role === 'PARENT') return '/parent/dashboard'
+  if (role === 'TEACHER') return '/teacher/dashboard'
+  if (role === 'COUNSELOR') return '/counselor/dashboard'
+  return '/dashboard'
+}
 
 export default function LoginForm() {
   const router = useRouter()
@@ -31,9 +42,15 @@ export default function LoginForm() {
   // /login?mode=signup (the landing page's "Start your plan") opens straight into student sign-up.
   const [mode, setMode] = useState<Mode>(() => searchParams.get('mode') === 'signup' ? 'register-student' : 'login')
   const [registerStep, setRegisterStep] = useState<RegisterStep>('form')
-  // Account-type box at the top of the card. Drives which signup fields show;
-  // inert during login — login already resolves role server-side from credentials.
-  const [accountType, setAccountType] = useState<'student' | 'parent'>('student')
+  // Account-type box at the top of the card. On signup it decides which kind of
+  // account is made (Google included); on login the server refuses an account
+  // of the other kind (WRONG_ACCOUNT_TYPE), so a student sign-in never opens a
+  // parent's account or the reverse.
+  const [accountType, setAccountType] = useState<AccountType>('student')
+  function chooseAccountType(type: AccountType) {
+    setAccountType(type)
+    try { localStorage.setItem(ACCOUNT_TYPE_KEY, type) } catch { /* storage blocked */ }
+  }
 
   const [email, setEmail]                     = useState('')
   const [password, setPassword]               = useState('')
@@ -136,12 +153,27 @@ export default function LoginForm() {
     return () => clearTimeout(timer)
   }, [schoolQuery])
 
+  // Start the login switch on the account type used last time. Runs before the
+  // OAuth effect below, so a type the server sends back in the URL wins.
+  useEffect(() => {
+    if (mode !== 'login') return
+    try {
+      const saved = localStorage.getItem(ACCOUNT_TYPE_KEY)
+      if (saved === 'student' || saved === 'parent') setAccountType(saved)
+    } catch { /* storage blocked */ }
+    // Mount only: later mode changes are the person's own choice.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   // Handle OAuth redirect back
   useEffect(() => {
     const oauthResult = searchParams.get('oauth')
     const oauthError = searchParams.get('error')
     if (oauthError) {
-      setError(oauthError === 'oauth_cancelled' ? 'Sign-in cancelled.' : 'Sign-in failed. Please try again.')
+      setError(
+        oauthError === 'oauth_cancelled' ? 'Sign-in cancelled.'
+        : oauthError === 'oauth_email_unverified' ? 'That account’s email isn’t verified, so it can’t sign you in here. Use your email and password, or another account.'
+        : 'Sign-in failed. Please try again.')
     }
     if (oauthResult === 'success') {
       // Seed ns_user from authMe so the app layout has the role immediately on first load.
@@ -166,11 +198,22 @@ export default function LoginForm() {
       // with email/name pre-filled so the user can complete signup.
       const prefillEmail = searchParams.get('email') ?? ''
       const prefillName = searchParams.get('name') ?? ''
-      setMode('register-student')
-      setAccountType('student')
+      const type: AccountType = searchParams.get('type') === 'parent' ? 'parent' : 'student'
+      setMode(type === 'parent' ? 'register-parent' : 'register-student')
+      chooseAccountType(type)
       if (prefillEmail) setEmail(prefillEmail)
       if (prefillName) setName(prefillName)
       setError("We couldn’t find an account for that Google sign-in — let’s get you set up.")
+    }
+    if (oauthResult === 'wrong_type') {
+      // The Google account belongs to the other kind of account. Nothing was
+      // signed in; switch to the right side so the next try works.
+      const type: AccountType = searchParams.get('type') === 'parent' ? 'parent' : 'student'
+      setMode('login')
+      chooseAccountType(type)
+      setError(type === 'parent'
+        ? 'That Google account belongs to a parent account, so we switched to Parent. Continue with Google again to log in.'
+        : 'That Google account belongs to a student account, so we switched to Student. Continue with Google again to log in.')
     }
   }, [searchParams, router])
 
@@ -222,8 +265,8 @@ export default function LoginForm() {
   function fullReset() { reset(); setInstitution(''); setApplyAsCounselor(false) }
   // Top account-type box. On login it just records the preference for when they
   // sign up; on signup it switches which role's fields are shown immediately.
-  function selectAccountType(type: 'student' | 'parent') {
-    setAccountType(type)
+  function selectAccountType(type: AccountType) {
+    chooseAccountType(type)
     if (mode === 'register-student' || mode === 'register-parent') {
       setMode(type === 'parent' ? 'register-parent' : 'register-student')
       fullReset()
@@ -316,7 +359,7 @@ export default function LoginForm() {
     try {
       let result: { user: { id: number; name: string | null; role: string } }
       if (mode === 'login') {
-        result = await api.login(email, password)
+        result = await api.login(email, password, accountType)
       } else if (mode === 'register-student') {
         result = await api.register(email, password, otpCode.trim(), name.trim() || undefined, undefined, agreedTos, agreedPrivacy, agreedAge, dateOfBirth || undefined)
       } else if (mode === 'register-teacher') {
@@ -363,13 +406,17 @@ export default function LoginForm() {
           }
         }
       }
-      const role = result.user.role
-      if (role === 'PARENT') router.push('/parent/dashboard')
-      else if (role === 'TEACHER') router.push('/teacher/dashboard')
-      else if (role === 'COUNSELOR') router.push('/counselor/dashboard')
-      else router.push('/dashboard')
+      router.push(homeFor(result.user.role))
     } catch (err) {
-      if (err instanceof ApiError && err.code === 'NAME_TAKEN') {
+      if (err instanceof ApiError && err.code === 'WRONG_ACCOUNT_TYPE') {
+        // Right password, other kind of account. Switch sides; the person
+        // presses Log in again on purpose.
+        const other: AccountType = accountType === 'parent' ? 'student' : 'parent'
+        chooseAccountType(other)
+        setError(other === 'parent'
+          ? 'This email belongs to a parent account, so we switched to Parent. Press Log in again.'
+          : 'This email belongs to a student account, so we switched to Student. Press Log in again.')
+      } else if (err instanceof ApiError && err.code === 'NAME_TAKEN') {
         setError('That display name is already taken. Please choose a different one.')
       } else if (err instanceof ApiError && err.code === 'COPPA_AGE_GATE') {
         setError('You must be at least 13 years old to create an account.')
@@ -484,10 +531,12 @@ export default function LoginForm() {
             </p>
           )}
 
-          {/* ── OAuth buttons (login + student register only — parent/teacher need extra fields) ── */}
-          {(mode === 'login' || mode === 'register-student') && registerStep === 'form' && (
+          {/* ── OAuth buttons (login, student and parent sign-up; teachers need extra fields).
+              role= carries the Student / Parent choice, so a parent signing up with
+              Google gets a parent account. ── */}
+          {(mode === 'login' || mode === 'register-student' || mode === 'register-parent') && registerStep === 'form' && (
             <div className="lg-oauth">
-              <a href={`${BASE}/api/auth/oauth/google?intent=${mode === 'login' ? 'login' : 'signup'}`} className="lg-google">
+              <a href={`${BASE}/api/auth/oauth/google?intent=${mode === 'login' ? 'login' : 'signup'}&role=${mode === 'register-parent' ? 'parent' : mode === 'register-student' ? 'student' : accountType}`} className="lg-google">
                 <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true" style={{ flexShrink: 0 }}>
                   <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
                   <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
@@ -809,8 +858,9 @@ export default function LoginForm() {
               {forgotSent ? (
                 <div className="lg-fields">
                   <p className="lg-otp-title">Check your email.</p>
+                  {/* Worded for either case: the server answers the same whether or not the email has an account. */}
                   <p className="lg-hint lg-hint--body">
-                    A password reset link has been sent to <strong>{forgotEmail}</strong>. Check your spam folder if you don&apos;t see it.
+                    If there&apos;s an account for <strong>{forgotEmail}</strong>, we&apos;ve sent it a reset link. Check your spam folder if you don&apos;t see it.
                   </p>
                   <button type="button" onClick={() => setShowForgot(false)} className="lg-btn">
                     <span>Back to login</span>
@@ -915,8 +965,11 @@ export default function LoginForm() {
                     void (async () => {
                       try {
                         await api.submitConsent()
+                        // A new Google account can be a parent's: send each to their own home.
+                        const me = await api.authMe().catch(() => null)
+                        if (me) localStorage.setItem('ns_user', JSON.stringify(me))
                         setShowPrivacyModal(false)
-                        router.push('/dashboard')
+                        router.push(homeFor(me?.role))
                       } catch (err) {
                         setError(err instanceof Error ? err.message : 'Failed to save consent. Please try again.')
                       } finally {

@@ -139,6 +139,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       const name = freshUser?.name ?? cachedUser?.name
       if (freshUser) {
         localStorage.setItem('ns_user', JSON.stringify({ ...cachedUser, ...freshUser }))
+        // This is the student app. A parent account has its own area, and
+        // showing it here made a parent's account look like a new student one.
+        if (freshUser.role === 'PARENT') { router.replace('/parent/dashboard'); return }
         setIsDemoAccount(freshUser.isDemoAccount === true)
         setHasSchoolConnection(freshUser.hasSchoolConnection === true)
         // COPPA account-status gate: lock out DOB-mismatched or under-13 accounts
