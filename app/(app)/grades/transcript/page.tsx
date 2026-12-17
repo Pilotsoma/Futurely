@@ -4,7 +4,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { api } from '@/lib/api'
 import { useClasses } from '../classes-context'
 import { ClassName } from '../cl-motion'
-import { ClEmpty, ClError, ClSkeleton, letterFromAvg } from '../cl-shared'
+import { ClEmpty, ClError, ClSkeleton, GradeText, letterFromAvg } from '../cl-shared'
+import GradeLetter from '@/components/ui/GradeLetter'
 import { detectLevel } from '../gpa-math'
 import ClassicTranscriptPage from '../_classic/TranscriptPage'
 import { useUiLook } from '@/lib/uiLook'
@@ -162,7 +163,7 @@ function SkyTranscriptPage() {
                             <td><ClassName raw={c.name} /></td>
                             <td className="cl-mut">{lvl === 'Dual Credit' ? 'Dual' : lvl}</td>
                             <td className="cl-mut">{termLabel(sem.semester, idx)}</td>
-                            <td className="r">{c.grade || '-'}</td>
+                            <td className="r">{/^\d/.test((c.grade ?? '').trim()) ? <GradeText avg={c.grade} /> : c.grade ? <GradeLetter grade={c.grade} /> : '-'}</td>
                             <td className="r cl-num">{c.credits || '-'}</td>
                           </tr>
                         )

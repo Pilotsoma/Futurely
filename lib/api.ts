@@ -333,7 +333,12 @@ export const api = {
       hasSchoolConnection: boolean
       hasSchoolRecord: boolean
       isDemoAccount: boolean
+      /** Settings → Appearance, saved to the account; null if never chosen. */
+      uiLook?: 'classic' | 'sky' | null
     }>('/api/auth/me'),
+
+  saveUiLook: (look: 'classic' | 'sky') =>
+    request<{ look: 'classic' | 'sky' }>('/api/auth/ui-look', { method: 'PATCH', body: JSON.stringify({ look }) }),
 
   updateDob: (dateOfBirth: string) =>
     request<{ accountStatus: string; bannedUntilDate: string | null }>('/api/auth/dob', {
@@ -2132,7 +2137,7 @@ export interface AppNotification {
   id: number
   userId: number
   fromUserId: number
-  type: 'FOLLOW' | 'LIKE' | 'COMMENT' | 'GIVEAWAY_WIN' | 'TRADE_OFFER' | 'TRADE_ACCEPTED' | 'TRADE_DECLINED' | 'LISTING_SOLD' | 'ASSIGNMENT_CREATED' | 'ASSIGNMENT_DUE_SOON' | 'TEACHER_ASSIGNMENT' | 'CLASSROOM_JOINED' | 'COUNSELOR_LINKED' | 'COUNSELOR_NOTE_ADDED' | 'COUNSELOR_RECOMMENDATION_ADDED' | 'ACTION_ITEM_CREATED' | 'COIN_RECEIVED' | 'GPA_CHECKIN' | 'CANVAS_TOKEN_EXPIRING' | 'CANVAS_ANNOUNCEMENT'
+  type: 'FOLLOW' | 'LIKE' | 'COMMENT' | 'GIVEAWAY_WIN' | 'TRADE_OFFER' | 'TRADE_ACCEPTED' | 'TRADE_DECLINED' | 'LISTING_SOLD' | 'ASSIGNMENT_CREATED' | 'ASSIGNMENT_DUE_SOON' | 'TEACHER_ASSIGNMENT' | 'CLASSROOM_JOINED' | 'COUNSELOR_LINKED' | 'COUNSELOR_NOTE_ADDED' | 'COUNSELOR_RECOMMENDATION_ADDED' | 'ACTION_ITEM_CREATED' | 'COIN_RECEIVED' | 'GPA_CHECKIN' | 'CANVAS_TOKEN_EXPIRING' | 'CANVAS_ANNOUNCEMENT' | 'CANVAS_MESSAGE'
   postId: number | null
   preview: string | null
   read: boolean

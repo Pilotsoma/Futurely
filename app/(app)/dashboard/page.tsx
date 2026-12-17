@@ -19,6 +19,7 @@ import TodayClassic from './TodayClassic'
 import { useUiLook } from '@/lib/uiLook'
 import SkyHeader from '../sky/SkyHeader'
 import { teacherName } from '../grades/cl-shared'
+import GradeLetter from '@/components/ui/GradeLetter'
 import {
   STREAK_MILESTONES, addDays, briefing, className, cleanClass, firstNameOf, greeting, minutesLabel, normName,
   priorityRank, sameClass, sameDay, startOfDay, streakBar, streakEncouragement, timeLabel,
@@ -779,12 +780,12 @@ function SkyToday() {
                     <li key={c.key}>
                       <Link href={`/grades?class=${encodeURIComponent(c.name)}`} className={`td-row td-cls${belowB(c) ? ' low' : ''}`} title={c.name}>
                         <span>
-                          <span className="td-t">{cleanClass(c.name).name}</span>
+                          <span className="td-t">{className(c.name)}</span>
                           <span className="td-s">{[c.period ? `Period ${c.period}` : '', c.teacher].filter(Boolean).join(' · ')}</span>
                         </span>
                         <span className="td-a">
                           {c.avg === null ? '' : Number.isInteger(c.avg) ? c.avg : c.avg.toFixed(1)}
-                          {c.letter ? <span className="td-l"> {c.letter}</span> : null}
+                          {c.letter ? <span className="td-l"><GradeLetter grade={c.letter} avg={c.avg} empty="" /></span> : null}
                         </span>
                       </Link>
                     </li>

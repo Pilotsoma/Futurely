@@ -21,9 +21,9 @@ interface PortalStatus { connected: boolean; systemType: string | null; district
 type Isd = (typeof SORTED_ISD_LIST)[0]
 
 // The default grade colours for each look: the same as --gc-* in globals.css (light theme).
-// Classic: green, blue, amber, orange, red. Sky: ink for A and B, muted amber below a B.
+// Both looks: green, blue, amber, orange, red.
 const CLASSIC_GRADE_COLORS = { A: '#10B981', B: '#2979FF', C: '#F59E0B', D: '#F97316', F: '#EF4444' }
-const SKY_GRADE_COLORS = { A: '#12141A', B: '#12141A', C: '#7A4E0E', D: '#7A4E0E', F: '#7A4E0E' }
+const SKY_GRADE_COLORS = CLASSIC_GRADE_COLORS
 const SUPPORT_EMAIL = 'support@myfuturely.ai'
 const FUTURE_PLANS = ['Four-year college', 'Community college', 'Trade or technical school', 'Work', 'Military', 'Not sure yet']
 // Older stored values can be enum-style ("COLLEGE"); show them as words, keep the stored value.
@@ -204,6 +204,9 @@ export default function SettingsPage() {
   const [canvasChecked, setCanvasChecked]     = useState(false)
   const [canvasLoading, setCanvasLoading]     = useState(false)
   const [showCanvasForm, setShowCanvasForm]   = useState(false)
+  // An expired Canvas token being replaced: which connection, and the pasted token.
+  const [renewFor, setRenewFor]               = useState<string | null>(null)
+  const [renewToken, setRenewToken]           = useState('')
   const [canvasUrl, setCanvasUrl]             = useState('')
   const [canvasToken, setCanvasToken]         = useState('')
   const [canvasError, setCanvasError]         = useState<string | null>(null)
@@ -432,6 +435,20 @@ export default function SettingsPage() {
       closeCanvasForm()
     } catch (err) {
       setCanvasError(err instanceof Error ? err.message : 'Failed to connect Canvas')
+    } finally { setCanvasLoading(false) }
+  }
+
+  async function handleCanvasRenew(e: React.FormEvent) {
+    e.preventDefault()
+    if (!renewFor || !renewToken.trim()) return
+    setCanvasLoading(true); setCanvasError(null)
+    try {
+      await api.canvasRefreshToken(renewFor, renewToken.trim())
+      await api.canvasSync().catch(() => null)
+      setCanvasStatus(await api.canvasStatus())
+      setRenewFor(null); setRenewToken('')
+    } catch (err) {
+      setCanvasError(err instanceof Error ? err.message : 'That token did not work. Check it and try again.')
     } finally { setCanvasLoading(false) }
   }
 
@@ -892,19 +909,37 @@ export default function SettingsPage() {
                 <>
                   {canvasConnections.map(conn => {
                     const isCollege = isCollegeIsd(conn.canvasInstanceUrl)
-                    const revoked = conn.syncError === 'TOKEN_REVOKED'
+                    const revoked = conn.syncError === 'TOKEN_REVOKED' || ('tokenInvalid' in conn && conn.tokenInvalid)
+                    const renewing = renewFor === conn.canvasInstanceUrl
                     return (
+                      <React.Fragment key={conn.canvasInstanceUrl}>
                       <Row
-                        key={conn.canvasInstanceUrl}
                         title={conn.canvasUserName ?? conn.canvasInstanceUrl}
-                        desc={`${isCollege ? 'College' : 'High school'}. ${revoked ? 'Your token expired. Disconnect and add a new one.' : conn.lastSynced ? `Synced ${formatRelativeTime(conn.lastSynced)}` : 'Not synced yet'}`}
+                        desc={`${isCollege ? 'College' : 'High school'}. ${revoked ? 'Your token expired. Add a new one to keep syncing.' : conn.lastSynced ? `Synced ${formatRelativeTime(conn.lastSynced)}` : 'Not synced yet'}`}
                       >
                         {revoked ? <span className="st-ok warn"><i />Token expired</span> : <span className="st-ok"><i />Connected</span>}
+                        {revoked && !renewing && (
+                          <button type="button" className="t7-btn pri" onClick={() => { setRenewFor(conn.canvasInstanceUrl); setRenewToken(''); setCanvasError(null) }} disabled={canvasLoading}>Add new token</button>
+                        )}
                         {canvasConnections.length === 1 && (
                           <button type="button" className="t7-btn" onClick={() => void handleCanvasSync()} disabled={canvasLoading}>{canvasLoading ? 'Syncing' : 'Sync now'}</button>
                         )}
                         <button type="button" className="t7-btn" onClick={() => void handleCanvasDisconnect(conn.canvasInstanceUrl)} disabled={canvasLoading}>Disconnect</button>
                       </Row>
+                      {renewing && (
+                        <form className="st-form" onSubmit={e => void handleCanvasRenew(e)}>
+                          <p className="st-hint">Get it in Canvas → Profile → Settings → Approved Integrations → New Access Token. Set the expiry to 30 days, the most Canvas allows.</p>
+                          <label className="t7-fd">
+                            <span>New access token</span>
+                            <input type="password" className="t7-in" placeholder="Paste the new Canvas token" value={renewToken} onChange={e => setRenewToken(e.target.value)} autoComplete="off" autoFocus />
+                          </label>
+                          <div className="st-btns">
+                            <button type="submit" className="t7-btn pri" disabled={canvasLoading || !renewToken.trim()}>{canvasLoading ? 'Checking' : 'Save token'}</button>
+                            <button type="button" className="t7-btn" onClick={() => { setRenewFor(null); setRenewToken('') }}>Cancel</button>
+                          </div>
+                        </form>
+                      )}
+                      </React.Fragment>
                     )
                   })}
                   {canvasConnections.length > 1 && (

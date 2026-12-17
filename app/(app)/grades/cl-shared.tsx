@@ -3,10 +3,11 @@
 import React from 'react'
 import Link from 'next/link'
 import { WarnIcon7, ChevIcon7 } from '@/components/v7/icons'
-import { cleanClass } from '../dashboard/helpers'
+import GradeLetter from '@/components/ui/GradeLetter'
+import { className } from '../dashboard/helpers'
 
-/** A portal class name as people read it: "0277A - 13 APCALCAB A" to "AP Calculus AB". Same as Today. */
-export const displayClass = (raw: string | null | undefined): string => cleanClass(raw).name || (raw ?? '')
+/** A class name exactly as the portal gives it ("0277A - 13 APCALCAB A"), extra spaces collapsed. Same as Today. */
+export const displayClass = (raw: string | null | undefined): string => className(raw)
 
 // ── Grades ───────────────────────────────────────────────────────────────────
 /** Below a B: shown in amber, the same rule as Today. Reads the average when there is one, else the letter. */
@@ -16,7 +17,7 @@ export function isLowGrade(avg: string | number | null | undefined, letter?: str
   return /^[CDF]/i.test((letter ?? '').trim())
 }
 
-/** An average and its letter as Today shows them: "92 A", the letter small and grey; both amber below a B. */
+/** An average and its letter as Today shows them: "92" in ink and the letter in its grade-coloured box (GradeLetter). */
 export function GradeText({ avg, letter }: { avg?: string | number | null; letter?: string | null }) {
   const n = typeof avg === 'number' ? avg : parseFloat(String(avg ?? ''))
   const shown = avg === null || avg === undefined || avg === '' ? '' : fmtAvg(avg)
@@ -25,7 +26,7 @@ export function GradeText({ avg, letter }: { avg?: string | number | null; lette
   return (
     <span className={`cl-gt${isLowGrade(avg, l) ? ' low' : ''}`}>
       {shown ? <b className="cl-num">{shown}</b> : null}
-      {l ? <i>{l}</i> : null}
+      {l ? <GradeLetter grade={l} avg={avg} /> : null}
     </span>
   )
 }

@@ -19,6 +19,7 @@ import {
   fetchCanvasModules,
   fetchCanvasAnnouncements,
   fetchRecentCanvasAnnouncements,
+  fetchUnreadCanvasConversations,
   fetchCanvasAssignmentDetail,
   fetchCanvasCourseFiles,
   fetchCanvasPage,
@@ -38,6 +39,7 @@ import {
 } from './canvasClient'
 import { sendToUser } from '../../lib/websocket'
 import { announcementWindowStart, notifyNewAnnouncements } from './canvasAnnouncements'
+import { notifyNewMessages } from './canvasMessages'
 import { SyncDeadlineError, beforeDeadline } from '../grades/syncFailure'
 import { NO_DUE_DATE, completeStaleAssignments, staleOverdueCutoff } from '../../services/staleAssignments'
 
@@ -485,6 +487,29 @@ export async function syncCanvasConnections(
       } catch (err) {
         // Extra to the sync: a failure (or running out of time) leaves them for next time.
         logger.warn('Canvas announcements not checked', { userId, error: err instanceof Error ? err.message : String(err) })
+      }
+    }
+
+    // A notification for each new Inbox message since the last sync: sender and subject only.
+    if (since && (deadline === undefined || Date.now() < deadline)) {
+      try {
+        const work = fetchUnreadCanvasConversations(canvasInstanceUrl, token)
+          .then(list => notifyNewMessages(userId, list, connection.canvasUserId ?? null, since))
+        const sent = await (deadline === undefined ? work : beforeDeadline(work, deadline))
+        if (sent > 0) {
+          await prisma.complianceAuditLog.create({
+            data: {
+              userId,
+              resourceType: 'CANVAS_MESSAGES',
+              resourceId: String(userId),
+              action: 'CANVAS_MESSAGES_NOTIFIED',
+              ipAddress: ipAddress,
+              timestamp: new Date(),
+            },
+          })
+        }
+      } catch (err) {
+        logger.warn('Canvas messages not checked', { userId, error: err instanceof Error ? err.message : String(err) })
       }
     }
 

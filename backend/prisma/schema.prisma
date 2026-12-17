@@ -147,6 +147,8 @@ model User {
   // grade/GPA/attendance data instead of scraping a real (nonexistent) HAC
   // account, and to render the "TEST ACCOUNT" banner client-side.
   isDemoAccount                Boolean                         @default(false)
+  /// Settings → Appearance: "sky" or "classic" (null: never chosen). Follows the account across devices.
+  uiLook                       String?
 }
 
 model OAuthAccount {

@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import GradeLetter from '@/components/ui/GradeLetter'
 import dynamic from 'next/dynamic'
 import { api } from '@/lib/api'
 import ClassWhatIf, { nextHypId, tryableAssignment, type Hyp, type WeightTry } from './ClassWhatIf'
@@ -698,7 +699,7 @@ function SkyGradesTab() {
           </div>
           <div className={`cg-big${isLow(r.avg, letter) ? ' low' : ''}`}>
             <b className="cl-num"><AvgRoll avg={c.average} armed={armed} /></b>
-            {letter ? <span>{letter}</span> : null}
+            {letter ? <GradeLetter grade={letter} avg={r.avg} /> : null}
           </div>
         </header>
 
@@ -798,7 +799,7 @@ function SkyGradesTab() {
                       </span>
                       <span className={`cg-ri-g${isLow(r.avg, letter) ? ' low' : ''}`}>
                         <b className="cl-num"><AvgRoll avg={r.c.average} armed={armed} /></b>
-                        {letter ? <i>{letter}</i> : null}
+                        {letter ? <GradeLetter grade={letter} avg={r.avg} /> : null}
                       </span>
                       {!wide ? <ChevIcon7 /> : null}
                     </button>

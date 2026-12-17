@@ -711,6 +711,50 @@ export async function fetchRecentCanvasAnnouncements(
 }
 
 /**
+ * An unread conversation in the student's Canvas Inbox. Only what the
+ * notification needs: the message text (last_message) is never read.
+ */
+export interface CanvasUnreadConversation {
+  id: number
+  subject: string | null
+  last_message_at: string | null
+  /** Canvas user ids of the other people in the conversation. */
+  audience?: number[]
+  participants?: Array<{ id: number; name: string }>
+}
+
+/**
+ * The student's unread Inbox conversations, newest first. Never throws: a
+ * failure is logged (status only) and treated as none.
+ */
+export async function fetchUnreadCanvasConversations(
+  instanceUrl: string,
+  token: string,
+): Promise<CanvasUnreadConversation[]> {
+  try {
+    const response = await axios.get<CanvasUnreadConversation[]>(
+      `${buildBaseUrl(instanceUrl)}/api/v1/conversations?scope=unread&per_page=50`,
+      { headers: buildAuthHeaders(token), timeout: 15_000 },
+    )
+    return Array.isArray(response.data)
+      ? response.data.map(c => ({
+          id: c.id,
+          subject: c.subject ?? null,
+          last_message_at: c.last_message_at ?? null,
+          audience: Array.isArray(c.audience) ? c.audience : [],
+          participants: Array.isArray(c.participants) ? c.participants.map(p => ({ id: p.id, name: p.name })) : [],
+        }))
+      : []
+  } catch (err) {
+    logger.warn('Canvas conversations fetch failed', {
+      instanceUrl,
+      status: err instanceof AxiosError ? err.response?.status : undefined,
+    })
+    return []
+  }
+}
+
+/**
  * Fetch a single assignment's full detail including description and submission.
  */
 export async function fetchCanvasAssignmentDetail(

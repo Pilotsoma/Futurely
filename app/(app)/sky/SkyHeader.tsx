@@ -6,12 +6,7 @@ import { SKY_BASE, SKY_PHONE, SKY_PHONE_SIZES, SKY_PHONE_WIDTHS, SKY_PHOTOS, SKY
 import './sky.css'
 
 type Props = {
-  /** full: Today's tall strip. compact: a short strip behind a page header (Classes; later Plan, My Future). */
-  variant?: 'full' | 'compact'
-  /**
-   * Where the sky must have faded out by, as a selector inside the parent (compact: the element
-   * that follows the header, e.g. the tab row). Full: the header the sky must reach past.
-   */
+  /** The header the sky must reach past, as a selector inside the parent. */
   until?: string
 }
 
@@ -32,11 +27,9 @@ const FADE_MS = 2000
  *
  * Use it as the first child of the page's root element; the root becomes the positioning
  * context and its other children sit above the sky (sky.css). Compact:
- *   <SkyHeader variant="compact" until=".cl-tabr" />
  */
-export default function SkyHeader({ variant = 'full', until = '.td-hello, .td-hello-sk' }: Props) {
+export default function SkyHeader({ until = '.td-hello, .td-hello-sk' }: Props) {
   const ref = useRef<HTMLDivElement>(null)
-  const compact = variant === 'compact'
   // Empty on the server (it can't know the time of day); filled before the first client paint.
   const [layers, setLayers] = useState<Layer[]>([])
   const seq = useRef(0)
@@ -48,7 +41,7 @@ export default function SkyHeader({ variant = 'full', until = '.td-hello, .td-he
     const root = el?.parentElement
     const shell = el?.closest<HTMLElement>('.ns-scale-shell')
     if (!el || !root) return
-    // Continue the drift where it was, so a remount (each Classes tab) doesn't restart it.
+    // Continue the drift where it was, so a remount doesn't restart it.
     el.style.setProperty('--td-sky-t', `${(-performance.now() / 1000).toFixed(2)}s`)
     const place = () => {
       // The app shell is zoomed on wide screens (globals.css, --ui-zoom): page pixels to CSS pixels.
@@ -62,15 +55,9 @@ export default function SkyHeader({ variant = 'full', until = '.td-hello, .td-he
         const app = navw.parentElement!.getBoundingClientRect()
         el.style.setProperty('--td-nav', `${Math.round((app.top + window.scrollY + navw.getBoundingClientRect().height) / zoom)}px`)
       }
-      // The header's bottom (full) or where the sky must be gone (compact): sky.css, --td-head.
+      // The header's bottom: sky.css, --td-head.
       const head = root.querySelector(until)
-      if (head) el.style.setProperty('--td-head', `${Math.round((head.getBoundingClientRect()[compact ? 'top' : 'bottom'] - box.top) / zoom)}px`)
-      if (compact) {
-        // Edge to edge, out of the page's side padding.
-        const sb = shell?.getBoundingClientRect()
-        el.style.setProperty('--td-sky-x', `${Math.round((box.left - (sb?.left ?? 0)) / zoom)}px`)
-        el.style.setProperty('--td-sky-w', `${Math.round((sb?.width ?? document.documentElement.clientWidth) / zoom)}px`)
-      }
+      if (head) el.style.setProperty('--td-head', `${Math.round((head.getBoundingClientRect().bottom - box.top) / zoom)}px`)
     }
     place()
     const ro = new ResizeObserver(place)
@@ -80,7 +67,7 @@ export default function SkyHeader({ variant = 'full', until = '.td-hello, .td-he
     if (head) ro.observe(head)
     window.addEventListener('resize', place)
     return () => { ro.disconnect(); window.removeEventListener('resize', place) }
-  }, [compact, until])
+  }, [until])
 
   // The photo: now, then whenever the time of day or the theme changes. A new photo goes on top
   // and fades in (sky.css, td-sky-x); the one under it is dropped once it is covered.
@@ -122,7 +109,7 @@ export default function SkyHeader({ variant = 'full', until = '.td-hello, .td-he
   }, [])
 
   return (
-    <div className={compact ? 'td-sky compact' : 'td-sky'} ref={ref} aria-hidden="true">
+    <div className="td-sky" ref={ref} aria-hidden="true">
       <div className="td-sky-scene">
         {layers.map((l, i) => {
           const p = SKY_PHOTOS[l.k]
