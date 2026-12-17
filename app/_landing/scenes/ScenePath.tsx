@@ -1,11 +1,13 @@
 'use client'
 
 import { useRef } from 'react'
-import { gsap, ScrollTrigger, useGSAP } from '../gsap'
+import { gsap, useGSAP } from '../gsap'
 import { motionAllowed } from '../motion'
 import { HOW_IT_WORKS_ID } from '../Nav'
+import { isNarrow } from '../viewport'
 import { AcceptanceEmail, CalendarPage, EssayAndList, Envelope } from './objects'
-import { buildPathTimeline, layoutPath } from './pathTimeline'
+import { buildPathColumn } from './pathColumn'
+import { buildPathRow } from './pathTimeline'
 
 export const MILESTONES = [
   { when: 'Spring, junior year', line: 'Know which tests to take, and when.', Object: CalendarPage },
@@ -14,20 +16,20 @@ export const MILESTONES = [
   { when: 'Spring, senior year', line: 'Open the one you’ve been waiting for.', Object: Envelope },
 ]
 
-/** Scene 3: the glowing ruled line becomes a path, and the next two years sit along it. */
+/**
+ * Scene 3: the glowing ruled line becomes a path, and the next two years sit along it.
+ * Across the desk on wider screens (pathTimeline.ts), down it on phones (pathColumn.ts).
+ */
 export default function ScenePath() {
   const section = useRef<HTMLElement>(null)
 
   useGSAP(() => {
     const el = section.current
     if (!el || !motionAllowed()) return
-    const relayout = () => layoutPath(el)
-    relayout()
-    ScrollTrigger.addEventListener('refreshInit', relayout)
-    const stopSnaps = buildPathTimeline(el)
+    const stop = isNarrow() ? buildPathColumn(el) : buildPathRow(el)
     // Hidden until now (CSS): before the pins exist this scene overlaps the hero. Now it sits below it.
     gsap.set(el, { visibility: 'visible' })
-    return () => { stopSnaps(); ScrollTrigger.removeEventListener('refreshInit', relayout) }
+    return stop
   }, { scope: section })
 
   return (

@@ -7,6 +7,7 @@ import { LANDING_ASSETS } from '../assets'
 import { buildDeskTimeline } from './deskTimeline'
 import LaptopScreen from './LaptopScreen'
 import { applyScreenVars } from './laptop'
+import { isNarrow } from '../viewport'
 import {
   CHART, chartPoint, COURSES, GPA_TREND, ROOM_TO_GROW, STRENGTHS, THREAD_AFTER_ROW, type Course,
 } from './transcript'
@@ -95,10 +96,13 @@ export default function SceneDesk() {
     // photo's frame: in the static layout the stage is taller than the hero.
     const stage = q('.s-desk__stage')[0] as HTMLElement
     const frame = q('.s-desk__frame')[0] as HTMLElement
-    const fit = () => applyScreenVars(frame)
+    const sheet = q('.tx')[0] as HTMLElement
+    // The screen's PDF page is the sheet, at the sheet's own size (which differs on phones).
+    const fit = () => applyScreenVars(frame, { w: sheet.offsetWidth, h: sheet.offsetHeight })
     fit()
     const resize = new ResizeObserver(fit)
     resize.observe(frame)
+    resize.observe(sheet)
     // Static: the photo, still, under the headline (CSS).
     if (!motionAllowed()) return () => resize.disconnect()
     const [h1, h2, sub] = q('[data-reveal]') as HTMLElement[]
@@ -115,7 +119,7 @@ export default function SceneDesk() {
     })
 
     const copy: LineReveal[] = [lineReveal(h2), lineReveal(sub)]
-    const stopPush = buildDeskTimeline({ section: el, stage, copy })
+    const stopPush = buildDeskTimeline({ section: el, stage, copy, narrow: isNarrow() })
     ScrollTrigger.refresh()
     return () => { stopPush(); resize.disconnect() }
   }, { scope: section })

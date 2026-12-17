@@ -294,7 +294,7 @@ If you're unsure whether something is slop, it probably is. Choose the quieter o
 
 ## 11. Mobile, accessibility, performance
 
-**Mobile (< 768px): ON HOLD. Do not build, test or screenshot anything for mobile until I explicitly say so. The notes below are for later.**
+**Mobile: built 2026-12-16** (see Progress). The column layout covers any portrait screen and windows under 768px wide that aren't short; phones on their side keep the wide layout, compacted.
 - Keep Scenes 1, 2 and 4 pinned but shorten pin distances by ~40%.
 - Scene 3 becomes **vertical**: the path runs downward and the milestones stack, each revealing as it enters.
 - Scene 5: screenshot above text, one feature per screen.
@@ -397,7 +397,7 @@ The `/login` page (log in and sign up modes) must match the new landing page. It
 
 ## Progress
 
-_Updated at every stop. Last update: 2026-12-13, after the light-blue sky, the seamless sky pass and the ambient sky motion. Phases 4 and 5 are done for desktop. Mobile is still on hold._
+_Updated at every stop. Last update: 2026-12-16, after the mobile and tablet layouts. Phases 4 and 5 are done for desktop, and the page now works on phones and tablets._
 
 All work is on `landing-redesign` as uncommitted changes. Nothing is committed or pushed. The unrelated uncommitted changes already in the repo (`today.css`, `globals.css`, `v7.css`, `nextstep-mobile/`) are untouched.
 
@@ -562,14 +562,28 @@ All work is on `landing-redesign` as uncommitted changes. Nothing is committed o
   - **Hero:** "11:47 PM" removed; the desk photo is drawn at 1.3× and shifted left by 6% of its width (`PHOTO_ZOOM`, `PHOTO_SHIFT` in `laptop.ts`, matching `--photo-zoom`, `--photo-shift`), so the laptop sits nearer the middle. The laptop screen and the push-in follow it.
   - **Ambient sky motion** (spec, Scene 5): checked at 1440×900. Measured over 16s: sea about 1.4px/s at mid-swing, wisps about 3px/s the other way, bob ±4px over 6s, breath 0.02–0.14 over 12s, one beam sweep. The plane flew at y 160–200 over the first feature and y 122–189 over the ending ("Same student." starts at 220). Everything froze with the tab hidden and when scrolled back into Scene 4 (the plane is removed there). With reduced motion the layers aren't displayed and nothing is transformed. No console errors. With the GPU on (Apple M1), frame times in the sky were the same running as paused (median 16.7ms, 95th percentile 18.7ms), and 30s in the sky with plane flights had no long tasks.
 
+- **2026-12-16, phones and tablets** (section 11):
+  - **Two layouts** (`viewport.ts`). The column layout is for any portrait screen (phones, tablets) and windows under 768px wide that aren't short. Short landscape screens (a phone on its side, 520px tall or less) keep the wide layout with compact measurements. The story is rebuilt when a resize or rotation crosses between them (`Landing.tsx`).
+  - **Scenes 1, 2 and 4:** still pinned, 40% shorter in the column layout (`deskTimeline.ts`, `risePinVh` in `handoff.ts`). On portrait screens the desk photo is drawn without the 1.3× zoom (`PHOTO_FIT` in `laptop.ts`).
+  - **Scene 2:** the sheet's measurements are now CSS variables on `.s-desk__stage`, shared by the sheet and the laptop's PDF page, so the push-in still lands pixel for pixel at every size. Phones use a smaller sheet (40px rows, 14px text). The copy sits under the nav and the insight view at the bottom, with both chip groups side by side. Chip text is the row's own size, so a strip never changes size as it lands.
+  - **Scene 3 runs down the screen** (`pathColumn.ts`): the pencil path draws downward and swings between the four objects, each centred in turn, with its caption under it. It has the same entrances, desk shadows, snapping and exit as the row version, and Scene 4's clouds still start with the exit. Short landscape screens draw the objects at 75% (`pathTimeline.ts`).
+  - **Scene 4:** the cut-out clouds are drawn 1.45× larger on tall screens, about the same centres.
+  - **Scene 5:** the screenshot sits above its text, its lower edge on the horizon, one feature per screen. The text is drawn over the wisps.
+  - **Nav:** on phones, the wordmark, Log in and the button. "How it works" is hidden. Every target is at least 44px.
+  - **Touch:** finger scrolling is never speed-capped or snapped (`scrollGovernor.ts`); Lenis still leaves touch native.
+  - **Desktop unchanged:** at 1440×900, 31 frames across the page match the earlier capture apart from mid-animation moments (plane, letter), with the same scroll length. The one desktop change: the hero's size floor is now 48px (was 56px), so its longest line fits between 768px and 903px wide.
+  - **Checked:** 320×568, 375×667, 390×844, 430×932, 667×375, 844×390, 932×430, 768×1024, 1024×768 and 1024×1366, plus reduced motion at 390×844 and 844×390. No sideways overflow, no console errors, no text under the nav or off screen. A rotation mid-page rebuilds the right layout with no errors. Typecheck and lint clean. Not checked on a real device.
+
 ### Next
 - **Your review** of the whole page in the browser, with and without reduced motion.
+- **A check on real phones** (iOS Safari and Android Chrome): the toolbar showing and hiding, notches in landscape, and touch scrolling feel.
 - **The demo account’s real-looking Canvas data** (see open issues), if you want it gone from the app as well as from the landing page.
-- **Mobile**, when you say so.
 - **`clouds-above-front.webp`** when it arrives, then a timing pass for Scene 5's wisps.
 
 ### Open issues and deviations
-- **Ambient plane on short or narrow screens:** it only flies when there's a clear band of sky above the text, so on screens where the headline sits high (some mobile sizes), flights are often skipped. Mobile is on hold, so this wasn't tuned.
+- **Ambient plane on short or narrow screens:** it only flies when there's a clear band of sky above the text, so on screens where the headline sits high (some mobile sizes), flights are often skipped. Not tuned in the mobile pass.
+- **Hero below the 48px display minimum on phones.** At 48px, "and no idea what" doesn't fit a phone's width, so "next." would sit on a line of its own. The hero is sized so that line fits: 47px at 390 wide, 38px at 320. "Same student. Different view." is sized the same way: 52px at 390, 50px at 375, 43px at 320. Phones on their side use 6.2vw for the hero (41px at 667 wide, 58px at 932), so its longest line fits under the nav.
+- **Login page on phones:** not part of this pass (landing page only). It still has only the one rule (under 768px the photo hides).
 - **Ambient motion inside Scene 4:** the rising sea's copy of the glow and beam is driven by the same tweens but frozen outside Scenes 5–7, so during the climb it shows whatever state the light was last in. Both are faint, so it doesn't show.
 - **Scrollbar dragging isn't speed-capped.** It's native, and capping it would mean fighting the pointer. The entrances that play at their own speed still complete when it's used, and snapping waits until the pointer is released.
 - **Home/End jump** straight to the top or bottom instead of travelling there at the capped speed.

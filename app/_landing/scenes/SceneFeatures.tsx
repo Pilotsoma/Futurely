@@ -36,6 +36,7 @@ const FEATURES: { title: string; body: string; shot: AssetKey; alt: string; size
 
 /**
  * Scene 5 (spec section 7): above the clouds, one feature at a time, pinned +=85% each.
+ * Phones (spec section 11): the screenshot sits above its text, one feature per screen (landing.css).
  * The section overlaps Scene 4's last viewport (CSS), so the pin starts as Scene 4's ends.
  * Layers, back to front: cream sky with a gold horizon glow, the distant cloud sea (slow), the
  * screenshot, and front wisps (faster) over the screenshot's lower fifth.
@@ -203,7 +204,8 @@ export default function SceneFeatures({ assets }: { assets: AssetFlags }) {
 
         <div className="s-feat__items">
           {FEATURES.map(f => (
-            <article key={f.title} className="s-feat__item">
+            // On phones the screenshot's lower edge sits on the horizon, whatever its shape (landing.css).
+            <article key={f.title} className="s-feat__item" style={{ '--shot-ratio': f.size.height / f.size.width } as React.CSSProperties}>
               <div className="s-feat__text">
                 <h2 className="lp-h2 s-feat__title" data-reveal>{f.title}</h2>
                 <p className="lp-body-lg s-feat__body">{f.body}</p>

@@ -1,5 +1,5 @@
 import { gsap, ScrollTrigger } from '../gsap'
-import { PATH_TIP, PATH_TOP } from '../handoff'
+import { pathStart } from '../handoff'
 import { EASE_CROSSFADE, layoutOffset, registerSnaps, scrollAt, type LineReveal } from '../motion'
 import { pushIn, screenGeometry } from './laptop'
 
@@ -22,6 +22,8 @@ const SLOW = { from: 45, to: 80, by: 1.5 }
 const warp = (t: number) =>
   t <= SLOW.from ? t : t <= SLOW.to ? SLOW.from + (t - SLOW.from) * SLOW.by : t + (SLOW.to - SLOW.from) * (SLOW.by - 1)
 const PIN_PERCENT = 2.5 * warp(100)
+/** Phones (spec section 11): the same choreography over a pin about 40% shorter. */
+const NARROW_PIN_SHARE = 0.6
 const T = {
   pushEnd: 40,
   dimFrom: 18,
@@ -61,9 +63,10 @@ interface Options {
   section: HTMLElement
   stage: HTMLElement
   copy: LineReveal[]
+  narrow: boolean
 }
 
-export function buildDeskTimeline({ section, stage, copy }: Options) {
+export function buildDeskTimeline({ section, stage, copy, narrow }: Options) {
   const q = gsap.utils.selector(stage)
   const [headline, sub] = copy
 
@@ -72,7 +75,7 @@ export function buildDeskTimeline({ section, stage, copy }: Options) {
     scrollTrigger: {
       trigger: section,
       start: 'top top',
-      end: `+=${PIN_PERCENT}%`,
+      end: `+=${PIN_PERCENT * (narrow ? NARROW_PIN_SHARE : 1)}%`,
       pin: stage,
       scrub: 1,
       invalidateOnRefresh: true,
@@ -94,7 +97,7 @@ export function buildDeskTimeline({ section, stage, copy }: Options) {
 
   addRearrange(tl, stage)
   addInsight(tl, stage)
-  addHandoff(tl, stage)
+  addHandoff(tl, stage, narrow)
   tl.set({}, {}, T.end)
   stretchInsight(tl)
   const stopSnaps = registerSnaps(() => SNAP_AT.flatMap(t => scrollAt(tl, warp(t)) ?? []))
@@ -111,7 +114,8 @@ function addPushIn(tl: gsap.core.Timeline, stage: HTMLElement): () => void {
   if (!sheet || !layers.length) return () => {}
   const measure = () => {
     const at = layoutOffset(sheet, stage)
-    return pushIn(screenGeometry(stage.clientWidth, stage.clientHeight), { x: at.x, y: at.y, w: sheet.offsetWidth })
+    const page = { w: sheet.offsetWidth, h: sheet.offsetHeight }
+    return pushIn(screenGeometry(stage.clientWidth, stage.clientHeight, page), { x: at.x, y: at.y, w: page.w })
   }
   let move = measure()
   const push = { p: 0 }
@@ -229,8 +233,9 @@ function addInsight(tl: gsap.core.Timeline, stage: HTMLElement) {
 }
 
 /** Dim everything; one ruled line glows, then stretches into the start of Scene 3's path (handoff.ts). */
-function addHandoff(tl: gsap.core.Timeline, stage: HTMLElement) {
+function addHandoff(tl: gsap.core.Timeline, stage: HTMLElement, narrow: boolean) {
   const q = gsap.utils.selector(stage)
+  const path = pathStart(narrow)
   const thread = q('.tx__thread')[0] as HTMLElement
   const rest = q('.s-desk__copy, .insight, .tx__rows')
 
@@ -238,8 +243,8 @@ function addHandoff(tl: gsap.core.Timeline, stage: HTMLElement) {
   tl.fromTo(thread, { opacity: 0 }, { opacity: 1, duration: 4 }, T.threadIn)
   tl.to(thread, {
     x: () => -layoutOffset(thread, stage).x,
-    y: () => stage.clientHeight * PATH_TOP - layoutOffset(thread, stage).y,
-    scaleX: () => (stage.clientWidth * PATH_TIP) / thread.offsetWidth,
+    y: () => stage.clientHeight * path.top - layoutOffset(thread, stage).y,
+    scaleX: () => (stage.clientWidth * path.tip) / thread.offsetWidth,
     duration: T.threadMoveLen,
     ease: EASE_CROSSFADE,
   }, T.threadMove)

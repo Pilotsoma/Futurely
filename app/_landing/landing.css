@@ -71,8 +71,9 @@ html:has(.lp) body { background: #0B0C10; }
 .lp :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 2px; }
 
 /* ── Type scale (section 3) ─────────────────────────────────────────────────── */
-/* 6.2vw: the hero's longest line ("and no idea what comes next.", 13.02em) must fit the 84vw content width. */
-.lp-display { font-size: clamp(56px, 6.2vw, 112px); font-weight: 600; line-height: 0.95; letter-spacing: -0.035em; margin: 0; }
+/* 6.2vw: the hero's longest line ("and no idea what comes next.", 13.02em) must fit the 84vw content width.
+   The 48px floor (section 11's minimum) still fits it at 768px; smaller screens set their own size (end of file). */
+.lp-display { font-size: clamp(48px, 6.2vw, 112px); font-weight: 600; line-height: 0.95; letter-spacing: -0.035em; margin: 0; }
 .lp-h2 { font-size: clamp(40px, 5.5vw, 88px); font-weight: 600; line-height: 1; letter-spacing: -0.03em; margin: 0; }
 .lp-h3 { font-size: clamp(26px, 2.6vw, 40px); font-weight: 500; line-height: 1.1; letter-spacing: -0.02em; margin: 0; }
 .lp-body-lg { font-size: clamp(18px, 1.4vw, 22px); font-weight: 400; line-height: 1.5; letter-spacing: -0.005em; max-width: 34ch; margin: 0; }
@@ -100,8 +101,14 @@ html:has(.lp) body { background: #0B0C10; }
     radial-gradient(var(--trx) var(--try) at var(--tx) 50%, rgb(0 0 0 / calc(1 - 0.72 * var(--thin))) 58%, #000 100%);
   mask-composite: intersect;
 }
-/* Left and width are inline (RiseSea's CLOUDS); GSAP moves the wrapper, the art inside is mirrored or blurred. */
-.lp-rise__cloud { position: absolute; top: 0; will-change: transform, opacity; }
+/* Left and width come from RiseSea's CLOUDS (in vw, inline as --cloud-x and --cloud-w); phones draw them
+   larger about the same centre (--cloud-k). GSAP moves the wrapper, the art inside is mirrored or blurred. */
+.lp-rise__cloud {
+  --cloud-k: 1;
+  position: absolute; top: 0; will-change: transform, opacity;
+  left: calc((var(--cloud-x) + var(--cloud-w) * (1 - var(--cloud-k)) / 2) * 1vw);
+  width: calc(var(--cloud-w) * var(--cloud-k) * 1vw);
+}
 /* A faint halo of the same light around each cloud, so it sits in the sky rather than on it.
    A gradient, not a blur filter, so it costs nothing as the cloud moves. */
 .lp-rise__cloud::before {
@@ -178,15 +185,28 @@ html:not(.lp-debug) .lp :is(.lp-ph__file, .lp-ph__note, .s-feat__asset) { displa
 /* ═════════════════════════════════════════════════════════════════════════════
    Scenes 1–2: the desk and the transcript
    ═════════════════════════════════════════════════════════════════════════════ */
-.s-desk__stage { position: relative; height: 100vh; height: 100svh; overflow: hidden; }
+.s-desk__stage {
+  /* The transcript sheet's measurements, shared by Scene 2's sheet (.tx) and the laptop screen's PDF page
+     (.scr__page), which must match it value for value (laptop.ts). Phones override them (end of file). */
+  --tx-w: min(640px, 88vw);
+  --row-h: 48px;
+  --tx-font: 17px;
+  --tx-pad-x: 44px;
+  --tx-head: 112px;
+  --tx-pad-b: 44px;
+  --tx-head-top: 34px;
+  --tx-head-font: 14px;
+  --tx-cols-font: 13px;
+  position: relative; height: 100vh; height: 100svh; overflow: hidden;
+}
 
 /* The night desk photo (desk-night.webp, 16:9), cover-fitted. --img-w/--img-h are its rendered size (set from
    the frame by laptop.ts; the fallbacks are the same formula), so a point at (x, y) in the photo sits at
    --img-cx + (x − 0.5) × --img-w across and 50% + (y − 0.5) × --img-h down. */
 .s-desk__media, .s-desk__frame, .s-desk__zoom, .s-desk__ui, .s-desk__photo { position: absolute; inset: 0; width: 100%; height: 100%; }
 .s-desk__frame {
-  --photo-zoom: 1.3;    /* = PHOTO_ZOOM in laptop.ts: drawn larger than a plain cover-fit... */
-  --photo-shift: 0.06;  /* = PHOTO_SHIFT: ...and moved left by this share of its width, so the laptop sits nearer the middle */
+  --photo-zoom: 1.3;    /* = PHOTO_FIT.landscape in laptop.ts: drawn larger than a plain cover-fit... */
+  --photo-shift: 0.06;  /* ...and moved left by this share of its width, so the laptop sits nearer the middle */
   --img-cx: calc(50% - var(--photo-shift) * var(--img-w)); /* the photo's centre, across */
   --img-w: calc(max(100vw, 177.78vh) * var(--photo-zoom)); --img-h: calc(max(56.25vw, 100vh) * var(--photo-zoom));
   overflow: hidden; background: var(--night-0);
@@ -236,22 +256,23 @@ html:not(.lp-debug) .lp :is(.lp-ph__file, .lp-ph__note, .s-feat__asset) { displa
 .scr__view { flex: 1; display: flex; align-items: center; justify-content: center; background: #15161A; }
 /* The page: Scene 2's sheet (.tx) value for value. */
 .scr__page {
-  position: relative; flex: none; width: 640px; height: 492px; border-radius: 2px; color: var(--ink); line-height: normal;
+  position: relative; flex: none; border-radius: 2px; color: var(--ink); line-height: normal;
+  width: var(--tx-w); height: calc(var(--tx-head) + 7 * var(--row-h) + var(--tx-pad-b));
   background: radial-gradient(120% 90% at 30% 20%, rgba(255, 255, 255, 0.35), transparent 60%), var(--paper);
   box-shadow: 0 1px 1px rgba(0, 0, 0, 0.3), 0 10px 24px rgba(0, 0, 0, 0.32), 0 40px 90px rgba(0, 0, 0, 0.38);
 }
-.scr__head, .scr__cols, .scr__lines, .scr__rows { position: absolute; left: 44px; right: 44px; }
+.scr__head, .scr__cols, .scr__lines, .scr__rows { position: absolute; left: var(--tx-pad-x); right: var(--tx-pad-x); }
 .scr__head, .scr__cols { display: flex; justify-content: space-between; font-weight: 500; color: var(--ink-soft); }
-.scr__head { top: 34px; font-size: 14px; }
-.scr__cols { top: 82px; padding-bottom: 8px; font-size: 13px; border-bottom: 1.5px solid rgba(18, 20, 26, 0.55); }
+.scr__head { top: var(--tx-head-top); font-size: var(--tx-head-font); }
+.scr__cols { top: calc(var(--tx-head) - 30px); padding-bottom: 8px; font-size: var(--tx-cols-font); border-bottom: 1.5px solid rgba(18, 20, 26, 0.55); }
 .scr__lines {
-  top: 112px; height: 336px;
-  background: repeating-linear-gradient(to bottom, transparent 0 47px, rgba(18, 20, 26, 0.14) 47px 48px);
+  top: var(--tx-head); height: calc(var(--row-h) * 7);
+  background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--row-h) - 1px), rgba(18, 20, 26, 0.14) calc(var(--row-h) - 1px) var(--row-h));
 }
-.scr__rows { top: 112px; margin: 0; padding: 0; list-style: none; }
+.scr__rows { top: var(--tx-head); margin: 0; padding: 0; list-style: none; }
 .scr__rows li {
-  height: 48px; display: flex; align-items: center; justify-content: space-between;
-  font-size: 17px; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: 0.005em; white-space: nowrap;
+  height: var(--row-h); display: flex; align-items: center; justify-content: space-between;
+  font-size: var(--tx-font); font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: 0.005em; white-space: nowrap;
 }
 /* Lamp-lit, not backlit: a warm dark veil (lifted during the push-in) and a soft falloff to the edges. */
 .scr__dim {
@@ -293,15 +314,11 @@ html:not(.lp-debug) .lp :is(.lp-ph__file, .lp-ph__note, .s-feat__asset) { displa
 .s-desk__cue i { position: relative; display: block; width: 1px; height: 48px; overflow: hidden; background: rgba(167, 169, 176, 0.28); }
 .s-desk__cue b { position: absolute; left: 0; top: 0; width: 1px; height: 16px; background: var(--snow); }
 
-/* The transcript sheet */
+/* The transcript sheet (its measurements are on .s-desk__stage) */
 .tx {
-  --row-h: 48px;
-  --tx-font: 17px;
-  --tx-pad-x: 44px;
-  --tx-head: 112px;
   position: absolute; z-index: 3; inset: 0;
-  width: min(640px, 88vw); height: fit-content; margin: auto;
-  padding: var(--tx-head) var(--tx-pad-x) 44px;
+  width: var(--tx-w); height: fit-content; margin: auto;
+  padding: var(--tx-head) var(--tx-pad-x) var(--tx-pad-b);
   color: var(--ink);
 }
 .tx__sheet {
@@ -318,10 +335,10 @@ html:not(.lp-debug) .lp :is(.lp-ph__file, .lp-ph__note, .s-feat__asset) { displa
   position: absolute; left: var(--tx-pad-x); right: var(--tx-pad-x);
   display: flex; justify-content: space-between;
 }
-.tx__head { top: 34px; font-size: 14px; font-weight: 500; color: var(--ink-soft); }
+.tx__head { top: var(--tx-head-top); font-size: var(--tx-head-font); font-weight: 500; color: var(--ink-soft); }
 .tx__cols {
   top: calc(var(--tx-head) - 30px); padding-bottom: 8px;
-  font-size: 13px; font-weight: 500; color: var(--ink-soft);
+  font-size: var(--tx-cols-font); font-weight: 500; color: var(--ink-soft);
   border-bottom: 1.5px solid rgba(18, 20, 26, 0.55);
 }
 .tx__lines {
@@ -386,7 +403,8 @@ html:not(.lp-debug) .lp :is(.lp-ph__file, .lp-ph__note, .s-feat__asset) { displa
 .chip {
   position: relative; display: inline-flex; align-items: center; gap: 14px;
   height: 44px; padding: 0 18px;
-  font-size: 17px; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: 0.005em; color: var(--ink);
+  /* The row's own text lands in the chip, so it must be the row's size. */
+  font-size: var(--tx-font); font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: 0.005em; color: var(--ink);
   transform: rotate(var(--tilt, 0deg));
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.3)) drop-shadow(0 8px 14px rgba(0, 0, 0, 0.32));
 }
@@ -850,3 +868,194 @@ html.lp-static .lp .s-feat__item { position: relative; inset: auto; padding: 18v
 /* Scene 7: the sunrise clouds sit in the scene instead of fading in behind the page. */
 html.lp-static .lp .s-end { background: var(--day-low); }
 html.lp-static .lp .s-end__media { position: absolute; z-index: 0; }
+
+/* ═════════════════════════════════════════════════════════════════════════════
+   Small and tall screens (spec section 11). Two layouts, chosen in viewport.ts:
+   · The column layout, for any portrait screen (phones, tablets) and narrow windows that aren't short.
+     The same story laid out for a tall screen: Scenes 1, 2 and 4 keep their pins, about 40% shorter
+     (deskTimeline.ts, handoff.ts); Scene 3 runs down the screen (pathColumn.ts); Scene 5 puts each
+     screenshot above its text, one per screen.
+   · Short landscape screens (a phone on its side) keep the wide layout with compact measurements.
+   ═════════════════════════════════════════════════════════════════════════════ */
+/* A portrait screen shows the laptop large without the extra zoom (= PHOTO_FIT.portrait in laptop.ts). */
+@media (orientation: portrait) {
+  .s-desk__frame { --photo-zoom: 1; --photo-shift: 0.12; }
+}
+
+/* ── The column layout (= NARROW_QUERY in viewport.ts) ─────────────────────── */
+@media (orientation: portrait), (max-width: 767px) and (min-height: 521px) {
+  .lp {
+    --gutter: clamp(20px, 5vw, 64px);
+    --safe-top: calc(var(--nav-h) + 20px);
+    overflow-x: clip;
+  }
+
+  /* Type. The hero's third line breaks as "and no idea what / comes next.": sized so that
+     "and no idea what" (7.39em) always fits the width, and no wider than 9em, so "and no idea what comes"
+     (10.6em) never does. That keeps "next." off a line of its own on phones and tablets alike. */
+  .lp-display { font-size: clamp(34px, calc((100vw - 2 * var(--gutter)) / 7.5), 72px); }
+  .lp-hero-line { white-space: normal; }
+  .s-desk__hero .lp-display { max-width: 9em; }
+  .lp-h2 { font-size: clamp(30px, 9.4vw, 52px); }
+  /* "Different view." is ≈ 6.4em. */
+  .lp-display--end { font-size: clamp(40px, calc((100vw - 2 * var(--gutter)) / 6.7), 96px); }
+
+  /* Scene 1: the headline above the scroll cue. */
+  .s-desk__hero { bottom: max(16svh, 128px); }
+
+  /* Scene 2: the sheet fills the width (up to its desktop size); the laptop's page follows it
+     (.scr__page). The copy sits under the nav and the insight view at the bottom of the screen. */
+  .s-desk__stage { --tx-w: min(640px, calc(100vw - 2 * var(--gutter))); }
+  .s-desk__copy,
+  .insight { left: var(--gutter); right: var(--gutter); width: auto; margin: 0; }
+  .s-desk__copy { top: var(--safe-top); bottom: auto; }
+  .s-desk__sub { margin-top: 16px; }
+  .insight { top: auto; bottom: max(4svh, 24px); max-width: 560px; }
+  .insight__chart { margin-bottom: 22px; }
+  /* Both groups side by side, each as wide as its longest strip, so strips still only move within
+     their own column and never cross (deskTimeline.ts). */
+  .insight__groups { grid-template-columns: max-content max-content; column-gap: 20px; }
+  .insight__heading { margin-bottom: 10px; }
+  .insight__group ul { gap: 10px; }
+
+  /* Scene 3: captions under each object (pathColumn.ts sets their width and place). The stage's padding
+     only reports the gutter in px to pathColumn.ts: everything inside is positioned absolutely. */
+  .s-path__stage { padding-inline: var(--gutter); }
+  .s-path__copy { max-width: none; }
+
+  /* Scene 4: the cut-out clouds are sized in vw, which is small on a tall screen. */
+  .lp-rise__cloud { --cloud-k: 1.45; }
+
+  /* Scene 5: screenshot above text, its lower edge on the horizon (52% down) so it rises out of the
+     clouds; the text sits below it, over the cloud sea. The screenshot fills the width unless that
+     would push its top under the nav. The text is drawn over the front wisps, which still cover the
+     screenshot's lower part (items lose their own stacking layer for this). */
+  .s-feat__items { z-index: auto; }
+  .s-feat__item {
+    --shot-w: min(100vw - 2 * var(--gutter), (54svh - var(--safe-top)) / var(--shot-ratio, 0.625));
+    display: flex; flex-direction: column; gap: 28px;
+    padding: calc(54svh - var(--shot-w) * var(--shot-ratio, 0.625)) var(--gutter) 0;
+  }
+  .s-feat__shot { order: -1; z-index: 2; width: var(--shot-w); justify-self: auto; }
+  .s-feat__text { z-index: 4; }
+  .s-feat__img { border-radius: 10px; }
+  .s-feat__front { top: calc(54% - 12vw); }
+
+  /* Scene 7 */
+  .s-end__title { margin-bottom: 36px; }
+  .s-end__content { padding-bottom: 10svh; }
+}
+
+/* Phone-sized column layout: a smaller sheet and nav. */
+@media (orientation: portrait) and (max-width: 599px), (max-width: 599px) and (min-height: 521px) {
+  .lp { --nav-h: 60px; }
+
+  /* Nav: the wordmark, Log in and the button. "How it works" doesn't fit; the page itself is the tour. */
+  .lp-nav__mark { font-size: 18px; }
+  .lp-nav__links { gap: 20px; }
+  .lp-nav__link--how { display: none; }
+  .lp-nav__link { min-width: 44px; text-align: center; }
+  .lp-nav__cta { height: 44px; padding: 0 16px; gap: 8px; font-size: 14px; }
+
+  /* Scene 2: a sheet that fits the width at a size that still reads. */
+  .s-desk__stage {
+    --row-h: 40px;
+    --tx-font: 14px;
+    --tx-pad-x: 22px;
+    --tx-head: 86px;
+    --tx-pad-b: 26px;
+    --tx-head-top: 24px;
+    --tx-head-font: 13px;
+    --tx-cols-font: 12px;
+  }
+  .chip { height: 36px; padding: 0 12px; gap: 8px; }
+}
+
+/* Short screens in the column layout (iPhone SE and smaller): Scene 2's copy and insight view both
+   have to fit one screen. */
+@media (orientation: portrait) and (max-height: 700px), (max-width: 767px) and (min-height: 521px) and (max-height: 700px) {
+  .s-desk__copy .lp-h2 { font-size: 30px; }
+  .s-desk__sub { font-size: 16px; margin-top: 10px; }
+  .insight__chart { margin-bottom: 14px; }
+  .chip { height: 32px; }
+  .insight__group ul { gap: 8px; }
+}
+
+/* The narrowest phones: a little less margin, and the nav button drops its arrow. */
+@media (max-width: 359px) {
+  .lp { --gutter: 16px; }
+  .lp-nav__links { gap: 14px; }
+  .lp-nav__cta .lp-pill__arrow { display: none; }
+  .s-desk__stage { --tx-font: 13px; }
+  .chip { padding: 0 9px; gap: 6px; }
+  .insight__groups { column-gap: 12px; }
+}
+
+/* Reduced motion in the column layout: every scene in one column. */
+@media (orientation: portrait), (max-width: 767px) and (min-height: 521px) {
+  html.lp-static .lp .s-desk__stage { grid-template-columns: minmax(0, 1fr); padding-bottom: 12vh; }
+  html.lp-static .lp .s-desk__hero { padding-bottom: max(16svh, 128px); }
+  html.lp-static .lp .tx { margin: 12vh auto 10vh; }
+  html.lp-static .lp .s-desk__copy { margin: 0 var(--gutter); }
+  html.lp-static .lp .insight { margin: 8vh var(--gutter) 0; }
+  html.lp-static .lp .s-path__stage { padding: 12vh var(--gutter); }
+  html.lp-static .lp .s-path__svg,
+  html.lp-static .lp .s-path__track { grid-template-columns: minmax(0, 1fr); gap: 10vh; }
+  html.lp-static .lp .s-path__object { --obj-s: 0.82; height: 250px; }
+  html.lp-static .lp .s-path__text { width: auto; margin-top: 20px; }
+  html.lp-static .lp .s-rise__title { right: var(--gutter); }
+  html.lp-static .lp .s-feat__item { padding: 14vh var(--gutter) 0; gap: 24px; }
+  html.lp-static .lp .s-feat__shot { width: 100%; }
+}
+
+/* ── Short landscape screens (= SHORT_QUERY in viewport.ts): the wide layout, compact ─────────── */
+@media (orientation: landscape) and (max-height: 520px) {
+  .lp {
+    --nav-h: 56px;
+    --safe-top: calc(var(--nav-h) + 16px);
+    overflow-x: clip;
+  }
+  .lp-display { font-size: clamp(30px, 6.2vw, 72px); }
+  .lp-h2 { font-size: clamp(26px, min(5.5vw, 9vh), 88px); }
+  .lp-body-lg { font-size: 15px; }
+  .lp-display--end { font-size: clamp(40px, min(10vw, 17vh), 148px); }
+
+  /* Scene 1: no scroll cue; the headline sits lower to clear the nav. */
+  .s-desk__cue { display: none; }
+  .s-desk__hero { bottom: 14vh; }
+
+  /* Scene 2: a sheet short enough to fit under the nav, the copy and insight view centred below it. */
+  .s-desk__stage {
+    --tx-w: min(520px, 64vw);
+    --row-h: 28px;
+    --tx-font: 13px;
+    --tx-pad-x: 26px;
+    --tx-head: 62px;
+    --tx-pad-b: 14px;
+    --tx-head-top: 14px;
+    --tx-head-font: 11px;
+    --tx-cols-font: 11px;
+  }
+  .s-desk__copy,
+  .insight { top: var(--nav-h); }
+  .s-desk__copy { width: 34vw; }
+  .s-desk__sub { margin-top: 14px; }
+  .insight { width: 48vw; }
+  .insight__chart { max-width: 280px; margin-bottom: 12px; }
+  .insight__caption { margin-bottom: 4px; }
+  .insight__groups { grid-template-columns: max-content max-content; column-gap: 14px; }
+  .insight__heading { margin-bottom: 8px; }
+  .insight__group ul { gap: 6px; }
+  .chip { height: 30px; padding: 0 10px; gap: 8px; }
+
+  /* Scene 3: the objects are drawn smaller here (pathTimeline.ts); captions to match. */
+  .s-path__text { width: min(320px, 30vw); }
+
+  /* Scene 5: the text over the front wisps, which part around the screenshot. */
+  .s-feat__items { z-index: auto; }
+  .s-feat__shot { z-index: 2; }
+  .s-feat__text { position: relative; z-index: 4; }
+
+  /* Scene 7 */
+  .s-end__title { margin-bottom: 24px; }
+}

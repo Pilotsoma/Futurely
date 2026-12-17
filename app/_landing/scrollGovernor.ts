@@ -20,6 +20,9 @@ import { gsap } from './gsap'
  *
  * Not capped: dragging the scrollbar (native; capping it would mean fighting the pointer). The text,
  * object and screenshot entrances play at their own speed, so they still complete when it's used.
+ *
+ * Touch scrolling is native and left alone (spec section 11): no cap, and no snap glide after a touch
+ * scroll, which would pull the page away from the finger's momentum.
  */
 export const LENIS_DURATION = 1.2
 export const lenisEasing = (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t))
@@ -72,6 +75,8 @@ export function createGovernor(): Governor {
   let pointerDown = false
   let snapped = true
   let lastDir = 1
+  /** The last scroll came from a finger: don't snap after it. */
+  let byTouch = false
   /** True once the page has been seen in full: everything below then lets input through untouched. */
   let free = false
   /** Set when End jumps to the bottom, so skipping there doesn't count as having seen the page. */
@@ -85,7 +90,7 @@ export function createGovernor(): Governor {
     const lead = lenis.targetScroll - lenis.animatedScroll
     return Math.sign(lead) === -dir ? maxLead() + Math.abs(lead) : Math.max(0, maxLead() - Math.abs(lead))
   }
-  const touch = (dir = 0) => { lastInput = performance.now(); snapped = false; if (dir) lastDir = dir }
+  const touch = (dir = 0, finger = false) => { lastInput = performance.now(); snapped = false; byTouch = finger; if (dir) lastDir = dir }
   /** Adds to the queue in one direction (a change of direction drops what was queued the other way). */
   const enqueue = (dir: number, px: number, capVh: number) => {
     if (Math.sign(queued) === -dir) queued = 0
@@ -154,14 +159,14 @@ export function createGovernor(): Governor {
     start(instance, snapPoints) {
       lenis = instance
       free = readSeen()
-      const onPointerDown = () => { pointerDown = true; touch() }
-      const onPointerUp = () => { pointerDown = false; touch() }
-      const onTouch = () => touch()
+      const onPointerDown = (e: PointerEvent) => { pointerDown = true; touch(0, e.pointerType === 'touch') }
+      const onPointerUp = (e: PointerEvent) => { pointerDown = false; touch(0, e.pointerType === 'touch') }
+      const onTouch = () => touch(0, true)
 
       // Snapping: only once input has stopped and Lenis has come to rest, and only to a nearby point ahead.
       // Any new input moves the target again (Lenis), which simply takes over from the glide.
       const trySnap = () => {
-        if (!lenis || snapped || pointerDown || Math.abs(queued) >= 0.5 || lenis.isScrolling) return
+        if (!lenis || snapped || byTouch || pointerDown || Math.abs(queued) >= 0.5 || lenis.isScrolling) return
         if (performance.now() - lastInput < SNAP_IDLE_MS) return
         snapped = true
         const here = lenis.animatedScroll

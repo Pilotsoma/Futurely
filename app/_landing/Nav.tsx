@@ -75,7 +75,8 @@ export default function Nav() {
     <header ref={nav} className="lp-nav" data-tone="dark">
       <Link href="/" className="lp-nav__mark">myFuturely</Link>
       <nav className="lp-nav__links" aria-label="Main">
-        <a href={`#${HOW_IT_WORKS_ID}`} className="lp-nav__link" onClick={goToHowItWorks}>How it works</a>
+        {/* Not on phones: there's only room for Log in and the button (landing.css). */}
+        <a href={`#${HOW_IT_WORKS_ID}`} className="lp-nav__link lp-nav__link--how" onClick={goToHowItWorks}>How it works</a>
         <Link href="/login" className="lp-nav__link">Log in</Link>
         <PillLink href="/login?mode=signup" className="lp-nav__cta">Start your plan</PillLink>
       </nav>

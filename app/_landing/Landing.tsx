@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Lenis from 'lenis'
 import 'lenis/dist/lenis.css'
 import { gsap, ScrollTrigger, useGSAP } from './gsap'
@@ -18,6 +18,7 @@ import SceneEnding from './scenes/SceneEnding'
 import PaperPlane from './PaperPlane'
 import { startSkyAmbient } from './skyAmbient'
 import type { AssetFlags } from './assets'
+import { NARROW_QUERY } from './viewport'
 
 const DEFAULT_LAG_THRESHOLD = 500
 const DEFAULT_LAG_ADJUSTED = 33
@@ -104,7 +105,28 @@ function staticFades(root: HTMLElement) {
   })
 }
 
-export default function Landing({ fontClass, assets }: { fontClass: string; assets: AssetFlags }) {
+interface LandingProps {
+  fontClass: string
+  assets: AssetFlags
+}
+
+/**
+ * Phones and wider screens run different timelines (viewport.ts), chosen when each scene sets up. A resize
+ * or rotation across the breakpoint remounts the story, so every pin and timeline is rebuilt for the new
+ * layout, in page order.
+ */
+export default function Landing(props: LandingProps) {
+  const [layout, setLayout] = useState(0)
+  useEffect(() => {
+    const query = window.matchMedia(NARROW_QUERY)
+    const relayout = () => setLayout(n => n + 1)
+    query.addEventListener('change', relayout)
+    return () => query.removeEventListener('change', relayout)
+  }, [])
+  return <Story key={layout} {...props} />
+}
+
+function Story({ fontClass, assets }: LandingProps) {
   const root = useRef<HTMLDivElement>(null)
 
   // Children's effects run first, so every scene's ScrollTriggers exist by now.

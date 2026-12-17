@@ -4,9 +4,11 @@ import { useRef } from 'react'
 import { gsap, ScrollTrigger, useGSAP } from '../gsap'
 import { EASE_CROSSFADE, lineReveal, motionAllowed } from '../motion'
 import { setNavTone } from '../Nav'
+import { risePinVh } from '../handoff'
+import { isNarrow } from '../viewport'
 
 /**
- * Scene 4 (spec section 7): the camera tilts up off the path and climbs over a +=200% pin while
+ * Scene 4 (spec section 7): the camera tilts up off the path and climbs over a +=200% pin (120% on phones) while
  * Landing's sky runs from the desk's dark tone to peach. There is no image sequence: the clouds are
  * RiseSea's (cut-out clouds drifting down past the camera, and the real cloud sea rising into Scene 5's place).
  * The section overlaps Scene 3's last viewport (CSS), so this pin starts exactly where Scene 3's ends;
@@ -15,7 +17,6 @@ import { setNavTone } from '../Nav'
  * RiseSea's clouds keep passing: they are routed above and to the right of it, and fade only where they
  * cross it. A soft, wide shadow behind it (--shade) keeps it readable over the white clouds.
  */
-const PIN_PERCENT = 200
 const REVEAL_AT = 0.3
 const FADE_FROM = 0.63
 const FADE_TO = 0.69
@@ -50,7 +51,7 @@ export default function SceneRise() {
       scrollTrigger: {
         trigger: el,
         start: 'top top',
-        end: `+=${PIN_PERCENT}%`,
+        end: `+=${risePinVh(isNarrow()) * 100}%`,
         pin: stage,
         scrub: 1,
         onRefresh: reveal3to4,

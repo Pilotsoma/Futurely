@@ -3,8 +3,9 @@
 import { useRef } from 'react'
 import { gsap, useGSAP } from '../gsap'
 import { LANDING_ASSETS, type AssetFlags, type AssetKey } from '../assets'
-import { CLOUDS_LEAD_VH } from '../handoff'
+import { CLOUDS_LEAD_VH, risePinVh } from '../handoff'
 import { motionAllowed } from '../motion'
+import { isNarrow } from '../viewport'
 import SkyLight from '../SkyLight'
 
 /**
@@ -22,11 +23,10 @@ import SkyLight from '../SkyLight'
  * - The photo shows only its cloud sea, feathered in; its horizon glow (.s-feat__back--photo::before,
  *   landing.css) rises with it, transparent at the top so it dissolves into the sky.
  *
- * Timeline units are scroll viewports: 0 → LEAD is Scene 3's exit, LEAD → LEAD + 2 is Scene 4's pin.
+ * Timeline units are scroll viewports: 0 → LEAD is Scene 3's exit, LEAD → LEAD + 2 is Scene 4's pin (1.2 on phones).
  * Windows below are in Scene 4 progress; negative values fall in Scene 3's exit (down to -LEAD / 2).
  * Scrubbed without smoothing (Lenis already smooths), so the sea is exactly in place at the handoff.
  */
-const RISE_VH = 2
 /** The line is on screen from 0.3 to 0.69 (SceneRise). */
 const SEA = { from: 0.45, to: 1 }
 /** While the line is on screen, clouds fade in a soft ellipse around it only (the --thin mask, landing.css). */
@@ -117,7 +117,8 @@ export default function RiseSea({ assets }: { assets: AssetFlags }) {
     const seaImg = sea?.querySelector('img')
     const drift = el.querySelector<HTMLElement>('.lp-rise__drift')
     const clouds = Array.from(el.querySelectorAll<HTMLElement>('.lp-rise__cloud'))
-    const at = (p: number) => Math.max(0, CLOUDS_LEAD_VH + p * RISE_VH)
+    const riseVh = risePinVh(isNarrow())
+    const at = (p: number) => Math.max(0, CLOUDS_LEAD_VH + p * riseVh)
     const span = (w: { from: number; to: number }) => at(w.to) - at(w.from)
     const vh = () => window.innerHeight
     const vw = () => window.innerWidth
@@ -217,7 +218,7 @@ export default function RiseSea({ assets }: { assets: AssetFlags }) {
             const shape = assets[SHAPES[c.shape].white] ? c.shape : 1
             const { white, width, height } = SHAPES[shape]
             return (
-              <div key={i} className="lp-rise__cloud" style={{ left: `${c.x}vw`, width: `${c.w}vw` }}>
+              <div key={i} className="lp-rise__cloud" style={{ '--cloud-x': c.x, '--cloud-w': c.w } as React.CSSProperties}>
                 <div
                   className={`lp-rise__art lp-rise__art--${shape}`}
                   style={{ transform: `scale(${c.flip ? -1 : 1}, ${c.sy})`, filter: c.blur ? `blur(${c.blur}px)` : undefined }}
