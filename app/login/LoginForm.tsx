@@ -170,7 +170,10 @@ export default function LoginForm() {
     const oauthResult = searchParams.get('oauth')
     const oauthError = searchParams.get('error')
     if (oauthError) {
-      setError(oauthError === 'oauth_cancelled' ? 'Sign-in cancelled.' : 'Sign-in failed. Please try again.')
+      setError(
+        oauthError === 'oauth_cancelled' ? 'Sign-in cancelled.'
+        : oauthError === 'oauth_email_unverified' ? 'That account’s email isn’t verified, so it can’t sign you in here. Use your email and password, or another account.'
+        : 'Sign-in failed. Please try again.')
     }
     if (oauthResult === 'success') {
       // Seed ns_user from authMe so the app layout has the role immediately on first load.
@@ -855,8 +858,9 @@ export default function LoginForm() {
               {forgotSent ? (
                 <div className="lg-fields">
                   <p className="lg-otp-title">Check your email.</p>
+                  {/* Worded for either case: the server answers the same whether or not the email has an account. */}
                   <p className="lg-hint lg-hint--body">
-                    A password reset link has been sent to <strong>{forgotEmail}</strong>. Check your spam folder if you don&apos;t see it.
+                    If there&apos;s an account for <strong>{forgotEmail}</strong>, we&apos;ve sent it a reset link. Check your spam folder if you don&apos;t see it.
                   </p>
                   <button type="button" onClick={() => setShowForgot(false)} className="lg-btn">
                     <span>Back to login</span>

@@ -640,40 +640,45 @@ router.post('/forgot-password', passwordResetLimiter, async (req: Request, res: 
     return
   }
 
-  // Do all work before responding — on Vercel serverless the function can be
-  // killed immediately after res.json(), so fire-and-forget after the response
-  // is unreliable. Always return the same generic message to prevent enumeration.
-  try {
-    const user = await findUserByEmail(email)
+  // The answer is the same whether or not the email has an account, and it is
+  // sent before any account work starts, so neither the message nor the time
+  // it takes tells anyone whether an email is registered. Looking the account
+  // up, making the token and sending the email happen after the response;
+  // waitUntil keeps the Vercel function alive until they finish (on a
+  // long-running server the promise simply runs on).
+  const appUrl = appUrlFor(req.headers)
+  waitUntil(
+    sendPasswordResetIfAccountExists(email, appUrl).catch((e: unknown) => {
+      logger.error('auth.error', { event: 'forgot_password', error: e instanceof Error ? e.message : String(e) })
+    }),
+  )
 
-    if (!user) {
-      res.status(404).json({ data: null, error: { code: 'NOT_FOUND', message: 'No account found with that email address.' } })
-      return
-    }
+  res.json({ data: { message: 'If an account exists for that email, a reset link is on its way.' } })
+})
 
-    // Invalidate any existing unused tokens
-    await prisma.passwordResetToken.updateMany({
-      where: { userId: user.id, usedAt: null },
-      data: { usedAt: new Date() },
-    })
-
-    const rawToken = crypto.randomBytes(32).toString('hex')
-    const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex')
-    const expiresAt = new Date()
-    expiresAt.setMinutes(expiresAt.getMinutes() + RESET_TOKEN_EXPIRY_MINUTES)
-
-    await prisma.passwordResetToken.create({ data: { userId: user.id, tokenHash, expiresAt } })
-    logger.info('auth.password_reset_requested', { userId: user.id })
-
-    await sendPasswordResetEmail(user.email, rawToken, appUrlFor(req.headers))
-  } catch (e) {
-    logger.error('auth.error', { event: 'forgot_password', error: e instanceof Error ? e.message : String(e) })
-    res.status(500).json({ data: null, error: { code: 'INTERNAL_ERROR', message: 'Something went wrong. Please try again.' } })
+async function sendPasswordResetIfAccountExists(email: string, appUrl: string): Promise<void> {
+  const user = await findUserByEmail(email)
+  if (!user) {
+    logger.info('auth.password_reset_no_account')
     return
   }
 
-  res.json({ data: { message: 'Reset link sent.' } })
-})
+  // Invalidate any existing unused tokens
+  await prisma.passwordResetToken.updateMany({
+    where: { userId: user.id, usedAt: null },
+    data: { usedAt: new Date() },
+  })
+
+  const rawToken = crypto.randomBytes(32).toString('hex')
+  const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex')
+  const expiresAt = new Date()
+  expiresAt.setMinutes(expiresAt.getMinutes() + RESET_TOKEN_EXPIRY_MINUTES)
+
+  await prisma.passwordResetToken.create({ data: { userId: user.id, tokenHash, expiresAt } })
+  logger.info('auth.password_reset_requested', { userId: user.id })
+
+  await sendPasswordResetEmail(user.email, rawToken, appUrl)
+}
 
 // ── POST /auth/reset-password ─────────────────────────────────────────────────
 
@@ -1067,22 +1072,33 @@ const otpLimiter = rateLimit({
   message: { data: null, error: { code: 'TOO_MANY_REQUESTS', message: 'Too many OTP requests. Try again in 1 hour.' } },
 })
 
+// verifiedEmail is the address only when the provider vouches that this
+// person owns it, otherwise null. Accounts are matched (and made) by email, so
+// an unverified address must never open an existing account or claim a new
+// one: whoever signed in could have typed someone else's address into their
+// Microsoft profile. Without one, only a sign-in already linked to an account
+// gets in.
 async function finishOAuth(
   res: Response,
   provider: string,
   providerId: string,
-  rawEmail: string,
+  verifiedEmail: string | null,
   name: string | undefined,
   intent: string,
   accountType: AccountType | null,
   appUrl: string,
 ): Promise<void> {
-  const email = normalizeEmail(rawEmail)
-
   const link = await prisma.oAuthAccount.findFirst({ where: { provider, providerId } })
+  if (!link && !verifiedEmail) {
+    logger.warn('auth.oauth_email_unverified', { provider })
+    res.redirect(`${appUrl}/login?error=oauth_email_unverified`)
+    return
+  }
+  const email = verifiedEmail ? normalizeEmail(verifiedEmail) : null
+
   let user: User | null = link
     ? await prisma.user.findUnique({ where: { id: link.userId } })
-    : await findUserByEmail(email)
+    : await findUserByEmail(email!)
   let isNew = false
 
   if (user) {
@@ -1095,10 +1111,15 @@ async function finishOAuth(
       return
     }
     // An account with this email already exists: link this sign-in to it, so
-    // Google and the password open the same account.
+    // Google and the password open the same account. (No link means the email
+    // was verified: the unverified case returned above.)
     if (!link) {
       await prisma.oAuthAccount.create({ data: { userId: user.id, provider, providerId, email } })
     }
+  } else if (!email) {
+    // Linked sign-in whose account is gone; nothing verified to sign up with.
+    res.redirect(`${appUrl}/login?error=oauth_failed`)
+    return
   } else {
     // No existing account found for this identity. If the user initiated
     // OAuth from the login tab (intent === 'login'), do NOT auto-create an
@@ -1240,16 +1261,45 @@ router.get('/oauth/google/callback', async (req: Request, res: Response): Promis
     })
     const info = await userRes.json() as { sub?: string; email?: string; email_verified?: boolean; name?: string }
     if (!info.sub || !info.email) { res.redirect(`${appUrl}/login?error=oauth_failed`); return }
-    // An existing account is matched by email, so only an address Google has
-    // verified may open one.
-    if (info.email_verified === false) { res.redirect(`${appUrl}/login?error=oauth_failed`); return }
+    // Accounts are matched by email, so an address Google hasn't verified
+    // can't be used to find or make one (see finishOAuth).
+    const verifiedEmail = info.email_verified === false ? null : info.email
 
-    await finishOAuth(res, 'google', info.sub, info.email, info.name, intent, accountType, appUrl)
+    await finishOAuth(res, 'google', info.sub, verifiedEmail, info.name, intent, accountType, appUrl)
   } catch (e) {
     logger.error('auth.error', { event: 'oauth_google_callback', error: e instanceof Error ? e.message : String(e) })
     res.redirect(`${appUrl}/login?error=oauth_failed`)
   }
 })
+
+// ── Microsoft verified email ─────────────────────────────────────────────────
+// Microsoft only vouches for an email in two cases: personal accounts
+// (Outlook, Hotmail, Live), which all sign in under one consumer tenant and
+// must verify their address, and work or school accounts whose ID token
+// carries xms_edov ("email domain owner verified"). xms_edov is an optional
+// claim: it only appears once it is added under Token configuration in the app
+// registration. Without it, work and school accounts can still sign in once
+// linked, but can't be matched to an account by email.
+// https://learn.microsoft.com/en-us/entra/identity-platform/migrate-off-email-claim-authorization
+
+const MICROSOFT_CONSUMER_TENANT_ID = '9188040d-6c67-4c5b-b112-36a304b66dad'
+
+function verifiedMicrosoftEmail(idToken: string | undefined): string | null {
+  if (!idToken) return null
+  // The ID token came straight from Microsoft's token endpoint over TLS in
+  // exchange for our client secret, so its signature needn't be re-checked
+  // (OpenID Connect Core 3.1.3.7).
+  let claims: { email?: unknown; tid?: unknown; xms_edov?: unknown }
+  try {
+    claims = JSON.parse(Buffer.from(idToken.split('.')[1] ?? '', 'base64url').toString('utf8'))
+  } catch {
+    return null
+  }
+  if (typeof claims.email !== 'string' || !claims.email.includes('@')) return null
+  const edov = claims.xms_edov
+  const domainVerified = edov === true || edov === 1 || edov === 'true' || edov === '1'
+  return claims.tid === MICROSOFT_CONSUMER_TENANT_ID || domainVerified ? claims.email : null
+}
 
 // ── GET /auth/oauth/microsoft ────────────────────────────────────────────────
 router.get('/oauth/microsoft', (req: Request, res: Response): void => {
@@ -1291,18 +1341,23 @@ router.get('/oauth/microsoft/callback', async (req: Request, res: Response): Pro
       }),
       signal: AbortSignal.timeout(10000),
     })
-    const tokens = await tokenRes.json() as { access_token?: string }
+    const tokens = await tokenRes.json() as { access_token?: string; id_token?: string }
     if (!tokens.access_token) { res.redirect(`${appUrl}/login?error=oauth_failed`); return }
 
-    const userRes = await fetch('https://graph.microsoft.com/v1.0/me?$select=id,mail,displayName,userPrincipalName', {
+    // The Graph id stays the provider id, so sign-ins linked before keep working.
+    const userRes = await fetch('https://graph.microsoft.com/v1.0/me?$select=id,displayName', {
       headers: { Authorization: `Bearer ${tokens.access_token}` },
       signal: AbortSignal.timeout(10000),
     })
-    const info = await userRes.json() as { id?: string; mail?: string; userPrincipalName?: string; displayName?: string }
-    const email = info.mail ?? info.userPrincipalName
-    if (!info.id || !email) { res.redirect(`${appUrl}/login?error=oauth_failed`); return }
+    const info = await userRes.json() as { id?: string; displayName?: string }
+    if (!info.id) { res.redirect(`${appUrl}/login?error=oauth_failed`); return }
 
-    await finishOAuth(res, 'microsoft', info.id, email, info.displayName, intent, accountType, appUrl)
+    // Not Graph's mail / userPrincipalName: a work or school tenant can set
+    // those to any address, unverified, which let anyone open an account by
+    // typing its owner's email into their Microsoft profile.
+    const verifiedEmail = verifiedMicrosoftEmail(tokens.id_token)
+
+    await finishOAuth(res, 'microsoft', info.id, verifiedEmail, info.displayName, intent, accountType, appUrl)
   } catch (e) {
     logger.error('auth.error', { event: 'oauth_microsoft_callback', error: e instanceof Error ? e.message : String(e) })
     res.redirect(`${appUrl}/login?error=oauth_failed`)

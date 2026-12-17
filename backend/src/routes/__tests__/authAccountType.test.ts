@@ -10,6 +10,11 @@
  *  3. The Student / Parent switch was ignored at login.
  *  4. Emails were matched case-sensitively, so a password account saved with
  *     capitals and Google's lowercase address became two accounts.
+ *  5. Microsoft sign-in matched accounts by an email Microsoft hadn't
+ *     verified, so anyone could open an account by typing its email into
+ *     their Microsoft profile.
+ *  6. Forgot-password said "No account found", telling anyone which emails
+ *     have accounts.
  *
  * The auth router is mounted on its own; Prisma, email and Google are mocked.
  */
@@ -29,12 +34,19 @@ jest.mock('../../lib/prisma', () => ({
       create: jest.fn(),
     },
     refreshToken: { create: jest.fn() },
+    passwordResetToken: { updateMany: jest.fn(), create: jest.fn() },
     schoolConnection: { findUnique: jest.fn() },
     $queryRaw: jest.fn(),
   },
 }))
 
 jest.mock('../../lib/email', () => ({ sendEmail: jest.fn() }))
+
+// forgot-password checks the domain has a mail server; keep tests off the network.
+jest.mock('dns', () => {
+  const actual = jest.requireActual('dns')
+  return { ...actual, promises: { ...actual.promises, resolveMx: jest.fn().mockResolvedValue([{ exchange: 'mx.example.com', priority: 10 }]) } }
+})
 
 jest.mock('../../integrations/google-calendar/googleCalendarSync', () => ({
   syncGoogleCalendarConnection: jest.fn(),
@@ -46,8 +58,10 @@ import request from 'supertest'
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import { AccountStatus } from '@prisma/client'
+import { waitUntil } from '@vercel/functions'
 import authRouter from '../auth'
 import { prisma } from '../../lib/prisma'
+import { sendEmail } from '../../lib/email'
 
 const JWT_SECRET = 'test-secret-for-auth-account-type'
 const APP_URL = 'https://myfuturely.ai'
@@ -56,6 +70,7 @@ const db = prisma as unknown as {
   user: { findUnique: jest.Mock; findFirst: jest.Mock; create: jest.Mock; update: jest.Mock }
   oAuthAccount: { findFirst: jest.Mock; create: jest.Mock }
   refreshToken: { create: jest.Mock }
+  passwordResetToken: { updateMany: jest.Mock; create: jest.Mock }
   schoolConnection: { findUnique: jest.Mock }
   $queryRaw: jest.Mock
 }
@@ -116,6 +131,25 @@ function mockGoogle(info: { sub: string; email: string; name?: string; email_ver
   }) as unknown as typeof fetch
 }
 
+// Microsoft's token endpoint (with an ID token carrying `claims`) and Graph /me.
+const CONSUMER_TENANT = '9188040d-6c67-4c5b-b112-36a304b66dad'
+function mockMicrosoft(graphId: string, claims: Record<string, unknown> | null) {
+  const idToken = claims
+    ? ['e30', Buffer.from(JSON.stringify(claims)).toString('base64url'), 'sig'].join('.')
+    : undefined
+  global.fetch = jest.fn(async (url: string | URL | Request) => {
+    const href = String(url)
+    if (href.startsWith('https://login.microsoftonline.com/common/oauth2/v2.0/token')) {
+      return new Response(JSON.stringify({ access_token: 'ms-access-token', ...(idToken ? { id_token: idToken } : {}) }))
+    }
+    if (href.startsWith('https://graph.microsoft.com/v1.0/me')) {
+      // A tenant can put any address in mail; it must not be trusted.
+      return new Response(JSON.stringify({ id: graphId, displayName: 'MS User', mail: 'parent@example.com' }))
+    }
+    throw new Error(`unexpected fetch ${href}`)
+  }) as unknown as typeof fetch
+}
+
 function oauthState(intent: 'login' | 'signup', accountType: 'STUDENT' | 'PARENT' | null) {
   return jwt.sign({ ts: Date.now(), intent, accountType }, JWT_SECRET, { expiresIn: '10m' })
 }
@@ -131,6 +165,8 @@ beforeAll(() => {
   process.env.JWT_SECRET = JWT_SECRET
   process.env.GOOGLE_CLIENT_ID = 'google-client-id'
   process.env.GOOGLE_CLIENT_SECRET = 'google-client-secret'
+  process.env.MICROSOFT_CLIENT_ID = 'ms-client-id'
+  process.env.MICROSOFT_CLIENT_SECRET = 'ms-client-secret'
 })
 
 afterAll(() => {
@@ -144,6 +180,8 @@ beforeEach(() => {
   db.oAuthAccount.findFirst.mockResolvedValue(null)
   db.oAuthAccount.create.mockResolvedValue({})
   db.schoolConnection.findUnique.mockResolvedValue(null)
+  db.passwordResetToken.updateMany.mockResolvedValue({ count: 0 })
+  db.passwordResetToken.create.mockResolvedValue({})
   seedUsers([])
 })
 
@@ -328,7 +366,117 @@ describe('GET /auth/oauth/google/callback', () => {
 
     const res = await callback(oauthState('login', 'PARENT'))
 
-    expect(res.headers.location).toBe(`${APP_URL}/login?error=oauth_failed`)
+    expect(res.headers.location).toBe(`${APP_URL}/login?error=oauth_email_unverified`)
     expect(db.oAuthAccount.create).not.toHaveBeenCalled()
+    expect(setCookies(res).some(c => c.startsWith('access_token='))).toBe(false)
+  })
+})
+
+// ── Microsoft ─────────────────────────────────────────────────────────────────
+
+describe('GET /auth/oauth/microsoft/callback — only a verified email matches an account', () => {
+  const callback = (state: string) =>
+    request(makeApp()).get(`/auth/oauth/microsoft/callback?code=abc&state=${encodeURIComponent(state)}`)
+
+  it('does not open an account from the unverified Graph mail of a work or school account', async () => {
+    seedUsers([account({ id: 7, email: 'parent@example.com', role: 'PARENT' })])
+    // Attacker's own tenant: mail set to the victim's address, no xms_edov.
+    mockMicrosoft('ms-attacker', { tid: 'attacker-tenant', email: 'parent@example.com' })
+
+    const res = await callback(oauthState('login', 'PARENT'))
+
+    expect(res.headers.location).toBe(`${APP_URL}/login?error=oauth_email_unverified`)
+    expect(db.oAuthAccount.create).not.toHaveBeenCalled()
+    expect(db.user.create).not.toHaveBeenCalled()
+    expect(setCookies(res).some(c => c.startsWith('access_token='))).toBe(false)
+  })
+
+  it('does not make an account from an unverified address either', async () => {
+    mockMicrosoft('ms-squatter', { tid: 'some-tenant', email: 'someone-else@example.com' })
+
+    const res = await callback(oauthState('signup', 'PARENT'))
+
+    expect(res.headers.location).toBe(`${APP_URL}/login?error=oauth_email_unverified`)
+    expect(db.user.create).not.toHaveBeenCalled()
+  })
+
+  it('refuses when there is no ID token at all', async () => {
+    seedUsers([account({ id: 7, email: 'parent@example.com' })])
+    mockMicrosoft('ms-x', null)
+
+    const res = await callback(oauthState('login', 'PARENT'))
+
+    expect(res.headers.location).toBe(`${APP_URL}/login?error=oauth_email_unverified`)
+  })
+
+  it('links a personal Microsoft account, whose email Microsoft verifies', async () => {
+    seedUsers([account({ id: 7, email: 'parent@example.com', role: 'PARENT' })])
+    mockMicrosoft('ms-personal', { tid: CONSUMER_TENANT, email: 'Parent@Example.com' })
+
+    const res = await callback(oauthState('login', 'PARENT'))
+
+    expect(db.oAuthAccount.create).toHaveBeenCalledWith({
+      data: { userId: 7, provider: 'microsoft', providerId: 'ms-personal', email: 'parent@example.com' },
+    })
+    expect(res.headers.location).toBe(`${APP_URL}/parent/dashboard`)
+  })
+
+  it('links a work account whose token says the email domain is verified (xms_edov)', async () => {
+    seedUsers([account({ id: 7, email: 'parent@example.com', role: 'PARENT' })])
+    mockMicrosoft('ms-work', { tid: 'school-tenant', email: 'parent@example.com', xms_edov: true })
+
+    const res = await callback(oauthState('login', 'PARENT'))
+
+    expect(db.oAuthAccount.create).toHaveBeenCalledTimes(1)
+    expect(res.headers.location).toBe(`${APP_URL}/parent/dashboard`)
+  })
+
+  it('still signs in a Microsoft account linked before, verified email or not', async () => {
+    seedUsers([account({ id: 7, email: 'parent@example.com', role: 'PARENT' })])
+    db.oAuthAccount.findFirst.mockResolvedValue({ userId: 7, provider: 'microsoft', providerId: 'ms-linked' })
+    mockMicrosoft('ms-linked', { tid: 'school-tenant', email: 'parent@example.com' })
+
+    const res = await callback(oauthState('login', 'PARENT'))
+
+    expect(db.oAuthAccount.create).not.toHaveBeenCalled()
+    expect(res.headers.location).toBe(`${APP_URL}/parent/dashboard`)
+    expect(setCookies(res).some(c => c.startsWith('access_token='))).toBe(true)
+  })
+})
+
+// ── Forgot password ───────────────────────────────────────────────────────────
+
+describe('POST /auth/forgot-password — same answer either way', () => {
+  // The account work runs after the response, handed to waitUntil.
+  async function settleBackgroundWork() {
+    await Promise.all((waitUntil as jest.Mock).mock.calls.map(([p]) => p))
+  }
+
+  it('answers an unknown email exactly like a known one, and sends nothing', async () => {
+    seedUsers([account({ email: 'parent@example.com' })])
+    const app = makeApp()
+
+    const known = await request(app).post('/auth/forgot-password').send({ email: 'parent@example.com' })
+    const unknown = await request(app).post('/auth/forgot-password').send({ email: 'nobody@example.com' })
+    await settleBackgroundWork()
+
+    expect(unknown.status).toBe(200)
+    expect(unknown.status).toBe(known.status)
+    expect(unknown.body).toEqual(known.body)
+    expect(sendEmail).toHaveBeenCalledTimes(1)
+    expect((sendEmail as jest.Mock).mock.calls[0][0].to).toBe('parent@example.com')
+  })
+
+  it('sends the reset to the address on the account, however it was typed', async () => {
+    seedUsers([account({ id: 7, email: 'parent@example.com' })])
+
+    const res = await request(makeApp()).post('/auth/forgot-password').send({ email: 'PARENT@example.com' })
+    await settleBackgroundWork()
+
+    expect(res.status).toBe(200)
+    expect(db.passwordResetToken.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ userId: 7 }),
+    })
+    expect((sendEmail as jest.Mock).mock.calls[0][0].to).toBe('parent@example.com')
   })
 })
