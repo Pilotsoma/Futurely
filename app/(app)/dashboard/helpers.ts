@@ -1,15 +1,29 @@
 import type { StudentData } from '@/lib/api'
 import { isEvening, NIGHT_START_HOUR } from '@/lib/theme'
-import { classColorKey, type ClassKey } from '@/lib/classColor'
 
 /** Pure helpers for the Today screen: class colours, short names, date and minute labels. */
 
 export type Assignment = StudentData['assignments'][number]
-export type { ClassKey } from '@/lib/classColor'
+export type ClassKey = 'eng' | 'calc' | 'hist' | 'span' | 'chem' | 'pe'
 
-/** The class's one colour, the same on Today, Classes and Plan (lib/classColor). */
+const CLASS_KEYS: ClassKey[] = ['eng', 'calc', 'hist', 'span', 'chem', 'pe']
+
+// The mock gives six class colours. Real schedules have arbitrary names, so map by
+// subject keyword and fall back to a stable hash of the name (same class, same colour).
+const RULES: Array<[ClassKey, RegExp]> = [
+  ['eng', /engl|literat|writing|composition|journalis|rhetoric|language arts|\bela\b/i],
+  ['calc', /math|calc|algebra|geometr|trig|statist/i],
+  ['hist', /histor|social|govern|econom|geograph|civics|psycholog|sociolog/i],
+  ['span', /spanish|french|german|latin|chinese|mandarin|japanese|italian|arabic|korean|russian|\basl\b|world lang/i],
+  ['chem', /chem|biolog|physics|scien|anatom|environment|geolog|astronom|computer/i],
+  ['pe', /physical ed|\bpe\b|health|athlet|\bart\b|music|band|choir|orchestra|drama|theat/i],
+]
+
 export function classKey(name: string): ClassKey {
-  return classColorKey(name)
+  for (const [key, re] of RULES) if (re.test(name)) return key
+  let h = 0
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0
+  return CLASS_KEYS[h % CLASS_KEYS.length]
 }
 
 export const classVar = (name: string): string => `var(--c-${classKey(name)})`
