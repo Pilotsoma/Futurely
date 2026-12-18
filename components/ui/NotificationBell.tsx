@@ -188,13 +188,12 @@ export default function NotificationBell({ showToasts = false, collapsed = false
     setPanelPos({ top, left })
   }, [showPanel])
 
-  async function handleOpen() {
-    setShowPanel(v => !v)
-    if (!showPanel && unread > 0) {
-      setUnread(0)
-      setNotifs(prev => prev.map(n => ({ ...n, read: true })))
-      await api.markAllNotificationsRead().catch(() => null)
-    }
+  // Opening the panel counts as seeing everything in it: mark all read, here and on the
+  // server, so the same notifications don't pop up as toasts the next time the app opens.
+  function handleOpen() {
+    const opening = !showPanel
+    setShowPanel(opening)
+    if (opening && unread > 0) void markAllRead()
   }
 
   // Everything a notification row needs to render, shared by both variants.
@@ -293,7 +292,7 @@ export default function NotificationBell({ showToasts = false, collapsed = false
           ref={bellRef}
           type="button"
           className={`t7-ib${showPanel ? ' on' : ''}`}
-          onClick={() => setShowPanel(v => !v)}
+          onClick={handleOpen}
           aria-haspopup="dialog"
           aria-expanded={showPanel}
           aria-label={`Notifications${unread > 0 ? `, ${unread} unread` : ''}`}
