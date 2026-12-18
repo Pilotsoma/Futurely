@@ -4,7 +4,6 @@ import React, { useMemo, useState } from 'react'
 import type { GoogleCalendarEvent, PlannerItem } from '../../lib/api'
 import CalPopover, { activate, useCalPopover } from './CalPopover'
 import { useAiEnabled } from '../providers/SiteModeProvider'
-import NoDueDateTile from './NoDueDateTile'
 import {
   addDays, calendarOrder, classKeyOf, classLabel, dayDiff, fmtClock, fmtMinRange, fmtMinSpan, isOverdue, sameDay, startOfDay,
   type StudyBlock,
@@ -93,7 +92,6 @@ export default function WeekView({
     out.forEach(list => list.sort(calendarOrder))
     return out
   }, [items, days, weekStart])
-  const undated = useMemo(() => items.filter(i => i.noDueDate), [items])
 
   const weekBlocks = useMemo(() => {
     const byDay: StudyBlock[][] = days.map(() => [])
@@ -159,7 +157,6 @@ export default function WeekView({
   return (
     <div className="pl-calw" ref={wrapRef}>
       <div className="pl-cal t7-white">
-        <NoDueDateTile items={undated} onOpen={open} />
         <div className="pl-sc">
           <div className="pl-wkg">
             <div className="pl-cg">
@@ -176,6 +173,9 @@ export default function WeekView({
 
             <div className="pl-cg pl-lane">
               <div className="pl-lane-l">Due</div>
+              {dueByDay.every(l => l.length === 0) && gcalAllDayByDay.every(l => l.length === 0) && (
+                <p className="pl-lane-e" role="status">Nothing due this week. Enjoy it.</p>
+              )}
               {days.map((d, i) => (
                 <div key={i} className={`pl-lane-d${over === `l${i}` ? ' over' : ''}`} {...dropProps(`l${i}`, d)}>
                   {dueByDay[i].map(item => {

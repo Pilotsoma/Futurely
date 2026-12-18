@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { renderChatMarkdown } from '../../lib/chatMarkdown'
 import { useAgentSession } from './useAgentSession'
@@ -14,6 +14,13 @@ interface AgentPanelProps {
   buttonLabel?: string
   /** Optional placeholder for the in-panel text input. */
   inputPlaceholder?: string
+  /** Hide the trigger button, for pages that open the panel with `request` from their own UI. */
+  hideTrigger?: boolean
+  /**
+   * Opens the panel and asks this question straight away. A new `id` asks again,
+   * so the same text can be sent twice.
+   */
+  request?: { id: number; text: string } | null
 }
 
 /**
@@ -28,6 +35,8 @@ export default function AgentPanel({
   module,
   buttonLabel = 'Ask AI Agent',
   inputPlaceholder = 'What would you like the AI to do?',
+  hideTrigger = false,
+  request = null,
 }: AgentPanelProps) {
   const [open, setOpen] = useState(false)
   const [inputValue, setInputValue] = useState('')
@@ -35,6 +44,21 @@ export default function AgentPanel({
 
   const { phase, finalResponse, pendingConfirm, errorMessage, startSession, confirmAction, reset } =
     useAgentSession()
+
+  // Ask a question handed in by the page (e.g. Plan's "Plan with Futurely AI" card).
+  const askedRef = useRef<number | null>(null)
+  useEffect(() => {
+    if (!request || askedRef.current === request.id) return
+    askedRef.current = request.id
+    const msg = request.text.trim()
+    if (!msg) return
+    reset()
+    setInputValue(msg)
+    setOpen(true)
+    void startSession(module, msg)
+    // reset and startSession are recreated each render; only a new request should fire this.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [request, module])
 
   function handleOpen() {
     setOpen(true)
@@ -69,10 +93,12 @@ export default function AgentPanel({
   return (
     <>
       {/* ── Trigger button ── */}
-      <button onClick={handleOpen} style={S.trigger} aria-label={buttonLabel}>
-        <Image src="/logo.png" alt="" width={16} height={16} style={{ objectFit: 'contain' }} />
-        {buttonLabel}
-      </button>
+      {!hideTrigger && (
+        <button onClick={handleOpen} style={S.trigger} aria-label={buttonLabel}>
+          <Image src="/logo.png" alt="" width={16} height={16} style={{ objectFit: 'contain' }} />
+          {buttonLabel}
+        </button>
+      )}
 
       {/* ── Modal overlay ── */}
       {open && (

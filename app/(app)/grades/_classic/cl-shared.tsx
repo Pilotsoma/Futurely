@@ -3,22 +3,12 @@
 import React from 'react'
 import Link from 'next/link'
 import { WarnIcon7, ChevIcon7 } from '@/components/v7/icons'
+import { classColorKey, type ClassKey } from '@/lib/classColor'
 
 // ── Class marker colour ──────────────────────────────────────────────────────
-// ponytail: the portal has no subject field, so the six marker hues are picked
-// from the course title. Anything unrecognised gets the neutral grey.
-export type ClassKey = 'eng' | 'calc' | 'hist' | 'span' | 'chem' | 'pe'
-
-export function classKey(name: string): ClassKey {
-  const n = (name ?? '').toUpperCase()
-  if (/SPANISH|FRENCH|GERMAN|LATIN|CHINESE|MANDARIN|JAPANESE|ITALIAN|ARABIC|RUSSIAN|KOREAN|\bASL\b|WORLD LANG/.test(n)) return 'span'
-  if (/PHYSICAL ED|\bP\.?E\.?\b|HEALTH|ATHLET|FITNESS|WEIGHT TRAIN|BAND\b|ORCHESTRA|CHOIR|MUSIC|THEATER|THEATRE|DRAMA|\bART\b|DANCE|SPORT/.test(n)) return 'pe'
-  if (/\bENG\b|ENGLISH|LANG\b|LANGUAGE|LITERATURE|COMPOSITION|READING|WRITING|RHETORIC|JOURNALISM|SPEECH|DEBATE|\bELA\b/.test(n)) return 'eng'
-  if (/HISTORY|GOVERNMENT|GOVT|ECONOMIC|GEOGRAPHY|SOCIAL|CIVICS|PSYCH|SOCIOLOGY|POLITICAL/.test(n)) return 'hist'
-  if (/CHEM|PHYSICS|BIOLOGY|\bBIO\b|SCIENCE|ANATOMY|ENVIRON|ASTRONOMY|GEOLOGY|FORENSIC/.test(n)) return 'chem'
-  if (/MATH|CALC|ALGEBRA|GEOMETRY|TRIG|STAT|FINANCIAL|COMPUTER|CODING|PROGRAMMING|ENGINEERING/.test(n)) return 'calc'
-  return 'pe'
-}
+export type { ClassKey } from '@/lib/classColor'
+/** The class's one colour, the same on Today, Classes and Plan (lib/classColor). */
+export const classKey = (name: string): ClassKey => classColorKey(name)
 
 export function Mk({ name }: { name: string }) {
   return <span className={`t7-mk ${classKey(name)}`} aria-hidden="true" />

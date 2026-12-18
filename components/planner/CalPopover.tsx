@@ -3,9 +3,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import type { GoogleCalendarEvent, PlannerItem } from '../../lib/api'
 import {
-  classKeyOf, classLabel, fmtClock, fmtMinSpan, fmtShort, isOverdue,
+  classLabel, fmtClock, fmtMinSpan, fmtShort, isOverdue,
   type StudyBlock,
 } from './planUtils'
+import TaskRow, { ClassDot } from './TaskRow'
 
 const POP_W = 300
 
@@ -13,13 +14,15 @@ export type PopTarget =
   | { kind: 'item'; item: PlannerItem }
   | { kind: 'block'; block: StudyBlock }
   | { kind: 'day'; day: Date; items: PlannerItem[]; events?: GoogleCalendarEvent[] }
+  /** A titled list, e.g. "Later this week" from Up next or a day's finished tasks. */
+  | { kind: 'list'; title: string; sub: string; items: PlannerItem[] }
   | { kind: 'gcal'; event: GoogleCalendarEvent }
 
 export interface PopState { id: string; target: PopTarget; left: number; top: number }
 
 /** Anchors a detail popover under the clicked card, inside the calendar wrapper. */
-export function useCalPopover() {
-  const wrapRef = useRef<HTMLDivElement>(null)
+export function useCalPopover<T extends HTMLElement = HTMLDivElement>() {
+  const wrapRef = useRef<T>(null)
   const [pop, setPop] = useState<PopState | null>(null)
   const triggerRef = useRef<HTMLElement | null>(null)
 
@@ -83,45 +86,45 @@ interface CalPopoverProps {
   onRemoveBlock?: (key: string) => void
   /** Opens one task from a day's list. */
   onPick?: (item: PlannerItem) => void
-  /** Opens a Google Calendar event picked from a day's list. */
+  /** Opens one calendar event from a day's list. */
   onPickEvent?: (event: GoogleCalendarEvent) => void
+}
+
+/** Due time for a list row: the time, or the date when it is not today's list. */
+function rowMeta(item: PlannerItem, withDate: boolean): string {
+  if (item.noDueDate) return ''
+  const due = new Date(item.dueDate)
+  return withDate ? `${fmtShort(due)}, ${fmtClock(due)}` : fmtClock(due)
 }
 
 export default function CalPopover({ pop, now, acceptedKeys, onClose, onToggle, onDelete, onAcceptBlock, onRemoveBlock, onPick, onPickEvent }: CalPopoverProps) {
   const t = pop.target
   const style: React.CSSProperties = { left: pop.left, top: pop.top, width: POP_W }
 
-  if (t.kind === 'day') {
-    const label = t.day.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
-    const events = t.events ?? []
-    const countLabel = [
-      t.items.length > 0 || events.length === 0 ? `${t.items.length} due` : null,
-      events.length > 0 ? `${events.length} ${events.length === 1 ? 'event' : 'events'}` : null,
-    ].filter(Boolean).join(', ')
+  if (t.kind === 'day' || t.kind === 'list') {
+    const isDay = t.kind === 'day'
+    const title = isDay ? t.day.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) : t.title
+    const events = isDay ? t.events ?? [] : []
+    const sub = isDay ? `${t.items.length} due${events.length ? `, ${events.length} on your calendar` : ''}` : t.sub
     return (
-      <div className="pl-pop t7-white" role="dialog" aria-label={`${countLabel}, ${label}`} style={style}>
-        <small>{countLabel}</small>
-        <h3>{label}</h3>
+      <div className="pl-pop t7-white" role="dialog" aria-label={title} style={style}>
+        <small>{sub}</small>
+        <h3>{title}</h3>
         <div className="pl-pop-l">
-          {t.items.map(item => {
-            const late = isOverdue(item, now)
-            return (
-              <button key={item.id} type="button" className={`pl-dl${late ? ' late' : ''}${item.completed ? ' done' : ''}`} onClick={() => onPick?.(item)}>
-                <i className={`t7-mk ${classKeyOf(item.subject)}`} />
-                <div>
-                  <b>{item.title}</b>
-                  <span>{late ? 'Overdue, ' : item.completed ? 'Done, ' : ''}{classLabel(item.subject)}, {fmtClock(new Date(item.dueDate))}</span>
-                </div>
-              </button>
-            )
-          })}
+          {t.items.map(item => (
+            <TaskRow
+              key={item.id}
+              item={item}
+              late={isOverdue(item, now)}
+              meta={rowMeta(item, !isDay)}
+              onOpen={() => onPick?.(item)}
+            />
+          ))}
           {events.map(ev => (
-            <button key={`gcal-${ev.id}`} type="button" className="pl-dl pl-gcal-ev" onClick={() => onPickEvent?.(ev)}>
-              <i className="pl-gcal-dot" />
-              <div>
-                <b>{ev.title}</b>
-                <span>Google Calendar, {ev.isAllDay ? 'All day' : fmtClock(new Date(ev.startAt))}</span>
-              </div>
+            <button key={ev.id} type="button" className="pl-li gc" onClick={() => onPickEvent?.(ev)}>
+              <i className="pl-dot gc" aria-hidden="true" />
+              <span className="pl-li-m"><b title={ev.title}>{ev.title}</b><small>Google Calendar</small></span>
+              <time>{ev.isAllDay ? 'All day' : fmtClock(new Date(ev.startAt))}</time>
             </button>
           ))}
         </div>
@@ -141,7 +144,7 @@ export default function CalPopover({ pop, now, acceptedKeys, onClose, onToggle, 
             : <>{late ? 'Overdue, due ' : item.completed ? 'Done, was due ' : 'Due '}{fmtShort(due)}, {fmtClock(due)}</>}
         </small>
         <h3>{item.title}</h3>
-        <div className="pl-pop-c"><i className={`t7-mk ${classKeyOf(item.subject)}`} />{classLabel(item.subject)}</div>
+        <div className="pl-pop-c"><ClassDot subject={item.subject} /><span title={classLabel(item.subject)}>{classLabel(item.subject)}</span></div>
         {item.source === 'CANVAS' && <p>From Canvas</p>}
         <div className="pl-pop-a">
           {item.completed
@@ -186,7 +189,7 @@ export default function CalPopover({ pop, now, acceptedKeys, onClose, onToggle, 
     <div className="pl-pop t7-white" role="dialog" aria-label={`Study block: ${b.title}`} style={style}>
       <small>{fmtShort(b.day)}, {fmtMinSpan(b.startMin, b.endMin)}</small>
       <h3>{b.title}</h3>
-      <div className="pl-pop-c"><i className={`t7-mk ${classKeyOf(b.subject)}`} />{classLabel(b.subject)}</div>
+      <div className="pl-pop-c"><ClassDot subject={b.subject} /><span title={classLabel(b.subject)}>{classLabel(b.subject)}</span></div>
       <p>For this task, due {b.dueLabel}</p>
       {b.notes && <p className="note">{b.notes}</p>}
       <div className="pl-pop-a">

@@ -1,4 +1,5 @@
 import type { PlannerItem } from '../../lib/api'
+import { classColorKey, type ClassKey } from '../../lib/classColor'
 
 /** Shared date, class-colour and study-plan helpers for the Plan screen. */
 
@@ -61,33 +62,11 @@ export function formatRelativeTime(isoString: string | null): string {
 
 // ── Class colours ───────────────────────────────────────────────────────────
 
-export type ClassKey = 'eng' | 'calc' | 'hist' | 'span' | 'chem' | 'pe'
+export type { ClassKey } from '../../lib/classColor'
 
-const CLASS_KEYS: ClassKey[] = ['eng', 'calc', 'hist', 'span', 'chem', 'pe']
-
-// Order matters: "AP English Language" must hit English before the language rule.
-const CLASS_RULES: Array<[ClassKey, RegExp]> = [
-  ['eng', /english|literature|writing|composition|rhetoric|reading|language arts|\bela\b/i],
-  ['calc', /math|calc|algebra|geometry|trig|statistic|\bstats\b|quantitative/i],
-  ['span', /spanish|french|german|latin|chinese|japanese|mandarin|italian|\basl\b|\blanguages?\b/i],
-  ['hist', /history|social|government|\bgov\b|econom|civics|geography|psychology|sociology|humanit/i],
-  ['chem', /chem|bio|physics|science|anatomy|environment|geolog|astronomy/i],
-  ['pe', /\bp\.?e\.?\b|physical ed|health|\bart\b|music|band|choir|theat|drama|orchestra/i],
-]
-
-/**
- * Real subjects are free text, the design has six class colours. Known subject
- * words map to their colour; anything else gets a stable colour from its name so
- * the same class always looks the same. The class name always sits beside the
- * marker, so colour is never the only signal.
- */
+/** The class's one colour, shared with Classes and Today (see lib/classColor). */
 export function classKeyOf(subject: string | null | undefined): ClassKey {
-  const s = (subject ?? '').trim()
-  if (!s) return 'pe'
-  for (const [key, re] of CLASS_RULES) if (re.test(s)) return key
-  let h = 0
-  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0
-  return CLASS_KEYS[h % CLASS_KEYS.length]
+  return classColorKey(subject)
 }
 
 export function classLabel(subject: string | null | undefined): string {

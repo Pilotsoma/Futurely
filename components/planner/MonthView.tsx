@@ -1,14 +1,15 @@
 'use client'
 
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import type { GoogleCalendarEvent, PlannerItem } from '../../lib/api'
 import CalPopover, { activate, useCalPopover } from './CalPopover'
-import NoDueDateTile from './NoDueDateTile'
+import { ClassDot } from './TaskRow'
 import { PlusIcon7 } from '../v7/icons'
-import { addDays, calendarOrder, classKeyOf, classLabel, dayDiff, isOverdue, sameDay, startOfDay } from './planUtils'
+import { addDays, calendarOrder, classLabel, dayDiff, fmtClock, fmtShort, isOverdue, sameDay, startOfDay } from './planUtils'
 
-// One task per day; the rest open in a popover from "+N more".
-const MAX_VISIBLE = 1
+// Up to three chips a day; past that, two chips and "+N more". Finished work folds into "N done".
+const MAX_CHIPS = 3
+const HOVER_DELAY_MS = 350
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
 interface MonthViewProps {
@@ -27,6 +28,23 @@ export default function MonthView({ items, month, now, gcalEvents = [], onAddOn,
   const [over, setOver] = useState<number | null>(null)
   const { wrapRef, pop, open, close, swap } = useCalPopover()
   const today = startOfDay(now)
+
+  // Hover card for a chip: full title, course code and due time, after a short rest.
+  const [hover, setHover] = useState<{ item: PlannerItem; el: HTMLElement } | null>(null)
+  const [tip, setTip] = useState<{ id: number; left: number; top: number } | null>(null)
+  useEffect(() => {
+    if (!hover) return
+    const t = setTimeout(() => {
+      const wrap = wrapRef.current
+      if (!wrap || !hover.el.isConnected) return
+      const w = wrap.getBoundingClientRect()
+      const r = hover.el.getBoundingClientRect()
+      setTip({ id: hover.item.id, left: Math.max(8, Math.min(r.left - w.left, w.width - 268)), top: r.bottom - w.top + 6 })
+    }, HOVER_DELAY_MS)
+    return () => clearTimeout(t)
+  }, [hover, wrapRef])
+  const clearTip = () => setHover(null)
+  const tipItem = tip && hover && hover.item.id === tip.id ? hover.item : null
 
   const year = month.getFullYear()
   const mon = month.getMonth()
@@ -78,7 +96,10 @@ export default function MonthView({ items, month, now, gcalEvents = [], onAddOn,
     out.forEach(list => list.sort(calendarOrder))
     return out
   }, [items, year, mon])
-  const undated = useMemo(() => items.filter(i => i.noDueDate), [items])
+  const monthEmpty = useMemo(() => {
+    for (const list of byDay.values()) if (list.some(i => !i.completed)) return false
+    return gcalByDay.size === 0
+  }, [byDay, gcalByDay])
 
   function handleDrop(e: React.DragEvent, day: Date) {
     e.preventDefault()
@@ -98,17 +119,20 @@ export default function MonthView({ items, month, now, gcalEvents = [], onAddOn,
     const date = new Date(year, mon, d)
     const wd = (lead + d - 1) % 7
     const list = byDay.get(d) ?? []
+    const openItems = list.filter(i => !i.completed)
+    const doneItems = list.filter(i => i.completed)
     const gcalList = gcalByDay.get(d) ?? []
-    // Show at most MAX_VISIBLE task(s), then at most 1 gcal event in the remaining slot.
-    const shown = list.slice(0, MAX_VISIBLE)
-    const hiddenTasks = list.length - shown.length
-    const shownGcal = gcalList.slice(0, hiddenTasks === 0 ? 1 : 0)
-    const hiddenGcal = gcalList.length - shownGcal.length
-    const totalHidden = hiddenTasks + hiddenGcal
+    const total = openItems.length + gcalList.length
+    const slots = total > MAX_CHIPS ? MAX_CHIPS - 1 : MAX_CHIPS
+    const shown = openItems.slice(0, slots)
+    const shownGcal = gcalList.slice(0, Math.max(0, slots - shown.length))
+    const hidden = total - shown.length - shownGcal.length
+    const dayLabel = date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })
+    const isPast = date < today
     cells.push(
       <div
         key={d}
-        className={`pl-md${wd > 4 ? ' we' : ''}${sameDay(date, today) ? ' now' : ''}${over === d ? ' over' : ''}`}
+        className={`pl-md${wd > 4 ? ' we' : ''}${isPast ? ' past' : ''}${sameDay(date, today) ? ' now' : ''}${over === d ? ' over' : ''}`}
         onDragOver={e => { e.preventDefault(); setOver(d) }}
         onDragLeave={() => setOver(prev => (prev === d ? null : prev))}
         onDrop={e => handleDrop(e, date)}
@@ -117,13 +141,14 @@ export default function MonthView({ items, month, now, gcalEvents = [], onAddOn,
         <button
           type="button"
           className="pl-md-add"
-          aria-label={`Add a task on ${date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}`}
+          aria-label={`Add a task on ${dayLabel}`}
           onClick={() => onAddOn(date)}
         >
           <PlusIcon7 />
         </button>
         {shown.map(item => {
           const late = isOverdue(item, now)
+          const due = new Date(item.dueDate)
           return (
             <div
               key={item.id}
@@ -131,18 +156,17 @@ export default function MonthView({ items, month, now, gcalEvents = [], onAddOn,
               tabIndex={0}
               data-pl-pop
               aria-haspopup="dialog"
-              className={`pl-dl${late ? ' late' : ''}${item.completed ? ' done' : ''}`}
-              title={`${item.title}, ${classLabel(item.subject)}${item.completed ? ', done' : ''}`}
+              aria-label={`${item.title}, ${classLabel(item.subject)}, ${late ? 'overdue, was due' : 'due'} ${fmtClock(due)}`}
+              className={`pl-chip${late ? ' late' : ''}`}
               draggable
-              onDragStart={e => { e.dataTransfer.setData('text/plain', String(item.id)); e.dataTransfer.effectAllowed = 'move' }}
-              onClick={e => open(e, `i${item.id}`, { kind: 'item', item })}
-              onKeyDown={activate(e => open(e, `i${item.id}`, { kind: 'item', item }))}
+              onDragStart={e => { clearTip(); e.dataTransfer.setData('text/plain', String(item.id)); e.dataTransfer.effectAllowed = 'move' }}
+              onMouseEnter={e => setHover({ item, el: e.currentTarget })}
+              onMouseLeave={() => clearTip()}
+              onClick={e => { clearTip(); open(e, `i${item.id}`, { kind: 'item', item }) }}
+              onKeyDown={activate(e => { clearTip(); open(e, `i${item.id}`, { kind: 'item', item }) })}
             >
-              <i className={`t7-mk ${classKeyOf(item.subject)}`} />
-              <div>
-                <b>{item.title}</b>
-                <span>{late ? 'Overdue, ' : ''}{classLabel(item.subject)}</span>
-              </div>
+              <ClassDot subject={item.subject} />
+              <span>{item.title}</span>
             </div>
           )
         })}
@@ -154,49 +178,46 @@ export default function MonthView({ items, month, now, gcalEvents = [], onAddOn,
             data-pl-pop
             aria-haspopup="dialog"
             aria-label={`Google Calendar event: ${ev.title}`}
-            className="pl-dl pl-gcal-ev"
-            title={`${ev.title}, Google Calendar`}
+            className="pl-chip gc"
+            title={`${ev.title}, Google Calendar${ev.isAllDay ? ', all day' : `, ${fmtClock(new Date(ev.startAt))}`}`}
             onClick={e => open(e, `gcal-${ev.id}`, { kind: 'gcal', event: ev })}
             onKeyDown={activate(e => open(e, `gcal-${ev.id}`, { kind: 'gcal', event: ev }))}
           >
-            <i className="pl-gcal-dot" />
-            <div>
-              <b>{ev.title}</b>
-              <span>{ev.isAllDay ? 'All day' : 'Calendar'}</span>
-            </div>
+            <i className="pl-dot gc" aria-hidden="true" />
+            <span>{ev.title}</span>
           </div>
         ))}
-        {totalHidden > 0 && (
+        {hidden > 0 && (
           <button
             type="button"
             className="pl-more"
             data-pl-pop
             aria-haspopup="dialog"
             aria-expanded={pop?.id === `d${d}`}
-            aria-label={`Show all ${list.length + gcalList.length} items on ${date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}`}
-            onClick={e => open(e, `d${d}`, { kind: 'day', day: date, items: list, events: gcalList })}
+            aria-label={`Show all ${total} on ${dayLabel}`}
+            onClick={e => open(e, `d${d}`, { kind: 'day', day: date, items: openItems, events: gcalList })}
           >
-            +{totalHidden} more
+            +{hidden} more
+          </button>
+        )}
+        {doneItems.length > 0 && (
+          <button
+            type="button"
+            className="pl-done"
+            data-pl-pop
+            aria-haspopup="dialog"
+            aria-expanded={pop?.id === `dd${d}`}
+            aria-label={`${doneItems.length} done on ${dayLabel}, show them`}
+            onClick={e => open(e, `dd${d}`, { kind: 'list', title: date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }), sub: `${doneItems.length} done`, items: doneItems })}
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            {doneItems.length} done
           </button>
         )}
       </div>,
     )
   }
-  // The "No due date" tile comes right after the last day: in the leftover squares of the
-  // last week when there are at least 3, else on its own row (and always its own row on phones).
-  const tileInTrail = undated.length > 0 && trail >= 3
-  for (let i = 0; i < trail; i++) cells.push(<div key={`t${i}`} className={`pl-md x${tileInTrail ? ' fill' : ''}`} />)
-  if (undated.length > 0) {
-    cells.push(
-      <NoDueDateTile
-        key="nd"
-        items={undated}
-        onOpen={open}
-        className={`in-month${tileInTrail ? ' trail' : ''}`}
-        style={{ gridColumn: tileInTrail ? `span ${trail}` : '1 / -1' }}
-      />,
-    )
-  }
+  for (let i = 0; i < trail; i++) cells.push(<div key={`t${i}`} className="pl-md x" />)
 
   return (
     <div className="pl-calw" ref={wrapRef}>
@@ -207,7 +228,21 @@ export default function MonthView({ items, month, now, gcalEvents = [], onAddOn,
             {cells}
           </div>
         </div>
+        {monthEmpty && (
+          <div className="pl-empty" role="status">
+            <div><b>Nothing due this month.</b><span>Enjoy it.</span></div>
+          </div>
+        )}
       </div>
+      {tip && tipItem && !pop && (
+        <div className="pl-tip t7-white" role="tooltip" style={{ left: tip.left, top: tip.top }}>
+          <b>{tipItem.title}</b>
+          <span className="pl-tip-c"><ClassDot subject={tipItem.subject} /><span>{classLabel(tipItem.subject)}</span></span>
+          <small className={isOverdue(tipItem, now) ? 'late' : undefined}>
+            {isOverdue(tipItem, now) ? 'Overdue, was due ' : 'Due '}{fmtShort(new Date(tipItem.dueDate))}, {fmtClock(new Date(tipItem.dueDate))}
+          </small>
+        </div>
+      )}
       {pop && (
         <CalPopover
           pop={pop}

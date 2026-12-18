@@ -12,10 +12,11 @@ import BoardView from '../../../components/planner/BoardView'
 import StudyRail from '../../../components/planner/StudyRail'
 import { useAiEnabled, useIsSchoolSite } from '../../../components/providers/SiteModeProvider'
 import { savedClassNames } from '../grades/calc-math'
+import UpNext from '../../../components/planner/UpNext'
 import AddTaskSheet, { type NewTaskFields } from '../../../components/planner/AddTaskSheet'
 import CanvasSheet, { type CanvasConnection } from '../../../components/planner/CanvasSheet'
 import {
-  addDays, dayDiff, formatRelativeTime, layoutStudyPlan, mondayOf, parseDay, startOfDay, toYmd,
+  addDays, dayDiff, formatRelativeTime, isOverdue, layoutStudyPlan, mondayOf, parseDay, startOfDay, toYmd,
   type StudyPlan,
 } from '../../../components/planner/planUtils'
 import './plan.css'
@@ -48,6 +49,47 @@ function initialView(): View {
   } catch { /* storage blocked */ }
   // The drag-based grids do not fit or work by touch below md, so phones start on the list.
   return window.innerWidth < MOBILE_MAX ? 'agenda' : 'week'
+}
+
+/** Closes a small menu on an outside click or Escape. */
+function useDismiss(open: boolean, ref: React.RefObject<HTMLElement | null>, close: () => void) {
+  useEffect(() => {
+    if (!open) return
+    function onDown(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) close()
+    }
+    function onKey(e: KeyboardEvent) { if (e.key === 'Escape') close() }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open, ref, close])
+}
+
+/** Typing in a field, or a dialog being open, turns the page's single-key shortcuts off. */
+function shortcutsBlocked(e: KeyboardEvent): boolean {
+  if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return true
+  const t = e.target as HTMLElement | null
+  if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return true
+  return !!document.querySelector('[aria-modal="true"], .t7-sheet')
+}
+
+function SortIcon() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M3 4.5h10M4.5 8h7M6.5 11.5h3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function CheckIcon() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
 }
 
 function readFlag(key: string): boolean {
@@ -98,13 +140,23 @@ function weekRangeLabel(start: Date): string {
 function PlanSkeleton() {
   return (
     <div className="t7-stack pl" aria-busy="true" aria-label="Loading your plan">
-      <div className="pl-sk" style={{ height: 98 }} />
-      <div className="pl-head"><div className="pl-sk" style={{ height: 40, width: 240 }} /><div className="pl-sk" style={{ height: 40, width: 420 }} /></div>
+      <div className="pl-sk" style={{ height: 64 }} />
+      <div className="pl-head">
+        <div className="pl-h1">
+          <div className="pl-sk-g"><div className="pl-sk t" style={{ height: 34, width: 110 }} /><div className="pl-sk t" style={{ height: 14, width: 300 }} /></div>
+          <div className="pl-sk t" style={{ height: 40, width: 118, borderRadius: 999 }} />
+        </div>
+        <div className="pl-h2">
+          <div className="pl-sk t" style={{ height: 34, width: 260 }} />
+          <div className="pl-sk t" style={{ height: 34, width: 340 }} />
+        </div>
+      </div>
+      <div className="pl-sk" style={{ height: 150 }} />
       <div className="pl-planw">
         <div className="pl-sk" style={{ height: 560 }} />
         <div className="pl-rail">
-          <div className="pl-sk" style={{ height: 190 }} />
-          <div className="pl-sk" style={{ height: 150 }} />
+          <div className="pl-sk" style={{ height: 230 }} />
+          <div className="pl-sk" style={{ height: 160 }} />
         </div>
       </div>
     </div>
@@ -129,6 +181,8 @@ export default function PlannerPage() {
   const [aiSorting, setAiSorting] = useState(false)
   const aiEnabled = useAiEnabled()
   const schoolSite = useIsSchoolSite()
+  const [sortMenu, setSortMenu] = useState(false)
+  const sortRef = useRef<HTMLDivElement>(null)
   const [showCompleted, setShowCompleted] = useState(false)
 
   // Sheets and the Canvas menu
@@ -260,19 +314,10 @@ export default function PlannerPage() {
     } catch { /* storage blocked */ }
   }, [plan, accepted, dismissed, planHidden])
 
-  useEffect(() => {
-    if (!cvMenu) return
-    function onDown(e: MouseEvent) {
-      if (cvRef.current && !cvRef.current.contains(e.target as Node)) setCvMenu(false)
-    }
-    function onKey(e: KeyboardEvent) { if (e.key === 'Escape') setCvMenu(false) }
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [cvMenu])
+  const closeCv = useCallback(() => setCvMenu(false), [])
+  const closeSort = useCallback(() => setSortMenu(false), [])
+  useDismiss(cvMenu, cvRef, closeCv)
+  useDismiss(sortMenu, sortRef, closeSort)
 
   // ── Derived data ──────────────────────────────────────────────────────────
 
@@ -302,11 +347,11 @@ export default function PlannerPage() {
   const canvasConnected = !!canvasStatus?.connected
   const tokenBad = connections.some(c => c.syncError === 'TOKEN_REVOKED') || !!canvasStatus?.tokenInvalid
   const lastSynced = connections.map(c => c.lastSynced).filter((s): s is string => !!s).sort().pop() ?? null
-  const canvasLabel = !canvasConnected ? 'Canvas, not connected'
-    : canvasBusy ? 'Canvas, syncing'
-    : tokenBad ? 'Canvas, token expired'
-    : lastSynced ? `Canvas, synced ${formatRelativeTime(lastSynced)}`
-    : 'Canvas, not synced yet'
+  const canvasLabel = !canvasConnected ? 'Connect Canvas'
+    : canvasBusy ? 'Canvas syncing'
+    : tokenBad ? 'Canvas token expired'
+    : lastSynced ? `Canvas synced ${formatRelativeTime(lastSynced)}`
+    : 'Canvas not synced yet'
   const canvasTone = !canvasConnected ? 'off' : tokenBad ? 'warn' : 'ok'
 
   // ── Handlers ──────────────────────────────────────────────────────────────
@@ -484,8 +529,9 @@ export default function PlannerPage() {
     }
   }
 
-  async function handlePrioToggle() {
-    const next = !prioSort
+  async function setSort(next: boolean) {
+    setSortMenu(false)
+    if (next === prioSort) return
     setPrioSort(next)
     try { localStorage.setItem(PRIO_KEY, next ? '1' : '0') } catch { /* storage blocked */ }
     if (!next) return
@@ -521,6 +567,22 @@ export default function PlannerPage() {
   function acceptAll() { setAccepted(prev => new Set([...prev, ...blocks.map(b => b.key)])) }
   function removeBlock(key: string) { setDismissed(prev => new Set(prev).add(key)) }
 
+  // Keyboard: T jumps to today, the arrow keys step a week or month in the calendar views.
+  useEffect(() => {
+    const calendar = view === 'week' || view === 'month'
+    function onKey(e: KeyboardEvent) {
+      if (shortcutsBlocked(e)) return
+      if ((e.key === 't' || e.key === 'T') && !e.shiftKey) { e.preventDefault(); setCursor(new Date()) }
+      else if (calendar && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+        e.preventDefault()
+        const dir = e.key === 'ArrowLeft' ? -1 : 1
+        setCursor(c => (view === 'month' ? new Date(c.getFullYear(), c.getMonth() + dir, 1) : addDays(c, 7 * dir)))
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [view])
+
   // ── Render ────────────────────────────────────────────────────────────────
 
   if (loading) return <PlanSkeleton />
@@ -528,7 +590,7 @@ export default function PlannerPage() {
   if (error) {
     return (
       <div className="t7-stack pl">
-        <Throughline slim gradeLevel={profile.gradeLevel} graduationYear={profile.graduationYear} />
+        <div className="pl-tl"><Throughline slim gradeLevel={profile.gradeLevel} graduationYear={profile.graduationYear} /></div>
         <section className="t7-panel pl-state" role="alert">
           <h2>Could not load your plan</h2>
           <p>{error}</p>
@@ -538,15 +600,25 @@ export default function PlannerPage() {
     )
   }
 
-  const nav = view === 'week' || view === 'month'
   const todoCount = items.filter(i => !i.completed).length
   const rangeText = view === 'week' ? weekRangeLabel(mondayOf(cursor))
     : view === 'month' ? cursor.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
     : view === 'agenda' ? `${todoCount} to do, ${items.length - todoCount} completed`
     : `${items.length} ${items.length === 1 ? 'assignment' : 'assignments'}`
 
+  const weekEnd = addDays(mondayOf(today), 7)
+  let dueThisWeek = 0
+  let overdueCount = 0
+  for (const i of items) {
+    if (i.completed || i.noDueDate) continue
+    if (isOverdue(i, now)) overdueCount++
+    else if (new Date(i.dueDate) < weekEnd) dueThisWeek++
+  }
+  const calendarView = view === 'week' || view === 'month'
+
   const rail = (
     <StudyRail
+      showStudyBlocks={view === 'week'}
       plan={plan}
       loading={planLoading}
       error={planError}
@@ -555,73 +627,105 @@ export default function PlannerPage() {
       acceptedKeys={accepted}
       upcoming={upcoming}
       uncovered={uncovered}
+      undated={items.filter(i => i.noDueDate)}
+      now={now}
       onGenerate={() => void handleGenerateStudyPlan()}
       onAcceptAll={acceptAll}
       onHide={() => setPlanHidden(true)}
       onShow={() => setPlanHidden(false)}
+      onToggle={(id, c) => void handleToggle(id, c)}
+      onDelete={id => void handleDelete(id)}
     />
   )
 
   return (
     <div className="t7-stack pl">
-      <Throughline slim gradeLevel={profile.gradeLevel} graduationYear={profile.graduationYear} />
+      <div className="pl-tl"><Throughline slim gradeLevel={profile.gradeLevel} graduationYear={profile.graduationYear} /></div>
 
-      <div className="pl-head">
-        <div className="pl-head-l">
-          <h1>Plan</h1>
-          {nav && (
-            <>
-              <button type="button" className="t7-btn" onClick={() => setCursor(new Date())}>Today</button>
-              <button type="button" className="t7-btn pl-step" aria-label={view === 'month' ? 'Previous month' : 'Previous week'} onClick={() => step(-1)}>
-                <ChevIcon7 className="flip" />
-              </button>
-              <button type="button" className="t7-btn pl-step" aria-label={view === 'month' ? 'Next month' : 'Next week'} onClick={() => step(1)}>
-                <ChevIcon7 />
-              </button>
-            </>
-          )}
-          <b className="pl-range" aria-live="polite">{rangeText}</b>
+      <header className="pl-head">
+        <div className="pl-h1">
+          <div className="pl-title">
+            <h1>Plan</h1>
+            <p className="pl-sub">
+              <span><b>{dueThisWeek}</b> due this week</span>
+              <span aria-hidden="true">·</span>
+              <span className={overdueCount ? 'od' : undefined}><b>{overdueCount}</b> overdue</span>
+              {/* Canvas status and menu (not on the school site, myfuturely.app) */}
+              {!schoolSite && <span aria-hidden="true">·</span>}
+              {!schoolSite && <span className="pl-cvw" ref={cvRef}>
+                <button type="button" className={`pl-cv ${canvasTone}`} aria-haspopup="menu" aria-expanded={cvMenu} onClick={() => setCvMenu(o => !o)}>
+                  {canvasTone === 'warn' && <i aria-hidden="true" />}
+                  {canvasLabel}
+                  <DownIcon />
+                </button>
+                {cvMenu && (
+                  <div className="pl-menu" role="menu">
+                    {canvasConnected && (
+                      <button type="button" role="menuitem" disabled={canvasBusy} onClick={() => { setCvMenu(false); void handleCanvasSync() }}>Sync now</button>
+                    )}
+                    <button type="button" role="menuitem" onClick={() => { setCvMenu(false); setSheet('canvas') }}>
+                      {canvasConnected ? 'Canvas settings' : 'Connect Canvas'}
+                    </button>
+                  </div>
+                )}
+              </span>}
+            </p>
+          </div>
+          <button type="button" className="t7-btn pri pl-add" onClick={() => openAdd()}><PlusIcon7 />Add task</button>
         </div>
-        <div className="pl-head-r">
-          {/* Canvas menu (not on the school site, myfuturely.app) */}
-          {!schoolSite && (
-            <span className="pl-cvw" ref={cvRef}>
-              <button type="button" className="pl-cv" aria-haspopup="menu" aria-expanded={cvMenu} onClick={() => setCvMenu(o => !o)}>
-                <i className={canvasTone} />
-                {canvasLabel}
+
+        <div className="pl-h2">
+          <div className="pl-nav">
+            {calendarView && (
+              <>
+                <button type="button" className="t7-btn sm" title="Today (T)" onClick={() => setCursor(new Date())}>Today</button>
+                <span className="pl-steps">
+                  <button type="button" className="pl-step" title={view === 'month' ? 'Previous month (←)' : 'Previous week (←)'} aria-label={view === 'month' ? 'Previous month' : 'Previous week'} onClick={() => step(-1)}>
+                    <ChevIcon7 className="flip" />
+                  </button>
+                  <button type="button" className="pl-step" title={view === 'month' ? 'Next month (→)' : 'Next week (→)'} aria-label={view === 'month' ? 'Next month' : 'Next week'} onClick={() => step(1)}>
+                    <ChevIcon7 />
+                  </button>
+                </span>
+              </>
+            )}
+            <b className="pl-range" aria-live="polite">{rangeText}</b>
+          </div>
+          <div className="pl-tools">
+            <div className="pl-seg" role="group" aria-label="View">
+              {VIEWS.map(([key, label]) => (
+                <button key={key} type="button" className={view === key ? 'on' : undefined} aria-pressed={view === key} onClick={() => setView(key)}>{label}</button>
+              ))}
+            </div>
+            <div className="pl-sortw" ref={sortRef}>
+              <button
+                type="button"
+                className={`pl-sort${prioSort ? ' on' : ''}`}
+                aria-haspopup="menu"
+                aria-expanded={sortMenu}
+                onClick={() => setSortMenu(o => !o)}
+              >
+                {aiSorting ? <span className="pl-spin" aria-hidden="true" /> : <SortIcon />}
+                {aiSorting ? 'Scoring' : 'Sort'}
                 <DownIcon />
               </button>
-              {cvMenu && (
-                <div className="pl-menu" role="menu">
-                  {canvasConnected && (
-                    <button type="button" role="menuitem" disabled={canvasBusy} onClick={() => { setCvMenu(false); void handleCanvasSync() }}>Sync now</button>
-                  )}
-                  <button type="button" role="menuitem" onClick={() => { setCvMenu(false); setSheet('canvas') }}>
-                    {canvasConnected ? 'Canvas settings' : 'Connect Canvas'}
+              {sortMenu && (
+                <div className="pl-menu pl-menu-r" role="menu" aria-label="Sort">
+                  <p className="pl-menu-h">Sort the agenda by</p>
+                  <button type="button" role="menuitemradio" aria-checked={!prioSort} onClick={() => void setSort(false)}>
+                    <span>Due date</span>{!prioSort && <CheckIcon />}
                   </button>
+                  <button type="button" role="menuitemradio" aria-checked={prioSort} disabled={aiSorting} onClick={() => void setSort(true)}>
+                    <span>Priority{aiEnabled && <small>Scored by Futurely AI</small>}</span>{prioSort && <CheckIcon />}
+                  </button>
+                  <hr />
+                  <p className="pl-menu-k">Shortcuts: <kbd>T</kbd> today, <kbd>←</kbd> <kbd>→</kbd> previous and next</p>
                 </div>
               )}
-            </span>
-          )}
-          <button
-            type="button"
-            role="switch"
-            aria-checked={prioSort}
-            className="t7-sw"
-            disabled={aiSorting}
-            title={aiEnabled ? 'Scores your tasks with AI and puts high priority work first in the agenda' : 'Puts high priority work first in the agenda'}
-            onClick={() => void handlePrioToggle()}
-          >
-            <i />{aiSorting ? 'Scoring priorities' : 'Sort by priority'}
-          </button>
-          <div className="t7-vs" role="group" aria-label="View">
-            {VIEWS.map(([key, label]) => (
-              <button key={key} type="button" className={view === key ? 'on' : undefined} aria-pressed={view === key} onClick={() => setView(key)}>{label}</button>
-            ))}
+            </div>
           </div>
-          <button type="button" className="t7-btn pri" onClick={() => openAdd()}><PlusIcon7 />Add task</button>
         </div>
-      </div>
+      </header>
 
       {canvasError && sheet !== 'canvas' && (
         <div className="pl-note" role="alert">
@@ -634,6 +738,16 @@ export default function PlannerPage() {
           <span>{toggleError}</span>
           <button type="button" className="t7-x" aria-label="Dismiss" onClick={() => setToggleError(null)}><CloseIcon7 /></button>
         </div>
+      )}
+
+      {calendarView && (
+        <UpNext
+          items={items}
+          now={now}
+          onToggle={(id, c) => void handleToggle(id, c)}
+          onDelete={id => void handleDelete(id)}
+          onReview={() => setView('agenda')}
+        />
       )}
 
       {view === 'board' ? (

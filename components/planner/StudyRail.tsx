@@ -1,19 +1,21 @@
 'use client'
 
-import React from 'react'
+import React, { useState } from 'react'
 import dynamic from 'next/dynamic'
 import type { PlannerItem } from '../../lib/api'
-import {
-  classKeyOf, classLabel, fmtHoursMinutes, fmtMinSpan, fmtShort,
-  type StudyBlock, type StudyPlan,
-} from './planUtils'
+import CalPopover, { useCalPopover } from './CalPopover'
+import TaskRow from './TaskRow'
+import { useAiEnabled } from '../providers/SiteModeProvider'
+import { calendarOrder, fmtHoursMinutes, type StudyBlock, type StudyPlan } from './planUtils'
 
 const AgentPanel = dynamic(() => import('../agent/AgentPanel'))
-import { useAiEnabled } from '../providers/SiteModeProvider'
 
-const MAX_ROWS = 6
+const MAX_UNSCHEDULED = 6
+const SUGGESTIONS = ['Plan my week before finals', 'What should I do first tonight?']
 
 interface StudyRailProps {
+  /** Study blocks only show on the week grid, so their controls only show there too. */
+  showStudyBlocks: boolean
   plan: StudyPlan | null
   loading: boolean
   error: string | null
@@ -25,151 +27,211 @@ interface StudyRailProps {
   upcoming: PlannerItem[]
   /** The subset of `upcoming` that no study block covers. */
   uncovered: PlannerItem[]
+  /** Tasks with no due date. */
+  undated: PlannerItem[]
+  now: Date
   onGenerate: () => void
   onAcceptAll: () => void
   onHide: () => void
   onShow: () => void
+  onToggle: (id: number, completed: boolean) => void
+  onDelete: (id: number) => void
 }
 
 function plural(n: number, one: string, many: string): string {
   return n === 1 ? one : many
 }
 
-function StudyCard(p: StudyRailProps) {
-  const { plan, loading, error, hidden, blocks, acceptedKeys, uncovered } = p
-  const suggested = blocks.filter(b => !acceptedKeys.has(b.key))
-  const added = blocks.length - suggested.length
-  const sorted = [...blocks].sort((a, b) => a.day.getTime() - b.day.getTime() || a.startMin - b.startMin)
+function ArrowIcon() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M3 8h9.5M8.5 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
 
-  if (hidden && !loading) {
-    return (
-      <div className="t7-panel pl-rc">
-        <div className="pl-rc-h"><h2>Study plan</h2><button type="button" className="pl-link" onClick={p.onShow}>Show</button></div>
-      </div>
-    )
-  }
+/** Study blocks for the week grid: generate, accept, regenerate or hide them. */
+function StudyBlocks(p: StudyRailProps) {
+  const { plan, loading, error, hidden, blocks, acceptedKeys } = p
+  const suggested = blocks.filter(b => !acceptedKeys.has(b.key)).length
+  const added = blocks.length - suggested
 
+  let line: React.ReactNode
+  let actions: React.ReactNode = null
   if (loading) {
-    return (
-      <div className="t7-panel pl-rc" aria-busy="true">
-        <h2>Study plan</h2>
-        <p className="pl-wait"><span className="pl-spin" />Building your study plan. This can take up to a minute.</p>
-      </div>
-    )
-  }
-
-  if (!plan) {
-    const n = uncovered.length
-    return (
-      <div className="t7-panel pl-rc">
-        <h2>Study plan</h2>
-        <p>
-          {n > 0
-            ? `Futurely AI can place study blocks for the ${n} ${plural(n, 'deadline that has', 'deadlines that have')} no session yet.`
-            : 'Futurely AI can plan study time around your deadlines.'}
-        </p>
-        {error && <p className="pl-err" role="alert">{error}</p>}
-        <div className="pl-acts">
-          <button type="button" className="t7-btn pri sm pl-gen" onClick={p.onGenerate}>{error ? 'Try again' : 'Generate'}</button>
-          <button type="button" className="pl-link" onClick={p.onHide}>Hide</button>
-        </div>
-      </div>
+    line = <span className="pl-wait"><span className="pl-spin" />Building study blocks. This can take up to a minute.</span>
+  } else if (hidden) {
+    line = 'Study blocks are hidden.'
+    actions = <button type="button" className="pl-link" onClick={p.onShow}>Show</button>
+  } else if (!plan) {
+    line = 'Let Futurely AI place study time around your deadlines.'
+    actions = <button type="button" className="t7-btn sm" onClick={p.onGenerate}>{error ? 'Try again' : 'Generate study blocks'}</button>
+  } else {
+    line = blocks.length === 0
+      ? 'No study sessions needed. You are caught up.'
+      : suggested > 0
+        ? `${suggested} suggested ${plural(suggested, 'block', 'blocks')}${added ? `, ${added} added` : ''}. Dashed on the week until you accept them.`
+        : `${added} ${plural(added, 'block', 'blocks')} added to your week.`
+    actions = (
+      <>
+        {suggested > 0 && <button type="button" className="t7-btn pri sm" onClick={p.onAcceptAll}>Accept all</button>}
+        <button type="button" className="t7-btn sm" onClick={p.onGenerate}>Regenerate</button>
+        <button type="button" className="pl-link" onClick={p.onHide}>Hide</button>
+      </>
     )
   }
 
   return (
-    <div className="t7-panel pl-rc">
-      <h2>Study plan</h2>
-      {plan.overview && <p>{plan.overview}</p>}
-      {blocks.length === 0 ? (
-        <p className="pl-quiet">No sessions needed. You are all caught up.</p>
-      ) : (
-        <>
-          <p className="pl-quiet">
-            {suggested.length > 0
-              ? `${suggested.length} suggested ${plural(suggested.length, 'block', 'blocks')}${added > 0 ? `, ${added} added` : ''}. Suggestions stay dashed on the week until you accept them.`
-              : `${added} ${plural(added, 'block', 'blocks')} added to your week.`}
-          </p>
-          <div className="pl-brows">
-            {sorted.slice(0, MAX_ROWS).map(b => (
-              <div key={b.key} className="pl-rr">
-                <i className={`t7-mk ${classKeyOf(b.subject)}`} />
-                <div>
-                  <div className="t">{b.title}</div>
-                  <div className="s">{fmtShort(b.day)}, {fmtMinSpan(b.startMin, b.endMin)}</div>
-                  <div className="s">{classLabel(b.subject)}</div>
-                </div>
-              </div>
-            ))}
-            {sorted.length > MAX_ROWS && <p className="pl-quiet">and {sorted.length - MAX_ROWS} more</p>}
-          </div>
-        </>
-      )}
-      {error && <p className="pl-err" role="alert">{error}</p>}
-      <div className="pl-acts">
-        {suggested.length > 0 && <button type="button" className="t7-btn pri sm" onClick={p.onAcceptAll}>Accept all</button>}
-        <button type="button" className="t7-btn sm" onClick={p.onGenerate}>Regenerate</button>
-        <button type="button" className="pl-link" onClick={p.onHide}>Hide</button>
-      </div>
-      <p className="pl-gen-note">Made by Futurely AI from your deadlines. It can be wrong.</p>
+    <div className="pl-ai-sb" aria-busy={loading || undefined}>
+      <h3>Study blocks</h3>
+      <p>{line}</p>
+      {error && !loading && <p className="pl-err" role="alert">{error}</p>}
+      {actions && <div className="pl-acts">{actions}</div>}
+      {plan && !hidden && !loading && <p className="pl-gen-note">Made by Futurely AI from your deadlines. It can be wrong.</p>}
     </div>
   )
 }
 
-export default function StudyRail(p: StudyRailProps) {
-  const { upcoming, uncovered, blocks, plan, acceptedKeys } = p
+/** Two quiet facts about study time: deadlines with no session, and time already planned. */
+function studyLines({ upcoming, uncovered, blocks, acceptedKeys, plan }: StudyRailProps): Array<{ key: string; text: string; warn?: boolean }> {
   const added = blocks.filter(b => acceptedKeys.has(b.key))
-  const planned = added.reduce((n, b) => n + (b.endMin - b.startMin), 0)
-  // The study plan generator and the agent are AI features, which the school
-  // site (myfuturely.app) does not have. The deadline summaries stay.
+  const minutes = added.reduce((n, b) => n + (b.endMin - b.startMin), 0)
+  const lines: Array<{ key: string; text: string; warn?: boolean }> = []
+  if (uncovered.length > 0) {
+    const n = uncovered.length
+    lines.push({
+      key: 'gap',
+      warn: true,
+      text: `${n} of ${upcoming.length} ${plural(upcoming.length, 'deadline', 'deadlines')} in the next 7 days ${plural(n, 'has', 'have')} no study session`,
+    })
+  } else if (upcoming.length > 0 && plan) {
+    lines.push({ key: 'gap', text: 'Every deadline in the next 7 days has a study session' })
+  }
+  if (added.length > 0) {
+    lines.push({ key: 'time', text: `${added.length} ${plural(added.length, 'session', 'sessions')}, ${fmtHoursMinutes(minutes)} of study time planned` })
+  }
+  return lines
+}
+
+function StudyLines({ lines }: { lines: ReturnType<typeof studyLines> }) {
+  if (lines.length === 0) return null
+  return (
+    <ul className="pl-ai-ln">
+      {lines.map(l => <li key={l.key} className={l.warn ? 'warn' : undefined}>{l.text}</li>)}
+    </ul>
+  )
+}
+
+export default function StudyRail(p: StudyRailProps) {
+  const { wrapRef, pop, open, close, swap } = useCalPopover<HTMLElement>()
+  // The agent and study blocks are AI features, which the school site (myfuturely.app)
+  // does not have. The study-time lines stay, in a plain card.
   const aiEnabled = useAiEnabled()
+  const lines = studyLines(p)
+  const [draft, setDraft] = useState('')
+  const [ask, setAsk] = useState<{ id: number; text: string } | null>(null)
+
+  function send(text: string) {
+    const q = text.trim()
+    if (!q) return
+    setAsk(prev => ({ id: (prev?.id ?? 0) + 1, text: q }))
+    setDraft('')
+  }
+
+  const undated = [...p.undated].sort(calendarOrder)
+  const openUndated = undated.filter(i => !i.completed)
+  const doneUndated = undated.filter(i => i.completed)
+  const rows = openUndated.slice(0, MAX_UNSCHEDULED)
 
   return (
-    <div className="pl-rail">
-      {aiEnabled && <StudyCard {...p} />}
+    <aside className="pl-rail" ref={wrapRef} aria-label="Plan sidebar">
+      {!aiEnabled && lines.length > 0 && (
+        <section className="t7-panel pl-rc" aria-labelledby="pl-st-h">
+          <h2 id="pl-st-h">Study time</h2>
+          <StudyLines lines={lines} />
+        </section>
+      )}
 
-      {upcoming.length > 0 && uncovered.length > 0 && (
-        <div className="t7-panel pl-rc">
-          <h2>{uncovered.length} {plural(uncovered.length, 'deadline has', 'deadlines have')} no session</h2>
-          <p>{upcoming.length} due in the next 7 days; {uncovered.length === 1 ? 'this one has' : `these ${uncovered.length} have`} no study time yet.</p>
-          <div className="pl-brows">
-            {uncovered.slice(0, 4).map(item => (
-              <div key={item.id} className="pl-rr">
-                <i className={`t7-mk ${classKeyOf(item.subject)}`} />
-                <div>
-                  <div className="t">{item.title}</div>
-                  <div className="s">{classLabel(item.subject)}</div>
-                  <div className="s">Due {fmtShort(new Date(item.dueDate))}</div>
-                </div>
-                {aiEnabled && !plan && <button type="button" className="pl-link" onClick={p.onGenerate} disabled={p.loading}>Schedule</button>}
-              </div>
-            ))}
-            {uncovered.length > 4 && <p className="pl-quiet">and {uncovered.length - 4} more</p>}
+      {aiEnabled && <section className="t7-panel pl-rc pl-ai" aria-labelledby="pl-ai-h">
+        <h2 id="pl-ai-h">Plan with Futurely AI</h2>
+        <p>Plan, move or reschedule tasks in plain words.</p>
+        <form className="pl-ai-f" onSubmit={e => { e.preventDefault(); send(draft) }}>
+          <input
+            className="pl-ai-in"
+            value={draft}
+            onChange={e => setDraft(e.target.value)}
+            placeholder="Push my math homework to Friday"
+            aria-label="Ask Futurely AI about your plan"
+          />
+          <button type="submit" className="pl-ai-go" aria-label="Ask Futurely AI" disabled={!draft.trim()}>
+            <ArrowIcon />
+          </button>
+        </form>
+        <div className="pl-ai-s">
+          {SUGGESTIONS.map(s => (
+            <button key={s} type="button" onClick={() => send(s)}>
+              <span>{s}</span>
+              <ArrowIcon />
+            </button>
+          ))}
+        </div>
+        <StudyLines lines={lines} />
+        {p.showStudyBlocks && <StudyBlocks {...p} />}
+        <AgentPanel module="PLANNER" hideTrigger request={ask} inputPlaceholder="e.g. Reschedule all math assignments to next week" />
+      </section>}
+
+      {undated.length > 0 && (
+        <section className="t7-panel pl-rc pl-us" aria-labelledby="pl-us-h">
+          <div className="pl-rc-h">
+            <h2 id="pl-us-h">Unscheduled</h2>
+            {openUndated.length > 0 && <em className="pl-count">{openUndated.length}</em>}
           </div>
-        </div>
+          <p>No due date yet.</p>
+          {rows.length > 0 && (
+            <div className="pl-us-l">
+              {rows.map(item => (
+                <TaskRow key={item.id} item={item} onOpen={e => open(e, `r${item.id}`, { kind: 'item', item })} />
+              ))}
+            </div>
+          )}
+          <div className="pl-us-f">
+            {openUndated.length > rows.length && (
+              <button
+                type="button"
+                className="pl-more"
+                data-pl-pop
+                aria-haspopup="dialog"
+                onClick={e => open(e, 'r-all', { kind: 'list', title: 'Unscheduled', sub: `${openUndated.length} with no due date`, items: openUndated })}
+              >
+                +{openUndated.length - rows.length} more
+              </button>
+            )}
+            {doneUndated.length > 0 && (
+              <button
+                type="button"
+                className="pl-done"
+                data-pl-pop
+                aria-haspopup="dialog"
+                onClick={e => open(e, 'r-done', { kind: 'list', title: 'Unscheduled, done', sub: `${doneUndated.length} done`, items: doneUndated })}
+              >
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                {doneUndated.length} done
+              </button>
+            )}
+          </div>
+        </section>
       )}
 
-      {upcoming.length > 0 && uncovered.length === 0 && plan && (
-        <div className="t7-panel pl-rc">
-          <h2>Every deadline has a session</h2>
-          <p>{upcoming.length} due in the next 7 days, all with study time.</p>
-        </div>
+      {pop && (
+        <CalPopover
+          pop={pop}
+          now={p.now}
+          onClose={close}
+          onToggle={p.onToggle}
+          onDelete={p.onDelete}
+          onPick={item => swap(`r${item.id}`, { kind: 'item', item })}
+        />
       )}
-
-      {added.length > 0 && (
-        <div className="t7-panel pl-rc">
-          <h2>Planned study time</h2>
-          <p>{added.length} {plural(added.length, 'session', 'sessions')}, {fmtHoursMinutes(planned)} planned.</p>
-        </div>
-      )}
-
-      {aiEnabled && <div className="t7-panel pl-rc">
-        <h2>Ask Futurely AI</h2>
-        <p>Move or reschedule tasks in plain words, like &quot;push my math homework to Friday&quot;.</p>
-        <div className="pl-agent">
-          <AgentPanel module="PLANNER" buttonLabel="Ask AI Agent" inputPlaceholder="e.g. Reschedule all math assignments to next week" />
-        </div>
-      </div>}
-    </div>
+    </aside>
   )
 }
