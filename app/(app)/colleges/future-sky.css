@@ -1,0 +1,417 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   My Future, sky look only (SkyRoadmapTab.tsx, SkyCollegesTab.tsx). Every rule is scoped with
+   :where(html[data-ui="sky"]) (no added specificity), so nothing here can reach the default look.
+   Keep new rules scoped the same way. The classic tabs use future.css.
+   App theme tokens only (app/globals.css), so light and navy dark both work. Words in General Sans
+   (--font-sans / --font-h), figures in Geist (--font-n, tabular).
+   One card style: 16px radius, 20px 24px padding, 16px between cards.
+   ───────────────────────────────────────────────────────────────────────────── */
+
+:where(html[data-ui="sky"]) .mfs {
+  /* Chance bands, least to most likely: a quiet blue ramp, always shown with a text label. */
+  --mfs-far: #D5DDEC; --mfs-reach: #A9C0E8; --mfs-possible: #6C93D8; --mfs-likely: #2C5CBE; --mfs-none: #E6EAF2;
+  --mfs-r: 16px;
+  --mfs-ease: cubic-bezier(.23, 1, .32, 1);
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; min-width: 0;
+  font-family: var(--font-sans);
+}
+html[data-theme="dark"]:where([data-ui="sky"]) .mfs {
+  --mfs-far: #34435F; --mfs-reach: #3F5F95; --mfs-possible: #5B86D0; --mfs-likely: #9CC1FF; --mfs-none: #26324A;
+}
+
+:where(html[data-ui="sky"]) .mfs .mfs-n { font-family: var(--font-n); font-variant-numeric: tabular-nums; }
+:where(html[data-ui="sky"]) .mfs-card {
+  background: var(--surface); color: var(--text);
+  border: 1px solid var(--panel-border); border-radius: var(--mfs-r);
+  box-shadow: var(--panel-shadow); padding: 20px 24px; min-width: 0;
+}
+:where(html[data-ui="sky"]) .mfs h2 { font: 600 17px/1.3 var(--font-h); letter-spacing: -.01em; color: var(--text); }
+:where(html[data-ui="sky"]) .mfs h3 { font: 600 14px/1.3 var(--font-sans); color: var(--text); }
+:where(html[data-ui="sky"]) .mfs-sub-h { display: flex; justify-content: space-between; align-items: baseline; gap: 6px 20px; flex-wrap: wrap; margin-bottom: 14px; }
+:where(html[data-ui="sky"]) .mfs-sub-h > span { font-size: 13.5px; color: var(--text-secondary); }
+:where(html[data-ui="sky"]) .mfs-fine { font-size: 13.5px; line-height: 1.5; color: var(--text-secondary); }
+:where(html[data-ui="sky"]) .mfs-fine a, :where(html[data-ui="sky"]) .mfs-link { color: var(--link); font-weight: 500; text-decoration: none; border-radius: 4px; }
+:where(html[data-ui="sky"]) .mfs-fine a:hover, :where(html[data-ui="sky"]) .mfs-link:hover { text-decoration: underline; }
+:where(html[data-ui="sky"]) .mfs-link:focus-visible, :where(html[data-ui="sky"]) .mfs-fine a:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+:where(html[data-ui="sky"]) .mfs-dot { color: var(--text-muted); margin: 0 8px; }
+:where(html[data-ui="sky"]) .mfs-muted { color: var(--text-muted); font-size: 13px; }
+
+/* Buttons: the app button, as a pill everywhere on these tabs. */
+:where(html[data-ui="sky"]) .mfs .t7-btn.mfs-pill, :where(html[data-ui="sky"]) .mfs-drawer .t7-btn.mfs-pill { border-radius: 999px; padding: 0 14px; }
+:where(html[data-ui="sky"]) .mfs .t7-btn.sm.mfs-pill svg { width: 14px; height: 14px; transition: transform .2s var(--mfs-ease); }
+:where(html[data-ui="sky"]) .mfs .t7-btn.mfs-pill:hover svg { transform: translateX(2px); }
+:where(html[data-ui="sky"]) .mfs .t7-btn.mfs-pill:hover { background: var(--b50); }
+:where(html[data-ui="sky"]) .mfs .t7-btn.pri.mfs-pill:hover { background: var(--primary); }
+html[data-theme="dark"]:where([data-ui="sky"]) .mfs .t7-btn.pri.mfs-pill:hover { background: #E8D9B8; }
+:where(html[data-ui="sky"]) .mfs .t7-btn.pri.mfs-pill { height: 42px; padding: 0 20px; }
+
+/* Loading */
+:where(html[data-ui="sky"]) .mfs-sk { background: var(--b100); border-radius: 6px; animation: mfs-pulse 1.4s ease-in-out infinite; }
+@keyframes mfs-pulse { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
+
+/* Notes and errors */
+:where(html[data-ui="sky"]) .mfs-note { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 14px; color: var(--text-secondary); }
+:where(html[data-ui="sky"]) .mfs-note > svg { width: 17px; height: 17px; color: var(--attn); flex: none; }
+:where(html[data-ui="sky"]) .mfs-note > span { flex: 1; min-width: 0; }
+:where(html[data-ui="sky"]) .mfs-note.warn {
+  padding: 10px 12px 10px 14px; border-radius: 12px; color: var(--text);
+  background: var(--attn-tint); border: 1px solid color-mix(in srgb, var(--attn) 30%, transparent);
+}
+
+/* Band swatches (bar, legend, filters, chips, group headings, meters) */
+:where(html[data-ui="sky"]) .mfs .b-far, :where(html[data-ui="sky"]) .mfs-drawer .b-far { --b: var(--mfs-far); }
+:where(html[data-ui="sky"]) .mfs .b-reach, :where(html[data-ui="sky"]) .mfs-drawer .b-reach { --b: var(--mfs-reach); }
+:where(html[data-ui="sky"]) .mfs .b-possible, :where(html[data-ui="sky"]) .mfs-drawer .b-possible { --b: var(--mfs-possible); }
+:where(html[data-ui="sky"]) .mfs .b-likely, :where(html[data-ui="sky"]) .mfs-drawer .b-likely { --b: var(--mfs-likely); }
+:where(html[data-ui="sky"]) .mfs .b-none, :where(html[data-ui="sky"]) .mfs-drawer .b-none { --b: var(--mfs-none); }
+
+:where(html[data-ui="sky"]) .mfs-chip {
+  display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px;
+  font: 500 12.5px/1 var(--font-sans); color: var(--text); white-space: nowrap;
+  background: color-mix(in srgb, var(--b) 26%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--b) 55%, var(--surface));
+}
+:where(html[data-ui="sky"]) .mfs-chip > i { width: 7px; height: 7px; border-radius: 50%; background: var(--b); flex: none; }
+:where(html[data-ui="sky"]) .mfs-chip.b-none { color: var(--text-secondary); background: var(--surface-2); border-color: var(--border); }
+
+:where(html[data-ui="sky"]) .mfs-meter { display: block; height: 6px; border-radius: 3px; background: var(--border-2); overflow: hidden; }
+:where(html[data-ui="sky"]) .mfs-meter > i { display: block; height: 100%; border-radius: 3px; background: var(--b, var(--blue)); transition: width .4s var(--mfs-ease); }
+:where(html[data-ui="sky"]) .mfs-meter.lg { height: 8px; border-radius: 4px; }
+
+/* ── Colleges: profile strip ──────────────────────────────────────────────── */
+:where(html[data-ui="sky"]) .mfs-prof { display: flex; align-items: center; gap: 8px 28px; flex-wrap: wrap; padding: 14px 20px; }
+:where(html[data-ui="sky"]) .mfs-prof p { display: flex; align-items: baseline; flex-wrap: wrap; font-size: 14.5px; color: var(--text); }
+:where(html[data-ui="sky"]) .mfs-prof p b { font-weight: 600; }
+:where(html[data-ui="sky"]) .mfs-prof em { font-style: normal; color: var(--text-secondary); }
+:where(html[data-ui="sky"]) .mfs-prof-l { font-size: 13px; font-weight: 500; color: var(--text-secondary); margin-right: 10px; }
+:where(html[data-ui="sky"]) .mfs-prof-x { color: var(--text-secondary) !important; font-size: 13.5px !important; }
+:where(html[data-ui="sky"]) .mfs-prof .mfs-link { margin-left: auto; font-size: 14px; padding: 2px 4px; }
+
+/* ── Colleges: balance ────────────────────────────────────────────────────── */
+:where(html[data-ui="sky"]) .mfs-bal { display: grid; gap: 12px; }
+:where(html[data-ui="sky"]) .mfs-bal-hd { display: flex; align-items: baseline; gap: 6px 20px; flex-wrap: wrap; }
+:where(html[data-ui="sky"]) .mfs-bal-hd p { font-size: 14px; color: var(--text-secondary); }
+:where(html[data-ui="sky"]) .mfs-bar { display: flex; gap: 3px; height: 12px; }
+:where(html[data-ui="sky"]) .mfs-bar > i { flex: 1 1 0; min-width: 8px; background: var(--b); border-radius: 3px; }
+:where(html[data-ui="sky"]) .mfs-bar > i:first-child { border-radius: 6px 3px 3px 6px; }
+:where(html[data-ui="sky"]) .mfs-bar > i:last-child { border-radius: 3px 6px 6px 3px; }
+:where(html[data-ui="sky"]) .mfs-bar > i:only-child { border-radius: 6px; }
+:where(html[data-ui="sky"]) .mfs-leg { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 13.5px; color: var(--text-secondary); }
+:where(html[data-ui="sky"]) .mfs-leg li { display: inline-flex; align-items: center; gap: 7px; }
+:where(html[data-ui="sky"]) .mfs-leg li.zero { opacity: .6; }
+:where(html[data-ui="sky"]) .mfs-leg i { width: 10px; height: 10px; border-radius: 3px; background: var(--b); }
+:where(html[data-ui="sky"]) .mfs-leg b { font-weight: 600; color: var(--text); }
+
+/* ── Colleges: list card ──────────────────────────────────────────────────── */
+:where(html[data-ui="sky"]) .mfs-list { display: grid; gap: 14px; padding-bottom: 12px; }
+:where(html[data-ui="sky"]) .mfs-list-hd { display: flex; justify-content: space-between; align-items: center; gap: 12px 20px; flex-wrap: wrap; }
+:where(html[data-ui="sky"]) .mfs-list-hd h2 { display: flex; align-items: baseline; gap: 10px; }
+:where(html[data-ui="sky"]) .mfs-list-hd h2 .mfs-n { font-size: 14px; font-weight: 500; color: var(--text-secondary); }
+
+:where(html[data-ui="sky"]) .mfs-sr { position: relative; width: 380px; max-width: 100%; }
+:where(html[data-ui="sky"]) .mfs-sr .t7-in { width: 100%; height: 40px; padding: 0 40px 0 38px; font-size: 14.5px; border-radius: 999px; border-color: var(--border); background: var(--surface-2); transition: border-color .15s ease, background-color .15s ease; }
+:where(html[data-ui="sky"]) .mfs-sr .t7-in:hover { border-color: var(--b200); }
+:where(html[data-ui="sky"]) .mfs-sr .t7-in:focus-visible { outline: none; border-color: var(--blue); background: var(--surface); box-shadow: 0 0 0 3px rgba(41, 121, 255, .25); }
+:where(html[data-ui="sky"]) .mfs-si { position: absolute; left: 13px; top: 11px; width: 18px; height: 18px; color: var(--text-secondary); pointer-events: none; }
+:where(html[data-ui="sky"]) .mfs-clear { position: absolute; right: 4px; top: 4px; border-radius: 999px !important; }
+:where(html[data-ui="sky"]) .mfs-rs {
+  position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 320px;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 12px;
+  box-shadow: var(--sh); padding: 6px; animation: mfs-in .15s var(--mfs-ease);
+}
+:where(html[data-ui="sky"]) .mfs-r1 { display: grid; grid-template-columns: minmax(0, 1fr) 28px auto; gap: 14px; align-items: center; padding: 8px 10px; border-radius: 8px; font-size: 14px; line-height: 1.35; }
+:where(html[data-ui="sky"]) .mfs-r1:hover { background: var(--b50); }
+:where(html[data-ui="sky"]) .mfs-r1 b { font-weight: 600; display: block; overflow-wrap: anywhere; }
+:where(html[data-ui="sky"]) .mfs-r1 > div > span { color: var(--text-secondary); font-size: 13px; }
+:where(html[data-ui="sky"]) .mfs-r1 .sc { font-weight: 600; font-size: 15px; text-align: right; }
+:where(html[data-ui="sky"]) .mfs-r1 .added { display: inline-flex; align-items: center; gap: 5px; height: 34px; padding: 0 6px; font-size: 13px; color: var(--text-secondary); }
+:where(html[data-ui="sky"]) .mfs-r1 .added svg { width: 14px; height: 14px; color: var(--good); }
+:where(html[data-ui="sky"]) .mfs-rs-note { padding: 12px 10px; font-size: 14px; color: var(--text-secondary); }
+
+/* Filters and sort */
+:where(html[data-ui="sky"]) .mfs-tools { display: flex; justify-content: space-between; align-items: center; gap: 10px 20px; flex-wrap: wrap; }
+:where(html[data-ui="sky"]) .mfs-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+:where(html[data-ui="sky"]) .mfs-filters button {
+  display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text-secondary);
+  font: 500 13px/1 var(--font-sans); cursor: pointer; transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+:where(html[data-ui="sky"]) .mfs-filters button .mfs-n { color: var(--text-muted); font-size: 12.5px; }
+:where(html[data-ui="sky"]) .mfs-filters button i { width: 8px; height: 8px; border-radius: 50%; background: var(--b); }
+:where(html[data-ui="sky"]) .mfs-filters button:hover:not(:disabled) { background: var(--b50); color: var(--text); }
+:where(html[data-ui="sky"]) .mfs-filters button[aria-pressed="true"] { background: var(--b100); border-color: var(--b200); color: var(--text); }
+:where(html[data-ui="sky"]) .mfs-filters button[aria-pressed="true"] .mfs-n { color: var(--text-secondary); }
+:where(html[data-ui="sky"]) .mfs-filters button:disabled { opacity: .45; cursor: default; }
+:where(html[data-ui="sky"]) .mfs-filters button:focus-visible, :where(html[data-ui="sky"]) .mfs-sel select:focus-visible, :where(html[data-ui="sky"]) .mfs-check input:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+:where(html[data-ui="sky"]) .mfs-sort { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); }
+:where(html[data-ui="sky"]) .mfs-check { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
+:where(html[data-ui="sky"]) .mfs-check input { width: 15px; height: 15px; accent-color: var(--primary); margin: 0; }
+:where(html[data-ui="sky"]) .mfs-sel { display: inline-flex; align-items: center; gap: 8px; }
+:where(html[data-ui="sky"]) .mfs-sel select {
+  height: 30px; padding: 0 28px 0 12px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%237B8AA8' stroke-width='1.7' stroke-linecap='round'%3E%3Cpath d='m4.5 6.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E") no-repeat right 9px center / 14px;
+  color: var(--text); font: 500 13px var(--font-sans); appearance: none; cursor: pointer;
+}
+:where(html[data-ui="sky"]) .mfs-sel select:hover { border-color: var(--b200); }
+html[data-theme="dark"]:where([data-ui="sky"]) .mfs-sel select { color-scheme: dark; }
+
+/* Rows */
+:where(html[data-ui="sky"]) .mfs-rows { display: grid; gap: 6px; margin: 0 -12px; }
+:where(html[data-ui="sky"]) .mfs-grp ul { list-style: none; }
+:where(html[data-ui="sky"]) .mfs-grp-h {
+  display: flex; align-items: center; gap: 8px; padding: 10px 12px 6px;
+  font: 500 13px/1 var(--font-sans) !important; color: var(--text-secondary) !important;
+}
+:where(html[data-ui="sky"]) .mfs-grp-h i { width: 8px; height: 8px; border-radius: 50%; background: var(--b); }
+:where(html[data-ui="sky"]) .mfs-grp-h .mfs-n { color: var(--text-muted); }
+:where(html[data-ui="sky"]) .mfs-grp + .mfs-grp { border-top: 1px solid var(--border-2); margin-top: 4px; padding-top: 2px; }
+
+:where(html[data-ui="sky"]) .mfs-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; border-radius: 10px; transition: background-color .15s ease; }
+:where(html[data-ui="sky"]) .mfs-row:hover { background: var(--b50); }
+:where(html[data-ui="sky"]) .mfs-row-main {
+  display: grid; grid-template-columns: minmax(0, 1fr) 150px 104px; gap: 16px; align-items: center;
+  min-height: 52px; padding: 8px 12px; border: 0; background: none; color: inherit; text-align: left;
+  font: inherit; cursor: pointer; border-radius: 10px; min-width: 0;
+}
+:where(html[data-ui="sky"]) .mfs-row-main:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+:where(html[data-ui="sky"]) .mfs-row-name { display: grid; gap: 2px; min-width: 0; }
+:where(html[data-ui="sky"]) .mfs-row-name b { font-weight: 600; font-size: 14.5px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:where(html[data-ui="sky"]) .mfs-row-name span { font-size: 13px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:where(html[data-ui="sky"]) .mfs-row-sc { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: center; }
+:where(html[data-ui="sky"]) .mfs-row-sc b { font-weight: 600; font-size: 16px; text-align: right; }
+:where(html[data-ui="sky"]) .mfs-row-sc .mfs-muted { grid-column: 1 / -1; }
+:where(html[data-ui="sky"]) .mfs-row-chip { display: flex; }
+:where(html[data-ui="sky"]) .mfs-acts { display: flex; gap: 2px; padding-right: 8px; opacity: 0; transition: opacity .15s ease; }
+:where(html[data-ui="sky"]) .mfs-row:hover .mfs-acts, :where(html[data-ui="sky"]) .mfs-row:focus-within .mfs-acts { opacity: 1; }
+@media (hover: none) { .mfs-acts { opacity: 1; } }
+:where(html[data-ui="sky"]) .mfs-acts button {
+  height: 30px; padding: 0 10px; border: 0; border-radius: 999px; background: none; cursor: pointer;
+  font: 500 13px/1 var(--font-sans); color: var(--link);
+}
+:where(html[data-ui="sky"]) .mfs-acts button:hover { background: var(--b100); }
+:where(html[data-ui="sky"]) .mfs-acts button.rm { color: var(--text-secondary); }
+:where(html[data-ui="sky"]) .mfs-acts button:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+:where(html[data-ui="sky"]) .mfs-row.sk { grid-template-columns: minmax(0, 1fr) 150px 104px; gap: 16px; min-height: 52px; padding: 8px 12px; }
+:where(html[data-ui="sky"]) .mfs-row.sk:hover { background: none; }
+
+/* Empty */
+:where(html[data-ui="sky"]) .mfs-empty { display: grid; justify-items: center; gap: 8px; text-align: center; padding: 36px 16px 32px; }
+:where(html[data-ui="sky"]) .mfs-empty h3 { font: 600 19px/1.25 var(--font-h) !important; letter-spacing: -.01em; }
+:where(html[data-ui="sky"]) .mfs-empty p { font-size: 14.5px; color: var(--text-secondary); max-width: 44ch; }
+:where(html[data-ui="sky"]) .mfs-empty .t7-btn { margin-top: 10px; }
+:where(html[data-ui="sky"]) .mfs-empty .t7-btn svg { width: 16px; height: 16px; }
+:where(html[data-ui="sky"]) .mfs-empty.sm { padding: 20px 16px; }
+:where(html[data-ui="sky"]) .mfs-empty.sm .t7-btn { margin-top: 2px; }
+
+/* ── Colleges: drawer ─────────────────────────────────────────────────────── */
+:where(html[data-ui="sky"]) .mfs-scrim {
+  position: fixed; inset: 0; z-index: 1000; background: rgba(13, 24, 41, .28);
+  animation: mfs-fade .2s ease both;
+}
+html[data-theme="dark"]:where([data-ui="sky"]) .mfs-scrim { background: rgba(0, 0, 0, .5); }
+:where(html[data-ui="sky"]) .mfs-drawer {
+  position: absolute; top: 0; right: 0; bottom: 0; width: min(460px, 100vw);
+  background: var(--surface); color: var(--text); border-left: 1px solid var(--panel-border);
+  box-shadow: -24px 0 48px -24px rgba(13, 24, 41, .35);
+  overflow-y: auto; overscroll-behavior: contain; padding: 22px 24px 28px; display: grid; gap: 22px; align-content: start;
+  font-family: var(--font-sans);
+  animation: mfs-slide .3s var(--mfs-ease, cubic-bezier(.23, 1, .32, 1)) both;
+  --mfs-far: #D5DDEC; --mfs-reach: #A9C0E8; --mfs-possible: #6C93D8; --mfs-likely: #2C5CBE; --mfs-none: #E6EAF2;
+}
+html[data-theme="dark"]:where([data-ui="sky"]) .mfs-drawer { --mfs-far: #34435F; --mfs-reach: #3F5F95; --mfs-possible: #5B86D0; --mfs-likely: #9CC1FF; --mfs-none: #26324A; }
+:where(html[data-ui="sky"]) .mfs-drawer:focus { outline: none; }
+:where(html[data-ui="sky"]) .mfs-drawer .mfs-n { font-family: var(--font-n); font-variant-numeric: tabular-nums; }
+:where(html[data-ui="sky"]) .mfs-dr-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+:where(html[data-ui="sky"]) .mfs-dr-top h2 { font: 600 22px/1.2 var(--font-h); letter-spacing: -.02em; overflow-wrap: anywhere; }
+:where(html[data-ui="sky"]) .mfs-dr-top p { margin-top: 4px; font-size: 14px; color: var(--text-secondary); }
+:where(html[data-ui="sky"]) .mfs-dr-score { display: flex; align-items: flex-end; gap: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--border-2); }
+:where(html[data-ui="sky"]) .mfs-big { display: flex; align-items: baseline; gap: 6px; }
+:where(html[data-ui="sky"]) .mfs-big .mfs-n { font-size: 52px; font-weight: 600; line-height: 1; letter-spacing: -.03em; color: var(--blue-deep); }
+:where(html[data-ui="sky"]) .mfs-big small { font-size: 14px; color: var(--text-secondary); }
+:where(html[data-ui="sky"]) .mfs-dr-meter { flex: 1; display: grid; gap: 10px; justify-items: start; padding-bottom: 6px; }
+:where(html[data-ui="sky"]) .mfs-dr-meter .mfs-meter { width: 100%; }
+:where(html[data-ui="sky"]) .mfs-drawer h3 { font: 600 14px/1.3 var(--font-sans); margin-bottom: 10px; }
+:where(html[data-ui="sky"]) .mfs-bd dl { display: grid; gap: 0; }
+:where(html[data-ui="sky"]) .mfs-bd dl > div { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 12px; padding: 9px 0; border-top: 1px solid var(--border-2); font-size: 14px; }
+:where(html[data-ui="sky"]) .mfs-bd dl > div:first-child { border-top: 0; }
+:where(html[data-ui="sky"]) .mfs-bd dt { color: var(--text-secondary); }
+:where(html[data-ui="sky"]) .mfs-bd dd { display: grid; gap: 2px; }
+:where(html[data-ui="sky"]) .mfs-bd dd .mfs-n { font-weight: 600; }
+:where(html[data-ui="sky"]) .mfs-bd dd small { font-size: 12.5px; color: var(--text-secondary); }
+:where(html[data-ui="sky"]) .mfs-bd .mfs-fine { margin-top: 10px; }
+:where(html[data-ui="sky"]) .mfs-dr-sec { border-top: 1px solid var(--border-2); padding-top: 20px; }
+:where(html[data-ui="sky"]) .mfs-ins { display: grid; gap: 10px; }
+:where(html[data-ui="sky"]) .mfs-ins h3 { margin: 6px 0 0; }
+:where(html[data-ui="sky"]) .mfs-ins h3:first-child { margin-top: 0; }
+:where(html[data-ui="sky"]) .mfs-ins > p { font-size: 14.5px; line-height: 1.55; }
+:where(html[data-ui="sky"]) .mfs-steps { list-style: none; }
+:where(html[data-ui="sky"]) .mfs-steps li { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 10px; padding: 9px 0; border-top: 1px solid var(--border-2); font-size: 14px; line-height: 1.45; align-items: baseline; }
+:where(html[data-ui="sky"]) .mfs-steps li:first-child { border-top: 0; }
+:where(html[data-ui="sky"]) .mfs-steps li > .mfs-n { font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+:where(html[data-ui="sky"]) .mfs-flag { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600; color: var(--attn); white-space: nowrap; }
+:where(html[data-ui="sky"]) .mfs-flag svg { width: 13px; height: 13px; }
+:where(html[data-ui="sky"]) .mfs-dr-foot { border-top: 1px solid var(--border-2); padding-top: 18px; }
+
+/* ── Undo toast ───────────────────────────────────────────────────────────── */
+:where(html[data-ui="sky"]) .mfs-toasts { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 1100; pointer-events: none; }
+:where(html[data-ui="sky"]) .mfs-toast {
+  position: relative; overflow: hidden; pointer-events: auto;
+  display: flex; align-items: center; gap: 16px; padding: 10px 10px 10px 18px; border-radius: 999px;
+  background: var(--nav-bg, #0D1829); color: #fff; font-size: 14px; box-shadow: 0 12px 32px -10px rgba(13, 24, 41, .5);
+  animation: mfs-up .25s var(--mfs-ease) both;
+}
+html[data-theme="dark"]:where([data-ui="sky"]) .mfs-toast { background: #F4EAD5; color: #0D1829; }
+:where(html[data-ui="sky"]) .mfs-toast span { max-width: 52vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:where(html[data-ui="sky"]) .mfs-toast button {
+  height: 30px; padding: 0 14px; border-radius: 999px; border: 0; cursor: pointer;
+  background: rgba(255, 255, 255, .14); color: inherit; font: 600 13.5px/1 var(--font-sans);
+}
+:where(html[data-ui="sky"]) .mfs-toast button:hover { background: rgba(255, 255, 255, .24); }
+html[data-theme="dark"]:where([data-ui="sky"]) .mfs-toast button { background: rgba(13, 24, 41, .1); }
+html[data-theme="dark"]:where([data-ui="sky"]) .mfs-toast button:hover { background: rgba(13, 24, 41, .18); }
+:where(html[data-ui="sky"]) .mfs-toast button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+:where(html[data-ui="sky"]) .mfs-toast-t { position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: currentColor; opacity: .35; transform-origin: 0 50%; animation: mfs-shrink linear both; }
+
+/* ── Roadmap: summary ─────────────────────────────────────────────────────── */
+:where(html[data-ui="sky"]) .mfs-sum { display: grid; gap: 22px; }
+:where(html[data-ui="sky"]) .mfs-sum-top { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+:where(html[data-ui="sky"]) .mfs-ring { position: relative; width: 116px; height: 116px; flex: none; }
+:where(html[data-ui="sky"]) .mfs-ring svg { width: 116px; height: 116px; transform: rotate(-90deg); display: block; }
+:where(html[data-ui="sky"]) .mfs-ring circle.arc { transition: stroke-dasharray .6s var(--mfs-ease); }
+:where(html[data-ui="sky"]) .mfs-ring b { position: absolute; inset: 0; display: grid; place-items: center; grid-auto-flow: column; align-content: center; justify-content: center; font-size: 28px; font-weight: 600; letter-spacing: -.03em; color: var(--blue-deep); }
+:where(html[data-ui="sky"]) .mfs-ring b small { font-size: 15px; font-weight: 500; margin-left: 1px; color: var(--text-secondary); align-self: center; }
+:where(html[data-ui="sky"]) .mfs-sum-txt { flex: 1 1 320px; min-width: 0; display: grid; gap: 6px; }
+:where(html[data-ui="sky"]) .mfs-sum-txt h2 { font: 600 22px/1.25 var(--font-h); letter-spacing: -.02em; }
+:where(html[data-ui="sky"]) .mfs-sum-txt h2 .mfs-n { font-weight: 600; }
+:where(html[data-ui="sky"]) .mfs-sum-txt > p { font-size: 14px; color: var(--text-secondary); }
+:where(html[data-ui="sky"]) .mfs-left { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+:where(html[data-ui="sky"]) .mfs-left li {
+  display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px;
+  font-size: 13px; font-weight: 500; color: var(--text);
+  background: var(--attn-tint); border: 1px solid color-mix(in srgb, var(--attn) 28%, transparent);
+}
+:where(html[data-ui="sky"]) .mfs-left li .mfs-n { font-weight: 600; }
+:where(html[data-ui="sky"]) .mfs-gpa { display: flex; gap: 28px; padding-left: 24px; border-left: 1px solid var(--border-2); }
+:where(html[data-ui="sky"]) .mfs-gpa dt { font-size: 13px; color: var(--text-secondary); }
+:where(html[data-ui="sky"]) .mfs-gpa dd { font-size: 30px; font-weight: 600; letter-spacing: -.03em; line-height: 1.15; color: var(--blue-deep); }
+
+:where(html[data-ui="sky"]) .mfs-crg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 32px; }
+:where(html[data-ui="sky"]) .mfs-cb { display: grid; grid-template-columns: 132px minmax(0, 1fr) 52px; gap: 12px; align-items: center; font-size: 13.5px; padding: 5px 8px; margin: 0 -8px; border-radius: 8px; }
+:where(html[data-ui="sky"]) .mfs-cb-l { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+:where(html[data-ui="sky"]) .mfs-cb-l svg { width: 13px; height: 13px; color: var(--good); flex: none; }
+:where(html[data-ui="sky"]) .mfs-cb .tr { display: grid; grid-template-columns: repeat(var(--u, 4), 1fr); gap: 3px; }
+:where(html[data-ui="sky"]) .mfs-cb .tr i { height: 8px; border-radius: 2px; background: linear-gradient(90deg, var(--blue) calc(var(--f, 0) * 100%), var(--b100) 0); }
+:where(html[data-ui="sky"]) .mfs-cb-n { text-align: right; color: var(--text-secondary); }
+:where(html[data-ui="sky"]) .mfs-cb-n span { color: var(--text-muted); }
+:where(html[data-ui="sky"]) .mfs-cb.done { color: var(--text-secondary); }
+:where(html[data-ui="sky"]) .mfs-cb.done .tr i { background: linear-gradient(90deg, color-mix(in srgb, var(--blue) 55%, var(--surface)) calc(var(--f, 0) * 100%), var(--b100) 0); }
+:where(html[data-ui="sky"]) .mfs-cb.open { background: color-mix(in srgb, var(--attn-tint) 70%, transparent); }
+:where(html[data-ui="sky"]) .mfs-cb.open .mfs-cb-l { font-weight: 600; color: var(--text); }
+:where(html[data-ui="sky"]) .mfs-cb.open .mfs-cb-n { color: var(--text); font-weight: 600; }
+:where(html[data-ui="sky"]) .mfs-cb.open .tr i { background: linear-gradient(90deg, var(--blue) calc(var(--f, 0) * 100%), color-mix(in srgb, var(--attn) 22%, var(--surface)) 0); }
+
+/* ── Roadmap: four years ──────────────────────────────────────────────────── */
+:where(html[data-ui="sky"]) .mfs-tl { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(120px, .7fr); padding-top: 44px; }
+:where(html[data-ui="sky"]) .mfs-yr { position: relative; padding: 22px 18px 0 0; display: grid; gap: 4px; align-content: start; min-width: 0; }
+:where(html[data-ui="sky"]) .mfs-yr-line { position: absolute; left: 0; right: 0; top: 0; height: 3px; border-radius: 2px; background: var(--blue); }
+:where(html[data-ui="sky"]) .mfs-yr.next .mfs-yr-line { height: 2px; top: .5px; background: repeating-linear-gradient(90deg, var(--b200) 0 6px, transparent 6px 12px); }
+:where(html[data-ui="sky"]) .mfs-yr.cur .mfs-yr-line { background: var(--b200); }
+:where(html[data-ui="sky"]) .mfs-yr.cur .mfs-yr-line .fill { position: absolute; left: 0; top: 0; bottom: 0; width: var(--now); background: var(--blue); border-radius: 2px; transform-origin: 0 50%; animation: mfs-draw .6s .1s var(--mfs-ease) both; }
+:where(html[data-ui="sky"]) .mfs-yr-dot { position: absolute; left: 0; top: -5px; width: 13px; height: 13px; border-radius: 50%; background: var(--blue-deep); box-shadow: 0 0 0 3px var(--surface); z-index: 2; }
+:where(html[data-ui="sky"]) .mfs-yr.next .mfs-yr-dot, :where(html[data-ui="sky"]) .mfs-yr.end .mfs-yr-dot { background: var(--surface); box-shadow: 0 0 0 3px var(--surface), inset 0 0 0 2px var(--b200); }
+:where(html[data-ui="sky"]) .mfs-yr.end { text-align: right; padding: 22px 0 0; justify-items: end; }
+:where(html[data-ui="sky"]) .mfs-yr.end .mfs-yr-dot { left: auto; right: 0; }
+:where(html[data-ui="sky"]) .mfs-now { position: absolute; left: var(--now); top: -9px; z-index: 3; }
+:where(html[data-ui="sky"]) .mfs-now i { display: block; width: 15px; height: 15px; margin-left: -7px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 0 4px var(--surface), 0 0 0 5px var(--blue); animation: mfs-pop .3s .45s var(--mfs-ease) both; }
+:where(html[data-ui="sky"]) .mfs-now b { position: absolute; bottom: calc(100% + 10px); left: 0; transform: translateX(-50%); white-space: nowrap; font: 500 12.5px/1 var(--font-sans); color: var(--link); background: var(--b50); border: 1px solid var(--b200); padding: 5px 9px; border-radius: 999px; }
+:where(html[data-ui="sky"]) .mfs-yr-h { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+:where(html[data-ui="sky"]) .mfs-yr.end .mfs-yr-h { justify-content: flex-end; }
+:where(html[data-ui="sky"]) .mfs-yr-h b { font: 600 22px/1.2 var(--font-h); letter-spacing: -.02em; }
+:where(html[data-ui="sky"]) .mfs-yr-h > span { font-size: 13px; color: var(--text-secondary); }
+:where(html[data-ui="sky"]) .mfs-yr.next .mfs-yr-h b, :where(html[data-ui="sky"]) .mfs-yr.end .mfs-yr-h b { color: var(--text-secondary); }
+:where(html[data-ui="sky"]) .mfs-yr-now { font-size: 13px; color: var(--link); font-weight: 500; }
+:where(html[data-ui="sky"]) .mfs-yr-st { display: grid; gap: 4px; margin-top: 10px; }
+:where(html[data-ui="sky"]) .mfs-yr-st > div { display: flex; justify-content: space-between; gap: 10px; max-width: 170px; font-size: 13.5px; }
+:where(html[data-ui="sky"]) .mfs-yr-st dt { color: var(--text-secondary); }
+:where(html[data-ui="sky"]) .mfs-yr-st dd { font-weight: 600; }
+:where(html[data-ui="sky"]) .mfs-yr-none { margin-top: 10px; font-size: 13.5px; color: var(--text-muted); }
+:where(html[data-ui="sky"]) .mfs-yr-sk { display: grid; gap: 8px; margin-top: 12px; }
+:where(html[data-ui="sky"]) .mfs-yr-done { display: inline-flex; align-items: center; gap: 5px; margin-top: 8px; font-size: 12.5px; color: var(--text-secondary); }
+:where(html[data-ui="sky"]) .mfs-yr-done svg { width: 13px; height: 13px; color: var(--good); }
+
+/* ── Roadmap: what is ahead ───────────────────────────────────────────────── */
+:where(html[data-ui="sky"]) .mfs-ahead-g { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 36px; }
+:where(html[data-ui="sky"]) .mfs-ahead-g h3 { margin-bottom: 6px; }
+:where(html[data-ui="sky"]) .mfs-kd { list-style: none; }
+:where(html[data-ui="sky"]) .mfs-kd li { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--border-2); font-size: 14px; }
+:where(html[data-ui="sky"]) .mfs-kd li:first-child { border-top: 0; }
+:where(html[data-ui="sky"]) .mfs-kd time { font-size: 13px; font-weight: 500; color: var(--text-secondary); }
+:where(html[data-ui="sky"]) .mfs-kd-t { overflow-wrap: anywhere; line-height: 1.35; }
+:where(html[data-ui="sky"]) .mfs-tag { font-size: 12px; font-weight: 500; padding: 3px 8px; border-radius: 999px; background: var(--surface-2); color: var(--text-secondary); border: 1px solid var(--border-2); white-space: nowrap; }
+:where(html[data-ui="sky"]) .mfs-tag.t-final { background: var(--attn-tint); color: var(--text); border-color: color-mix(in srgb, var(--attn) 28%, transparent); }
+:where(html[data-ui="sky"]) .mfs-tag.t-college { background: var(--b100); color: var(--text); border-color: var(--b200); }
+:where(html[data-ui="sky"]) .mfs-kd + .mfs-fine { margin-top: 8px; }
+:where(html[data-ui="sky"]) .mfs-na { list-style: none; }
+:where(html[data-ui="sky"]) .mfs-na li { display: grid; grid-template-columns: minmax(0, 1fr) 140px; gap: 14px; align-items: center; padding: 10px 0; border-top: 1px solid var(--border-2); font-size: 14px; line-height: 1.35; }
+:where(html[data-ui="sky"]) .mfs-na li:first-child { border-top: 0; }
+:where(html[data-ui="sky"]) .mfs-na b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+:where(html[data-ui="sky"]) .mfs-na span { font-size: 13px; color: var(--text-secondary); }
+:where(html[data-ui="sky"]) .mfs-na .t7-btn { width: 100%; justify-content: space-between; }
+
+/* ── Motion ───────────────────────────────────────────────────────────────── */
+@keyframes mfs-in { from { opacity: 0; transform: translateY(-4px); } }
+@keyframes mfs-fade { from { opacity: 0; } }
+@keyframes mfs-slide { from { transform: translateX(24px); opacity: 0; } }
+@keyframes mfs-up { from { transform: translateY(12px); opacity: 0; } }
+@keyframes mfs-shrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@keyframes mfs-draw { from { transform: scaleX(0); } }
+@keyframes mfs-pop { from { transform: scale(0); } }
+@media (prefers-reduced-motion: reduce) {
+  :where(html[data-ui="sky"]) .mfs *, :where(html[data-ui="sky"]) .mfs-drawer, :where(html[data-ui="sky"]) .mfs-scrim, :where(html[data-ui="sky"]) .mfs-toast { animation: none !important; transition: none !important; }
+}
+:where(html[data-ui="sky"]) .reduce-motion .mfs *, :where(html[data-ui="sky"]) .reduce-motion .mfs-drawer, :where(html[data-ui="sky"]) .reduce-motion .mfs-scrim, :where(html[data-ui="sky"]) .reduce-motion .mfs-toast { animation: none !important; transition: none !important; }
+/* The countdown line is information, not decoration: keep it (as a plain line) with reduced motion. */
+
+/* ── Responsive ───────────────────────────────────────────────────────────── */
+@media (max-width: 1023.98px) {
+  :where(html[data-ui="sky"]) .mfs-ahead-g { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  :where(html[data-ui="sky"]) .mfs-gpa { padding-left: 0; border-left: 0; }
+}
+@media (max-width: 767.98px) {
+  :where(html[data-ui="sky"]) .mfs-card { padding: 16px; }
+  :where(html[data-ui="sky"]) .mfs-prof { padding: 12px 16px; }
+  :where(html[data-ui="sky"]) .mfs-prof .mfs-link { margin-left: 0; }
+  :where(html[data-ui="sky"]) .mfs-sr { width: 100%; }
+  :where(html[data-ui="sky"]) .mfs-tools { align-items: flex-start; }
+  :where(html[data-ui="sky"]) .mfs-rows { margin: 0 -8px; }
+  :where(html[data-ui="sky"]) .mfs-row { grid-template-columns: minmax(0, 1fr); }
+  :where(html[data-ui="sky"]) .mfs-row-main { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name chip" "sc sc"; row-gap: 6px; padding: 10px 8px 4px; }
+  :where(html[data-ui="sky"]) .mfs-row-name { grid-area: name; }
+  :where(html[data-ui="sky"]) .mfs-row-chip { grid-area: chip; }
+  :where(html[data-ui="sky"]) .mfs-row-sc { grid-area: sc; grid-template-columns: 30px 120px; }
+  :where(html[data-ui="sky"]) .mfs-acts { padding: 0 0 8px 0; }
+  :where(html[data-ui="sky"]) .mfs-row.sk { grid-template-columns: minmax(0, 1fr); }
+  :where(html[data-ui="sky"]) .mfs-crg { grid-template-columns: minmax(0, 1fr); }
+  :where(html[data-ui="sky"]) .mfs-cb { grid-template-columns: 112px minmax(0, 1fr) 48px; }
+  :where(html[data-ui="sky"]) .mfs-bd dl > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  :where(html[data-ui="sky"]) .mfs-na li { grid-template-columns: minmax(0, 1fr); }
+  :where(html[data-ui="sky"]) .mfs-na .t7-btn { width: auto; justify-self: start; }
+  /* Four years run down the card. */
+  :where(html[data-ui="sky"]) .mfs-tl { grid-template-columns: minmax(0, 1fr); padding-top: 6px; }
+  :where(html[data-ui="sky"]) .mfs-yr, :where(html[data-ui="sky"]) .mfs-yr.end { padding: 0 0 22px 28px; text-align: left; justify-items: start; }
+  :where(html[data-ui="sky"]) .mfs-yr-line { left: 5px; right: auto; top: 6px; bottom: 0; width: 3px; height: auto; }
+  :where(html[data-ui="sky"]) .mfs-yr.next .mfs-yr-line { width: 2px; left: 5.5px; top: 6px; height: auto; background: repeating-linear-gradient(180deg, var(--b200) 0 6px, transparent 6px 12px); }
+  :where(html[data-ui="sky"]) .mfs-yr.cur .mfs-yr-line .fill { right: 0; width: auto; bottom: auto; height: var(--now); transform-origin: 50% 0; }
+  :where(html[data-ui="sky"]) .mfs-yr-dot, :where(html[data-ui="sky"]) .mfs-yr.end .mfs-yr-dot { left: 0; right: auto; top: 4px; }
+  :where(html[data-ui="sky"]) .mfs-yr.end .mfs-yr-h { justify-content: flex-start; }
+  :where(html[data-ui="sky"]) .mfs-now { left: 6.5px; top: calc(6px + var(--now) * .9); }
+  :where(html[data-ui="sky"]) .mfs-now b { display: none; }
+  :where(html[data-ui="sky"]) .mfs-yr-h b { font-size: 19px; }
+  :where(html[data-ui="sky"]) .mfs-gpa dd { font-size: 24px; }
+  :where(html[data-ui="sky"]) .mfs-drawer { padding: 18px 18px 24px; }
+  :where(html[data-ui="sky"]) .mfs-toasts { bottom: calc(88px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 767.98px) {
+  :where(html[data-ui="sky"]) .mfs-yr.cur .mfs-yr-line .fill { animation-name: mfs-draw-y; }
+}
+@keyframes mfs-draw-y { from { transform: scaleY(0); } }

@@ -6,7 +6,11 @@ import { useSearchParams } from 'next/navigation'
 import { api, type CollegeListItem, type StudentData } from '@/lib/api'
 import RoadmapTab from './RoadmapTab'
 import CollegesTab from './CollegesTab'
+import SkyRoadmapTab from './SkyRoadmapTab'
+import SkyCollegesTab from './SkyCollegesTab'
+import { useUiLook } from '@/lib/uiLook'
 import './future.css'
+import './future-sky.css'
 
 import { scoreCollege, type CollegeNumbers, type CollegeScore } from '@/lib/collegeScore'
 import { gpaNumber, useMyGpa, UNWEIGHTED_MAX } from '@/lib/myGpa'
@@ -25,6 +29,10 @@ const TABS: Array<{ id: Tab; label: string }> = [
 
 function MyFuture(): React.JSX.Element {
   const params = useSearchParams()
+  // The sky look (Settings → Appearance) gets the redesigned tabs; the classic look keeps the originals.
+  const sky = useUiLook() === 'sky'
+  const Roadmap = sky ? SkyRoadmapTab : RoadmapTab
+  const Colleges = sky ? SkyCollegesTab : CollegesTab
   const [tab, setTab] = useState<Tab>(params.get('tab') === 'colleges' ? 'colleges' : 'roadmap')
   // A tab mounts the first time it is opened and then stays, so going back and
   // forth does not refetch (the roadmap goals come from an AI call).
@@ -122,11 +130,11 @@ function MyFuture(): React.JSX.Element {
       </div>
 
       <div className="mf-page" role="tabpanel" id="mf-panel-roadmap" aria-labelledby="mf-tab-roadmap" hidden={tab !== 'roadmap'}>
-        {seen.roadmap ? <RoadmapTab me={me} colleges={shownList} onOpenColleges={openColleges} /> : null}
+        {seen.roadmap ? <Roadmap me={me} colleges={shownList} onOpenColleges={openColleges} /> : null}
       </div>
       <div className="mf-page" role="tabpanel" id="mf-panel-colleges" aria-labelledby="mf-tab-colleges" hidden={tab !== 'colleges'}>
         {seen.colleges ? (
-          <CollegesTab
+          <Colleges
             me={me} meLoaded={meLoaded} list={shownList} listError={listError} onRetryList={loadList} setList={setList}
             scoreFor={scoreFor} onSatSaved={reloadMe}
           />
